@@ -106,21 +106,22 @@ function PANEL:Init()
 	self:SetPadding(ScreenScale(16), true)
 	self:SetSize(ScrW(), ScrH())
 	self:SetPos(0, 0)
-	self:SetLeftOffset(self:GetWide() * 0.25 + self:GetPadding())
+	self:SetLeftOffset(self:GetPadding())
 
 	-- main button panel
 	self.buttons = self:Add("Panel")
-	self.buttons:SetSize(math.max(self:GetWide() * 0.24, 400), self:GetTall() - self:GetPadding() * 2)
+	self.buttons:SetSize(math.max(self:GetWide() * 0.15, 250), self:GetTall() - self:GetPadding() * 2)
 	self.buttons:Dock(LEFT)
 	self.buttons:SetPaintedManually(true)
 	self.buttons.Paint = function(_, width, height)
 		DrawHLAPanel(0, 0, width, height, true)
 	end
+	self:SetLeftOffset(self.buttons:GetWide() + self:GetPadding())
 
 	-- Inner content container to keep text/buttons away from the frame edge.
 	self.buttonContent = self.buttons:Add("Panel")
 	self.buttonContent:Dock(FILL)
-	self.buttonContent:DockMargin(14, 12, 6, 12)
+	self.buttonContent:DockMargin(14, 20, 6, 12)
 
 	local close = self.buttonContent:Add("ixMenuButton")
 	close:SetText("return")
@@ -322,7 +323,7 @@ function PANEL:ShowBackground()
 end
 
 function PANEL:GetStandardSubpanelSize()
-	return ScrW() * 0.75 - self:GetPadding() * 3, ScrH() - self:GetPadding() * 2
+	return ScrW() - self:GetLeftOffset() - self:GetPadding() * 2, ScrH() - self:GetPadding() * 2
 end
 
 function PANEL:SetupTab(name, info, sectionParent)

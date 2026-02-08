@@ -8,14 +8,52 @@ local colors = {
 }
 
 local function DrawHLAPanel(x, y, w, h, accent)
-	surface.SetDrawColor(colors.panel)
+	surface.SetDrawColor(40, 30, 10, 220)
 	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(colors.borderDim)
-	surface.DrawOutlinedRect(x, y, w, h, 1)
+
+	-- top bar
+	surface.SetDrawColor(249, 222, 98, 255)
+	surface.DrawRect(x, y, w, 12)
+
+	-- horizontal strips
+	surface.SetDrawColor(0, 0, 0, 100)
+	for i = 12, h, 80 do
+		surface.DrawRect(x, y + i, w, 40)
+	end
+
+	-- scanlines
+	local scanlineOffset = (CurTime() * 30) % 4
+	surface.SetDrawColor(80, 60, 20, 30)
+	for i = 0, h, 2 do
+		surface.DrawRect(x, y + i + scanlineOffset, w, 1)
+	end
+
+	-- subtle flicker
+	local flickerIntensity = math.sin(CurTime() * 8) * 2 + math.random(-1, 1)
+	surface.SetDrawColor(60, 45, 15, math.Clamp(flickerIntensity, 0, 10))
+	surface.DrawRect(x, y, w, h)
+
+	-- moving scan bar
+	local scanBarY = (CurTime() * 50) % (h + 100) - 50
+	surface.SetDrawColor(249, 222, 98, 8)
+	surface.DrawRect(x, y + scanBarY, w, 3)
+
+	-- corner brackets
+	local cornerSize = 24
+	local cornerThick = 2
+	surface.SetDrawColor(249, 222, 98, 255)
+	surface.DrawRect(x, y, cornerSize, cornerThick)
+	surface.DrawRect(x, y, cornerThick, cornerSize)
+	surface.DrawRect(x + w - cornerSize, y, cornerSize, cornerThick)
+	surface.DrawRect(x + w - cornerThick, y, cornerThick, cornerSize)
+	surface.DrawRect(x, y + h - cornerThick, cornerSize, cornerThick)
+	surface.DrawRect(x, y + h - cornerSize, cornerThick, cornerSize)
+	surface.DrawRect(x + w - cornerSize, y + h - cornerThick, cornerSize, cornerThick)
+	surface.DrawRect(x + w - cornerThick, y + h - cornerSize, cornerThick, cornerSize)
 
 	if (accent) then
-		surface.SetDrawColor(ColorAlpha(colors.accent, 65))
-		surface.DrawRect(x, y, 2, h)
+		surface.SetDrawColor(249, 222, 98, 255)
+		surface.DrawRect(x + w - 2, y + 12, 2, h - 12)
 	end
 end
 
@@ -24,10 +62,12 @@ local PANEL = {}
 AccessorFunc(PANEL, "maxWidth", "MaxWidth", FORCE_NUMBER)
 
 function PANEL:Init()
-	self:SetWide(180)
+	self:SetWide(340)
 	self:Dock(LEFT)
+	-- Keep category buttons inside the frame (below top bar/corners).
+	self:DockPadding(8, 18, 8, 8)
 
-	self.maxWidth = ScrW() * 0.2
+	self.maxWidth = math.max(340, ScrW() * 0.24)
 end
 
 function PANEL:Paint(width, height)
@@ -35,13 +75,9 @@ function PANEL:Paint(width, height)
 end
 
 function PANEL:SizeToContents()
-	local width = 0
-
-	for _, v in ipairs(self:GetChildren()) do
-		width = math.max(width, v:GetWide())
-	end
-
-	self:SetSize(math.max(32, math.min(width, self.maxWidth)), self:GetParent():GetTall())
+	-- Keep a fixed sidebar width so button text layout matches the main tab menu
+	-- and does not get clipped by dynamic auto-sizing.
+	self:SetSize(self.maxWidth, self:GetParent():GetTall())
 end
 
 vgui.Register("ixHelpMenuCategories", PANEL, "EditablePanel")
@@ -57,16 +93,18 @@ function PANEL:Init()
 	self.categoryButtons = {}
 	self.categoryButtonMap = {}
 	self.categoryPanel = self:Add("ixHelpMenuCategories")
+	self.categoryPanel:DockMargin(0, 12, 0, 0)
 
 	self.canvasPanel = self:Add("EditablePanel")
 	self.canvasPanel:Dock(FILL)
+	self.canvasPanel:DockMargin(0, 12, 0, 0)
 
 	self.idlePanel = self.canvasPanel:Add("Panel")
 	self.idlePanel:Dock(FILL)
 	self.idlePanel:DockMargin(8, 0, 0, 0)
 	self.idlePanel.Paint = function(_, width, height)
 		DrawHLAPanel(0, 0, width, height, false)
-		draw.SimpleText("A L Y X", "ixHLATabButton", width * 0.5, height * 0.47, colors.accent, TEXT_ALIGN_CENTER,
+		draw.SimpleText("TRANSCEND", "ixHLATabButton", width * 0.5, height * 0.47, colors.accent, TEXT_ALIGN_CENTER,
 			TEXT_ALIGN_CENTER)
 		draw.SimpleText(L("helpIdle"), "ixHLATabBody", width * 0.5, height * 0.54, colors.textDim, TEXT_ALIGN_CENTER,
 			TEXT_ALIGN_CENTER)
@@ -97,10 +135,13 @@ end
 
 function PANEL:AddCategory(name)
 	local button = self.categoryPanel:Add("ixMenuSelectionButton")
+	button:SetFont("ixHLATabButtonSmall")
 	button:SetText(L(name))
 	button:SizeToContents()
+	button:SetTall(math.max(button:GetTall(), 28))
 	-- @todo don't hardcode this but it's the only panel that needs docking at the bottom so it'll do for now
 	button:Dock(name == "credits" and BOTTOM or TOP)
+	button:DockMargin(0, 0, 0, 2)
 	button.DoClick = function()
 		self:OnCategorySelected(name)
 	end
@@ -112,7 +153,32 @@ function PANEL:AddCategory(name)
 	panel:SetVisible(false)
 	panel:Dock(FILL)
 	panel:DockMargin(8, 0, 0, 0)
-	panel:GetCanvas():DockPadding(8, 8, 8, 8)
+	-- Safe-zone so content never overlaps the yellow frame edges.
+	panel:GetCanvas():DockPadding(14, 30, 14, 12)
+
+	-- Yellow scrollbar styling for HELP content.
+	local vbar = panel:GetVBar()
+	vbar:SetWide(10)
+	vbar.Paint = function(_, width, height)
+		surface.SetDrawColor(40, 30, 10, 220)
+		surface.DrawRect(0, 0, width, height)
+		surface.SetDrawColor(249, 222, 98, 120)
+		surface.DrawOutlinedRect(0, 0, width, height, 1)
+	end
+	vbar.btnUp.Paint = function(_, width, height)
+		surface.SetDrawColor(249, 222, 98, 200)
+		surface.DrawRect(0, 0, width, height)
+	end
+	vbar.btnDown.Paint = function(_, width, height)
+		surface.SetDrawColor(249, 222, 98, 200)
+		surface.DrawRect(0, 0, width, height)
+	end
+	vbar.btnGrip.Paint = function(_, width, height)
+		surface.SetDrawColor(233, 184, 81, 230)
+		surface.DrawRect(0, 0, width, height)
+		surface.SetDrawColor(255, 230, 150, 180)
+		surface.DrawOutlinedRect(0, 0, width, height, 1)
+	end
 
 	panel.Paint = function(_, width, height)
 		DrawHLAPanel(0, 0, width, height, false)
@@ -137,7 +203,8 @@ function PANEL:OnCategorySelected(name)
 	end
 
 	if (!panel.bPopulated) then
-		self.categories[name](panel)
+		-- Populate the canvas directly so all content respects canvas padding.
+		self.categories[name](panel:GetCanvas())
 		panel.bPopulated = true
 	end
 
@@ -200,7 +267,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 		info:SetTall(info:GetTall() + 16)
 
 		info.Paint = function(_, width, height)
-			surface.SetDrawColor(ColorAlpha(derma.GetColor("Info", info), 160))
+			surface.SetDrawColor(233, 184, 81, 160)
 			surface.DrawRect(0, 0, width, height)
 		end
 
@@ -292,14 +359,15 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 		info:SetTall(info:GetTall() + 16)
 
 		info.Paint = function(_, width, height)
-			surface.SetDrawColor(ColorAlpha(derma.GetColor("Info", info), 160))
+			surface.SetDrawColor(233, 184, 81, 160)
 			surface.DrawRect(0, 0, width, height)
 		end
 
 		-- flags
 		for k, v in SortedPairs(ix.flag.list) do
+			local hasFlag = LocalPlayer():GetCharacter():HasFlags(k)
 			local background = ColorAlpha(
-				LocalPlayer():GetCharacter():HasFlags(k) and derma.GetColor("Success", info) or derma.GetColor("Error", info), 88
+				hasFlag and Color(233, 184, 81) or derma.GetColor("Error", info), 88
 			)
 
 			local panel = container:Add("Panel")

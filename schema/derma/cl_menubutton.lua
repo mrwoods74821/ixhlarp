@@ -51,10 +51,16 @@ function PANEL:GetText()
 end
 
 function PANEL:SizeToContents()
-	BaseClass.SizeToContents(self)
+	local text = self:GetText()
+	local font = self:GetFont() or "ixHLATabButton"
 
-	local width, height = self:GetSize()
-	self:SetSize(width + self.padding[1] + self.padding[3], height + self.padding[2] + self.padding[4])
+	surface.SetFont(font)
+	local textWidth, textHeight = surface.GetTextSize(text ~= "" and text or " ")
+
+	self:SetSize(
+		textWidth + self.padding[1] + self.padding[3],
+		textHeight + self.padding[2] + self.padding[4]
+	)
 end
 
 function PANEL:PaintBackground(width, height)

@@ -107,7 +107,7 @@ function Schema:PopulateHelpMenu(tabs)
 			info:SetTall(info:GetTall() + 16)
 
 			info.Paint = function(_, width, height)
-				surface.SetDrawColor(ColorAlpha(derma.GetColor("Error", info), 160))
+				surface.SetDrawColor(233, 184, 81, 160)
 				surface.DrawRect(0, 0, width, height)
 			end
 

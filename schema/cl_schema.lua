@@ -6,6 +6,7 @@ ix.util.Include("derma/cl_inventory.lua")
 ix.util.Include("derma/cl_information.lua")
 ix.util.Include("derma/cl_help.lua")
 ix.util.Include("derma/cl_classes.lua")
+ix.util.Include("derma/cl_scoreboard.lua")
 ix.util.Include("derma/cl_menu.lua")
 
 ix.util.Include("derma/cl_intro.lua")
