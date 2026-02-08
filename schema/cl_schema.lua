@@ -1,3 +1,13 @@
+ix.util.Include("derma/cl_subpanel.lua")
+ix.util.Include("derma/cl_menubutton.lua")
+ix.util.Include("derma/cl_settings.lua")
+ix.util.Include("derma/cl_config.lua")
+ix.util.Include("derma/cl_inventory.lua")
+ix.util.Include("derma/cl_information.lua")
+ix.util.Include("derma/cl_help.lua")
+ix.util.Include("derma/cl_classes.lua")
+ix.util.Include("derma/cl_menu.lua")
+
 ix.util.Include("derma/cl_intro.lua")
 ix.util.Include("derma/cl_charcreate.lua")
 ix.util.Include("derma/cl_charload.lua")
