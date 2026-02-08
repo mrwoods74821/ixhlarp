@@ -1,0 +1,53 @@
+
+Schema.name = "Half-Life Alyx Roleplay"
+Schema.author = "dayflare"
+Schema.description = "A schema based on Half-Life Alyx."
+
+-- Include netstream
+ix.util.Include("libs/thirdparty/sh_netstream2.lua")
+ix.util.Include("sh_commands.lua")
+ix.util.Include("sh_voices.lua")
+ix.util.Include("cl_schema.lua")
+ix.util.Include("sv_schema.lua")
+ix.util.IncludeDir("hooks")
+ix.util.IncludeDir("meta")
+
+ix.currency.symbol = "$T"
+ix.currency.singular = "token"
+ix.currency.plural = "tokens"
+
+local config = {
+    color = Color(233, 184, 81),
+    music = "ixhlarp/hla-menu.mp3",
+    communityURL = "",
+    font = "Arial",
+    genericFont = "Arial",
+    intro = true,
+    areaTickTime = 0.5,
+	allowVoice = true,
+    thirdperson = true,
+    vignette = true,
+    allowBusiness = false,
+    allowGlobalOOC = false,
+    allowPersonalFootstepVolume = true,
+    --chatColor = Color(173, 177, 225),
+    --chatListenColor = Color(252, 255, 186),
+    maxCharacters = 1,
+	inventoryHeight = 4,
+	inventoryWidth = 6,
+    walkSpeed = 70,
+    runSpeed = 200,
+    staminaDrain = 1,
+	punchStamina = 5,
+    staminaCrouchRegeneration = 2.20,
+    staminaRegeneration = 2.10,
+    spawnTime = 5,
+}
+
+for k, v in pairs(config) do
+    ix.config.SetDefault(k, v)
+    ix.config.ForceSet(k, v)
+end
+
+ix.flag.Add("S", "Access to the spawn menu.")
+ix.flag.Add("s", "Access to the context menu.")

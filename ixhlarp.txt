@@ -1,0 +1,8 @@
+"ixhlarp"
+{
+	"base"		"helix"
+	"title"		"Half-Life: Alyx Roleplay"
+	"author"	"dayflare"
+	"category"	"rp"
+	"menusystem" "1"
+}

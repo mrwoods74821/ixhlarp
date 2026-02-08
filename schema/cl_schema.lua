@@ -1,0 +1,5 @@
+ix.util.Include("derma/cl_intro.lua")
+ix.util.Include("derma/cl_charcreate.lua")
+ix.util.Include("derma/cl_charload.lua")
+ix.util.Include("derma/cl_character.lua")
+ix.util.Include("derma/cl_title.lua")
