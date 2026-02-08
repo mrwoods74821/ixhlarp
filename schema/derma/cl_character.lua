@@ -489,9 +489,10 @@ local CREDITS_CONFIG = {
 		{"dayflare"},
 		{"Riggs"},
 		{"Cheeky"},
-		{"VIXXYHIXXY"},
+		{"LordMax"},
 		{"hawke"},
 		{"Creekmando"},
+		{"VIXXYHIXXY"},
 		{"Papabear"},
 		{"Cazzete"},
 		{"falco"},
@@ -501,8 +502,6 @@ local CREDITS_CONFIG = {
 		{"Milkyway"},
 		{"Roxxie"},
 		{"Guywhoisguy"},
-		{"nicwtf"},
-		{"Zavier"},
 		{"Zipy"},
 		{"Alex Grist"},
 		{"Igor Radovanovic"},
@@ -512,7 +511,6 @@ local CREDITS_CONFIG = {
 		{"TankNut"},
 		{"wowm0d"},
 		{"Bilwin"},
-		{"CloudSixteen"},
 		{"Rain GBizzle"},
 		{"Brickwall"},
 		{"Vicky Frenzy"},
@@ -567,19 +565,18 @@ local CREDITS_CONFIG = {
 		{"Endline Freeman"},
 		{"Im Not Meow Meow"},
 		{"Miyo"},
+		{"Nak"},
 		-- Companies/Communities
+		{"Transcend Community"},
 		{"Valve Corporation"},
 		{"Facepunch Studios"},
 		{"Crowbar Collective"},
-		{"Transcend Community"},
 		{"Project Synapse"},
 		{"nebulous.cloud"},
 		{"NutScript"},
 		{"Willard Networks"},
 		{"Helix Framework"},
 		{"Minerva Servers"},
-		{"Wolfire Games"},
-		{"Campo Santo"},
 		-- Real person names
 		{"Gabe Newell"},
 		{"Marc Laidlaw"},
@@ -701,6 +698,7 @@ local CREDITS_CONFIG = {
 		{"Mike Ambinder"},
 		{"Doug Church"},
 		{"Scott Klintworth"},
+		{"Kumazaki"},
 	}
 }
 
@@ -764,17 +762,27 @@ function PANEL:Init()
 	-- Calculate names per page (fill all 3 columns)
 	local maxNamesPerPage = maxItemsPerColumn * 3
 	
-	-- Split into pages and distribute across 3 columns evenly
+	-- Split into pages and distribute across 3 columns as evenly as possible.
+	-- This keeps the exact current order while balancing column counts.
 	local nameIndex = 1
 	while nameIndex <= #allNames do
 		local currentPage = {}
+		local remaining = #allNames - nameIndex + 1
+		local itemsThisPage = math.min(maxNamesPerPage, remaining)
+		local basePerColumn = math.floor(itemsThisPage / 3)
+		local remainder = itemsThisPage % 3
+		local countsPerColumn = {
+			basePerColumn + (remainder >= 1 and 1 or 0),
+			basePerColumn + (remainder >= 2 and 1 or 0),
+			basePerColumn
+		}
 		
 		-- Fill 3 columns for this page
 		for col = 1, 3 do
 			local columnCenterX = startX + (col - 1) * columnWidth + (columnWidth / 2)
 			
-			-- Fill this column
-			for row = 0, maxItemsPerColumn - 1 do
+			-- Fill this column with its balanced count
+			for row = 0, countsPerColumn[col] - 1 do
 				if nameIndex <= #allNames then
 					local name = allNames[nameIndex]
 					local currentY = startY + row * nameSpacing
@@ -816,24 +824,30 @@ function PANEL:Init()
 	self.pageState = "fadingIn" -- States: fadingIn, showing, fadingOut, transitioning
 	self.pageTimer = 0
 	
-	-- Calculate timing to fit names exactly at 155 seconds (2:35)
-	-- Title appears 4 seconds after as a bonus outro
-	-- Total time budget for NAMES ONLY: 155 seconds
-	
-	-- Calculate actual animation time (longest delay + duration)
-	-- Max delay: (col-1) * 0.2 + row * 0.15, with 3 cols and varying rows
-	-- Estimate: 2 * 0.2 + (maxItemsPerColumn-1) * 0.15 + 1.2 (animation duration)
-	local maxDelay = 2 * 0.2 + (maxItemsPerColumn - 1) * 0.15
-	local actualAnimationTime = maxDelay + 1.2
-	
+	-- Credits timeline target: all columns appear/disappear within 2:37 (157 seconds).
 	local totalPages = #self.pages
-	local targetEndTime = 155
-	
-	-- Fixed times per page (using ACTUAL animation time)
-	local firstPageFixed = 10 + 5 + actualAnimationTime + 5 -- delay + fade in + animations + fade out
-	local perPageFixed = 5 + actualAnimationTime + 5 -- fade in + animations + fade out
-	local otherPagesFixed = (totalPages - 1) * perPageFixed
-	local totalFixedTime = firstPageFixed + otherPagesFixed
+	local targetEndTime = 157
+	local firstPageDelay = 10
+	local panelFadeDuration = 5
+
+	-- Compute fixed time from each page's actual max delay so the total timing stays accurate.
+	local totalFixedTime = 0
+	for pageIndex, page in ipairs(self.pages) do
+		local pageMaxDelay = 0
+
+		for _, item in ipairs(page) do
+			pageMaxDelay = math.max(pageMaxDelay, item.delay or 0)
+		end
+
+		local pageAnimationTime = pageMaxDelay + 1.2
+		local pageFixed = panelFadeDuration + pageAnimationTime + panelFadeDuration
+
+		if pageIndex == 1 then
+			pageFixed = pageFixed + firstPageDelay
+		end
+
+		totalFixedTime = totalFixedTime + pageFixed
+	end
 	
 	-- Calculate display time
 	local totalDisplayTime = targetEndTime - totalFixedTime
@@ -844,10 +858,9 @@ function PANEL:Init()
 	local calculatedEndTime = totalFixedTime + (self.pageShowDuration * totalPages)
 	
 	print(string.format("Credits timing: %d pages, %d items per column", totalPages, maxItemsPerColumn))
-	print(string.format("  Animation time: %.2fs (max delay %.2fs + duration 1.2s)", actualAnimationTime, maxDelay))
-	print(string.format("  Fixed time: %.1fs (first=%.1fs, others=%d×%.1fs)", totalFixedTime, firstPageFixed, totalPages-1, perPageFixed))
-	print(string.format("  Display time: %.2fs per page × %d pages = %.1fs", self.pageShowDuration, totalPages, self.pageShowDuration * totalPages))
-	print(string.format("  TOTAL: %.1fs (target 155.0s)", calculatedEndTime))
+	print(string.format("  Fixed time: %.1fs", totalFixedTime))
+	print(string.format("  Display time: %.2fs per page x %d pages = %.1fs", self.pageShowDuration, totalPages, self.pageShowDuration * totalPages))
+	print(string.format("  TOTAL: %.1fs (target 157.0s)", calculatedEndTime))
 	
 	-- Play credits music
 	sound.PlayFile("sound/ixhlarp/hla-credits.mp3", "noplay", function(channel, errCode, errStr)
@@ -860,21 +873,21 @@ function PANEL:Init()
 	
 	-- Final title image timing (after all pages complete)
 	self.titleImage = Material("transcend/transcend-title.png", "smooth")
-	self.titleImageState = "waiting" -- States: waiting, delay, fadingIn, holding, fadingOut, complete
+	self.titleImageState = "waiting" -- States: waiting, delay, fadingIn, holding, fadingOut, waitAudio, complete
 	self.titleImageAlpha = 0
-	self.titleImageWidth = 1920
-	self.titleImageHeight = 352
+	self.titleImageWidth = 1152
+	self.titleImageHeight = 211
 	
-	-- Timing for title image (21 seconds total)
-	self.titleDelayDuration = 4 -- Wait 4 seconds after last page fades out
-	self.titleFadeInDuration = 5 -- Fade in over 5 seconds
-	self.titleHoldDuration = 7 -- Hold for 7 seconds
-	self.titleFadeOutDuration = 5 -- Fade out over 5 seconds
-	-- Total: 4 + 5 + 7 + 5 = 21 seconds
+	-- Timing for title image (11 seconds total after columns disappear)
+	self.titleDelayDuration = 0 -- Start immediately after last columns fade out
+	self.titleFadeInDuration = 3
+	self.titleHoldDuration = 5
+	self.titleFadeOutDuration = 3
+	-- Total: 0 + 3 + 5 + 3 = 11 seconds
 	
 	-- Overall fade-in for entire panel
-	self.panelFadeStart = CurTime() + 10 -- Wait 10 seconds before starting fade
-	self.panelFadeDuration = 5 -- 5 seconds to fade in/out
+	self.panelFadeStart = CurTime() + firstPageDelay -- Wait before first page fade in
+	self.panelFadeDuration = panelFadeDuration -- 5 seconds to fade in/out
 	self.panelAlpha = 0
 	self.fadeComplete = false
 end
@@ -913,7 +926,11 @@ function PANEL:Think()
 				self.pageState = "showing"
 				-- Play sound effect once when animations start
 				if not self.pageSoundPlayed then
-					surface.PlaySound("ixhlarp/hla-credits-sfx.mp3")
+					local creditsSfx = {
+						"ixhlarp/hla-credits-sfx.ogg",
+						"ixhlarp/hla-credits-sfx2.ogg"
+					}
+					surface.PlaySound(creditsSfx[math.random(#creditsSfx)])
 					self.pageSoundPlayed = true
 				end
 				-- Set animation start times for credit items NOW
@@ -998,14 +1015,14 @@ function PANEL:Think()
 	-- Update title image sequence (after all pages complete)
 	if self.pageState == "complete" then
 		if self.titleImageState == "delay" then
-			-- Wait 4 seconds after last page fades out
+			-- Start immediately after the last page fades out
 			local elapsed = currentTime - self.titleDelayStart
 			if elapsed >= self.titleDelayDuration then
 				self.titleImageState = "fadingIn"
 				self.titleFadeInStart = currentTime
 			end
 		elseif self.titleImageState == "fadingIn" then
-			-- Fade in over 5 seconds
+			-- Fade in over 3 seconds
 			local elapsed = currentTime - self.titleFadeInStart
 			local progress = math.Clamp(elapsed / self.titleFadeInDuration, 0, 1)
 			
@@ -1019,14 +1036,14 @@ function PANEL:Think()
 				self.titleHoldStart = currentTime
 			end
 		elseif self.titleImageState == "holding" then
-			-- Hold for 6 seconds
+			-- Hold for 5 seconds
 			local elapsed = currentTime - self.titleHoldStart
 			if elapsed >= self.titleHoldDuration then
 				self.titleImageState = "fadingOut"
 				self.titleFadeOutStart = currentTime
 			end
 		elseif self.titleImageState == "fadingOut" then
-			-- Fade out over 5 seconds
+			-- Fade out over 3 seconds
 			local elapsed = currentTime - self.titleFadeOutStart
 			local progress = math.Clamp(elapsed / self.titleFadeOutDuration, 0, 1)
 			
@@ -1036,8 +1053,15 @@ function PANEL:Think()
 			self.titleImageAlpha = math.floor(255 * (1 - progress))
 			
 			if self.titleImageAlpha <= 0 then
+				-- Keep the panel open until credits music fully finishes.
+				self.titleImageState = "waitAudio"
+			end
+		elseif self.titleImageState == "waitAudio" then
+			local channel = self.creditsMusic
+			local stoppedState = GMOD_CHANNEL_STOPPED or 0
+
+			if not channel or channel:GetState() == stoppedState then
 				self.titleImageState = "complete"
-				-- Automatically close credits and return to main menu
 				if IsValid(self.parentMenu) then
 					self.parentMenu:CloseCreditsPanel()
 				else
