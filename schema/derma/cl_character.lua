@@ -577,6 +577,7 @@ local CREDITS_CONFIG = {
 		{"Willard Networks"},
 		{"Helix Framework"},
 		{"Minerva Servers"},
+		{"CloudSixteen"},
 		-- Real person names
 		{"Gabe Newell"},
 		{"Marc Laidlaw"},
