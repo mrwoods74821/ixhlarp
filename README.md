@@ -1,4 +1,6 @@
 # ixhlarp
+Made this public for people to enjoy. This has a complete 1:1 recreation of HLA UI, have fun with it.
+
 Transcend Roleplay, Half-Life: Alyx Roleplay built on the Helix Framework.
 
 ## Roadmap
