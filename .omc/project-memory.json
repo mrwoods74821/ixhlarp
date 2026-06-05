@@ -1,0 +1,291 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1780612135444,
+  "projectRoot": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\GarrysMod\\garrysmod\\gamemodes\\ixhlarp",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "gamemode": {
+      "path": "gamemode",
+      "purpose": null,
+      "fileCount": 2,
+      "lastAccessed": 1780612135422,
+      "keyFiles": [
+        "cl_init.lua",
+        "init.lua"
+      ]
+    },
+    "plugins": {
+      "path": "plugins",
+      "purpose": null,
+      "fileCount": 10,
+      "lastAccessed": 1780612135423,
+      "keyFiles": [
+        "ammosave.lua",
+        "anticrash.lua",
+        "footsteps.lua",
+        "forcegraphics.lua",
+        "local_event.lua"
+      ]
+    },
+    "schema": {
+      "path": "schema",
+      "purpose": null,
+      "fileCount": 5,
+      "lastAccessed": 1780612135423,
+      "keyFiles": [
+        "cl_schema.lua",
+        "sh_commands.lua",
+        "sh_schema.lua",
+        "sh_voices.lua",
+        "sv_schema.lua"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "schema\\derma\\cl_character.lua",
+      "accessCount": 104,
+      "lastAccessed": 1780634532926,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\transcend-intro.lua",
+      "accessCount": 37,
+      "lastAccessed": 1780632622544,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\newmapscene.lua",
+      "accessCount": 26,
+      "lastAccessed": 1780634625807,
+      "type": "file"
+    },
+    {
+      "path": "schema\\hooks\\cl_hooks.lua",
+      "accessCount": 9,
+      "lastAccessed": 1780634551782,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 6,
+      "lastAccessed": 1780617782334,
+      "type": "directory"
+    },
+    {
+      "path": "schema\\sh_schema.lua",
+      "accessCount": 4,
+      "lastAccessed": 1780632609090,
+      "type": "file"
+    },
+    {
+      "path": "schema\\classes\\sh_citizen.lua",
+      "accessCount": 3,
+      "lastAccessed": 1780632639111,
+      "type": "file"
+    },
+    {
+      "path": "schema\\derma\\cl_title.lua",
+      "accessCount": 2,
+      "lastAccessed": 1780617835353,
+      "type": "directory"
+    },
+    {
+      "path": "schema\\derma\\cl_menu.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780614905852,
+      "type": "file"
+    },
+    {
+      "path": "Screenshot 2026-06-04 175206.png",
+      "accessCount": 1,
+      "lastAccessed": 1780617194068,
+      "type": "file"
+    },
+    {
+      "path": "3d2d_math.py",
+      "accessCount": 1,
+      "lastAccessed": 1780618082760,
+      "type": "file"
+    },
+    {
+      "path": "3d2d_math2.py",
+      "accessCount": 1,
+      "lastAccessed": 1780618123224,
+      "type": "file"
+    },
+    {
+      "path": "3d2d_math3.py",
+      "accessCount": 1,
+      "lastAccessed": 1780618175158,
+      "type": "file"
+    },
+    {
+      "path": "tilt_investigation.py",
+      "accessCount": 1,
+      "lastAccessed": 1780627113671,
+      "type": "file"
+    },
+    {
+      "path": "_fix_intro.py",
+      "accessCount": 1,
+      "lastAccessed": 1780631625030,
+      "type": "file"
+    },
+    {
+      "path": "ixhlarp.txt",
+      "accessCount": 1,
+      "lastAccessed": 1780632608942,
+      "type": "file"
+    },
+    {
+      "path": "schema\\sv_schema.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632608995,
+      "type": "file"
+    },
+    {
+      "path": "gamemode\\cl_init.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632609009,
+      "type": "file"
+    },
+    {
+      "path": "schema\\cl_schema.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632609025,
+      "type": "file"
+    },
+    {
+      "path": "gamemode\\init.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632609076,
+      "type": "file"
+    },
+    {
+      "path": "schema\\hooks\\sh_hooks.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632622481,
+      "type": "file"
+    },
+    {
+      "path": "schema\\hooks\\sv_hooks.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632622526,
+      "type": "file"
+    },
+    {
+      "path": "schema\\sh_voices.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632639039,
+      "type": "file"
+    },
+    {
+      "path": "schema\\sh_commands.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632639065,
+      "type": "file"
+    },
+    {
+      "path": "schema\\factions\\sh_citizen.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632639077,
+      "type": "file"
+    },
+    {
+      "path": "schema\\classes\\sh_cwu.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632639140,
+      "type": "file"
+    },
+    {
+      "path": "schema\\items\\base\\sh_armor_clothes.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632639173,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\forcegraphics.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655384,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\anticrash.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655457,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\local_event.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655501,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\footsteps.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655516,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\ammosave.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655577,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\turning.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655587,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\wepselect.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655609,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\proximity.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780632655655,
+      "type": "file"
+    },
+    {
+      "path": "schema\\derma",
+      "accessCount": 1,
+      "lastAccessed": 1780633476445,
+      "type": "directory"
+    }
+  ],
+  "userDirectives": []
+}

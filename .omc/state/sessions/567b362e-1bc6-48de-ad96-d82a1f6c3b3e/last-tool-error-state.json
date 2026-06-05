@@ -1,0 +1,7 @@
+{
+  "tool_name": "Read",
+  "tool_input_preview": "{\"file_path\":\"C:\\\\Program Files (x86)\\\\Steam\\\\steamapps\\\\common\\\\GarrysMod\\\\garrysmod\\\\gamemodes\\\\helix\\\\plugins\\\\recognition\\\\sh_plugin.lua\",\"limit\":80}",
+  "error": "File does not exist. Note: your current working directory is C:\\Program Files (x86)\\Steam\\steamapps\\common\\GarrysMod\\garrysmod\\gamemodes\\ixhlarp.",
+  "timestamp": "2026-06-04T22:57:27.327Z",
+  "retry_count": 1
+}
