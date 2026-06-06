@@ -1,4 +1,63 @@
 
+local function WrapTextToWidth(text, font, maxWidth, maxLines)
+	if not text or text == "" then return {""} end
+	maxLines = maxLines or 2
+	surface.SetFont(font)
+
+	local function Measure(s)
+		return surface.GetTextSize(s)
+	end
+
+	-- Hard-truncate a string (with ellipsis) so its rendered width never
+	-- exceeds maxWidth. Used when a line is the last allowed line and the
+	-- next word would overflow — instead of letting the line grow indefinitely
+	-- (the old behavior, which caused visible overflow), we trim it cleanly.
+	local function TruncateToWidth(s)
+		if Measure(s) <= maxWidth then return s end
+		local ellipsis = "…"
+		local ellipsisW = Measure(ellipsis)
+		local lo, hi = 1, #s
+		local best = ""
+		while lo <= hi do
+			local mid = math.floor((lo + hi) / 2)
+			local prefix = string.sub(s, 1, mid)
+			if Measure(prefix) + ellipsisW <= maxWidth then
+				best = prefix
+				lo = mid + 1
+			else
+				hi = mid - 1
+			end
+		end
+		if best == "" then return ellipsis end
+		return string.TrimRight(best) .. ellipsis
+	end
+
+	local words = {}
+	for word in string.gmatch(text, "%S+") do table.insert(words, word) end
+	if #words == 0 then return {""} end
+
+	local lines = {}
+	local current = words[1]
+	for i = 2, #words do
+		local word = words[i]
+		local trial = current .. " " .. word
+		if Measure(trial) <= maxWidth then
+			current = trial
+		elseif #lines + 1 < maxLines then
+			table.insert(lines, current)
+			current = word
+		else
+			current = TruncateToWidth(trial)
+			break
+		end
+	end
+	if #lines < maxLines then
+		current = TruncateToWidth(current)
+		table.insert(lines, current)
+	end
+	return lines
+end
+
 local PANEL = {}
 
 -- Helper function for styled background (matching the character creation UI)
@@ -53,7 +112,8 @@ end
 
 function PANEL:Init()
 	self:SetSize(450, 180)
-	self:SetPos(75, 50) -- Positioned above the character creation fields
+	-- Default to centered on parent (true position set in SetData once layout is known)
+	self:SetPos(75, 195)
 	self:SetPaintedManually(true)
 	
 	self.title = ""
@@ -67,13 +127,13 @@ function PANEL:Init()
 	self.maxLength = 0 -- 0 = no limit
 	self.isMultiline = false
 	
-	self.okButton = {x = 120, y = 120, w = 90, h = 35, hovered = false}
-	self.cancelButton = {x = 240, y = 120, w = 90, h = 35, hovered = false}
+	self.okButton = {x = 120, y = 140, w = 90, h = 35, hovered = false}
+	self.cancelButton = {x = 240, y = 140, w = 90, h = 35, hovered = false}
 	self.lastHoveredStringButton = nil -- Track last hovered button for sound
-	
+
 	-- Create actual text entry for keyboard input
 	self.realTextEntry = self:Add("DTextEntry")
-	self.realTextEntry:SetSize(410, 30)
+	self.realTextEntry:SetSize(410, 50)
 	self.realTextEntry:SetPos(20, 75)
 	self.realTextEntry:SetFont("ixArialSmallFont")
 	self.realTextEntry:SetTextColor(Color(255, 255, 255))
@@ -81,6 +141,17 @@ function PANEL:Init()
 	self.realTextEntry:SetPaintBackground(true)
 	self.realTextEntry:SetDrawBorder(false)
 	self.realTextEntry:SetUpdateOnType(true)
+	-- Enable visual wrapping without allowing actual newline insertion.
+	-- Wrapping is achieved by keeping the entry multiline under the hood;
+	-- AllowInput blocks \n so the user can't actually start a new line,
+	-- and OnEnter still submits the whole field as a single value.
+	self.realTextEntry:SetMultiline(true)
+	self.realTextEntry:SetVerticalScrollbarEnabled(false)
+	self.realTextEntry.AllowInput = function(entry, char)
+		if char == "\n" or char == "\r" then
+			return true -- block newline insertion
+		end
+	end
 	
 	self.realTextEntry.Paint = function(entry, w, h)
 		-- Custom background
@@ -138,7 +209,18 @@ function PANEL:SetData(title, subtitle, default, callback, maxLength, multiline)
 	self.isMultiline = multiline or false
 	self.cursorPos = string.len(self.textEntry)
 	self.lastTextLength = string.len(default or "") -- Reset typing sound tracker
-	
+
+	-- Compute title layout (wrap to 2 lines max so long questions fit)
+	local panelWidth = 450
+	local titleWrapW = panelWidth - 40
+	self.titleLines = WrapTextToWidth(self.title, "ixArialMenuButtonFont", titleWrapW, 2)
+	local titleHeight = #self.titleLines * 30
+
+	-- Layout Y positions based on title height
+	self.titleY = 25
+	self.subtitleY = self.titleY + titleHeight + 5
+	self.entryY = self.subtitleY + 25
+
 	-- Setup the real text entry
 	if IsValid(self.realTextEntry) then
 		self.realTextEntry:SetMultiline(self.isMultiline)
@@ -146,21 +228,36 @@ function PANEL:SetData(title, subtitle, default, callback, maxLength, multiline)
 		self.realTextEntry:Show()
 		self.realTextEntry:RequestFocus()
 		self.realTextEntry:SetCaretPos(string.len(default or ""))
-		
-		-- Adjust size for multiline
+		self.realTextEntry:SetPos(20, self.entryY)
+
+		-- Adjust size for multiline vs wrapping-single-line
 		if self.isMultiline then
 			self.realTextEntry:SetSize(410, 80)
-			self:SetSize(450, 230)
-			self.okButton.y = 170
-			self.cancelButton.y = 170
+			self:SetSize(panelWidth, self.entryY + 90 + 50)
+			self.okButton.y = self.entryY + 90
+			self.cancelButton.y = self.entryY + 90
 		else
-			self.realTextEntry:SetSize(410, 30)
-			self:SetSize(450, 180)
-			self.okButton.y = 120
-			self.cancelButton.y = 120
+			-- Wrapping single-line: tall enough for 2 wrapped lines of ixArialSmallFont
+			self.realTextEntry:SetSize(410, 50)
+			self:SetSize(panelWidth, self.entryY + 60 + 50)
+			self.okButton.y = self.entryY + 60
+			self.cancelButton.y = self.entryY + 60
 		end
 	end
-	
+
+	-- Re-center popup on the parent panel (charcreate terminal) now that height changed.
+	-- Popup is parented to the charcreate panel, so coordinates are relative to it.
+	local parent = self:GetParent()
+	if IsValid(parent) then
+		local pw, ph = parent:GetSize()
+		local _, _, myw, myh = self:GetBounds()
+		self:SetPos(math.floor((pw - myw) / 2), math.floor((ph - myh) / 2))
+	else
+		local sw, sh = ScrW(), ScrH()
+		local pw, ph = self:GetSize()
+		self:SetPos(math.floor((sw - pw) / 2), math.floor((sh - ph) / 2))
+	end
+
 	-- Setup keyboard hooks
 	self:SetupKeyboardHooks()
 end
@@ -279,11 +376,17 @@ function PANEL:Paint(width, height)
 	-- Draw styled background - string request is always focused when visible
 	DrawStyledBackground(0, 0, width, height, true)
 	
-	-- Title
-	draw.SimpleText(self.title, "ixArialMenuButtonFont", width / 2, 25, Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	
+	-- Title (wrapped to up to 2 lines)
+	if self.titleLines then
+		for i, line in ipairs(self.titleLines) do
+			draw.SimpleText(line, "ixArialMenuButtonFont", width / 2, self.titleY + ((i - 1) * 30), Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	else
+		draw.SimpleText(self.title, "ixArialMenuButtonFont", width / 2, self.titleY, Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+
 	-- Subtitle
-	draw.SimpleText(self.subtitle, "ixArialSmallFont", width / 2, 50, Color(255, 230, 150, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(self.subtitle, "ixArialSmallFont", width / 2, self.subtitleY, Color(255, 230, 150, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	
 	-- Manually paint the text entry since parent uses SetPaintedManually
 	if IsValid(self.realTextEntry) and self.realTextEntry:IsVisible() then

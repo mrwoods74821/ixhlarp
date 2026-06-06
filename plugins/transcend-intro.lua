@@ -130,7 +130,7 @@ else -- CLIENT
 		-- Particle effect data (floating dust particles)
 		self.particles = {}
 		for i = 1, 25 do
-			local startAlpha = (i <= 12) and math.random(200, 255) or 0 -- Half start visible
+			local startAlpha = (i <= 12) and math.random(50, 90) or 0 -- Half start visible, subtle dust
 			table.insert(self.particles, {
 				x = math.random(0, ScrW()),
 				y = math.random(0, ScrH()),
@@ -138,7 +138,7 @@ else -- CLIENT
 				vy = math.Rand(-15, 15), -- Vertical velocity
 				size = math.random(12, 24), -- Sprite size (larger for visibility)
 				alpha = startAlpha,
-				targetAlpha = math.random(200, 255), -- Fully visible
+				targetAlpha = math.random(50, 90), -- Subtle dust visibility
 				fadeState = (startAlpha > 0) and "hold" or "in",
 				fadeTimer = 0,
 				fadeInDuration = math.Rand(1.5, 3), -- Time to fade in
@@ -369,7 +369,7 @@ else -- CLIENT
 					particle.y = math.random(0, ScrH())
 					particle.vx = math.Rand(-15, 15)
 					particle.vy = math.Rand(-15, 15)
-					particle.targetAlpha = math.random(200, 255)
+					particle.targetAlpha = math.random(50, 90)
 					particle.fadeState = "in"
 					particle.fadeTimer = 0
 					particle.fadeInDuration = math.Rand(1.5, 3)

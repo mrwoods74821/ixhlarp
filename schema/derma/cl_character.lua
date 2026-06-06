@@ -716,7 +716,7 @@ function PANEL:Init()
 	-- Initialize particles (same as transcend intro)
 	self.particles = {}
 	for i = 1, 25 do
-		local startAlpha = (i <= 12) and math.random(200, 255) or 0
+		local startAlpha = (i <= 12) and math.random(50, 90) or 0 -- Subtle dust visibility
 		table.insert(self.particles, {
 			x = math.random(0, ScrW()),
 			y = math.random(0, ScrH()),
@@ -724,7 +724,7 @@ function PANEL:Init()
 			vy = math.Rand(-15, 15),
 			size = math.random(12, 24),
 			alpha = startAlpha,
-			targetAlpha = math.random(200, 255),
+			targetAlpha = math.random(50, 90), -- Subtle dust visibility
 			fadeState = (startAlpha > 0) and "hold" or "in",
 			fadeTimer = 0,
 			fadeInDuration = math.Rand(1.5, 3),
@@ -1122,7 +1122,7 @@ function PANEL:Think()
 				particle.y = math.random(0, ScrH())
 				particle.vx = math.Rand(-15, 15)
 				particle.vy = math.Rand(-15, 15)
-				particle.targetAlpha = math.random(200, 255)
+				particle.targetAlpha = math.random(50, 90)
 				particle.fadeState = "in"
 				particle.fadeTimer = 0
 				particle.fadeInDuration = math.Rand(1.5, 3)
