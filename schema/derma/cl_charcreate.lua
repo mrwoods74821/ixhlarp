@@ -322,6 +322,8 @@ function PANEL:Init()
 	self.hoveredStory = nil
 	self.lastHoveredStory = nil
 	self.models = {}
+	self.modelGender = "male" -- "male" or "female", filters the model grid in customize
+	self.hoveredGenderButton = nil -- "male" or "female" when cursor is over the gender toggle
 	self.isVisible = false
 	self.awaitingResponse = false
 	
@@ -594,6 +596,7 @@ function PANEL:Show()
 		self.payload:Set("model", 1)
 		self.models = models
 		self.currentStep = "bio"
+		self.modelGender = "male"
 		self:CreateModelPanels()
 	end
 end
@@ -847,6 +850,60 @@ function PANEL:ShowBioQuestion(index)
 	)
 end
 
+-- Returns true if the model list contains at least one male_ and one female_
+-- path, meaning the gender toggle is meaningful for this faction.
+-- Returns true if the model list contains at least one male and one female
+-- path, meaning the gender toggle is meaningful for this faction.
+local function GetModelGender(path)
+	local lower = string.lower(istable(path) and path[1] or path or "")
+	if string.find(lower, "female", 1, true) then return "female" end
+	if string.find(lower, "male", 1, true) then return "male" end
+	return nil
+end
+
+function PANEL:HasGenderedModels()
+	if !self.models or #self.models == 0 then return false end
+	local hasMale, hasFemale = false, false
+	for _, modelPath in ipairs(self.models) do
+		local gender = GetModelGender(modelPath)
+		if gender == "male" then hasMale = true end
+		if gender == "female" then hasFemale = true end
+	end
+	return hasMale and hasFemale
+end
+
+-- Return the subset of self.models whose paths match the current gender.
+-- Falls back to the full list if no models match (e.g. vortigaunt models).
+function PANEL:GetFilteredModels()
+	if !self.models or #self.models == 0 then return {} end
+
+	local targetGender = self.modelGender or "male"
+	local out = {}
+	for i, modelPath in ipairs(self.models) do
+		local gender = GetModelGender(modelPath)
+		if gender == targetGender then
+			table.insert(out, { index = i, path = modelPath })
+		end
+	end
+
+	-- If the selected gender has no matches, fall back to the full list so the
+	-- panel doesn't render empty for factions without gendered model paths.
+	if #out == 0 then
+		for i, modelPath in ipairs(self.models) do
+			table.insert(out, { index = i, path = modelPath })
+		end
+	end
+
+	return out
+end
+
+-- Rebuild the model preview grid for the current gender selection.
+function PANEL:RefreshModelPanels()
+	self.selectedModel = 1
+	self.payload:Set("model", 1)
+	self:CreateModelPanels()
+end
+
 function PANEL:CreateModelPanels()
 	-- Clear existing panels
 	for _, panel in ipairs(self.modelPanels) do
@@ -855,45 +912,51 @@ function PANEL:CreateModelPanels()
 		end
 	end
 	self.modelPanels = {}
-	
-	if !self.models then return end
-	
+
+	local filtered = self:GetFilteredModels()
+	if #filtered == 0 then return end
+
 	-- Create spawn icon panels for model previews
-	for i = 1, math.min(#self.models, 10) do
+	for i = 1, math.min(#filtered, 10) do
 		local buttonX = 50 + ((i - 1) % 5) * 100
 		local buttonY = 260 + math.floor((i - 1) / 5) * 80
-		
+
+		local entry = filtered[i]
+		local modelPath = entry.path
+
 		local modelIcon = vgui.Create("SpawnIcon", self)
 		modelIcon:SetSize(90, 70)
 		modelIcon:SetPos(buttonX, buttonY)
 		modelIcon:SetTooltip(false)
-		
+
 		-- Get the model path
-		local modelPath = self.models[i]
 		if istable(modelPath) then
 			modelIcon:SetModel(modelPath[1], modelPath[2] or 0, modelPath[3])
 		else
 			modelIcon:SetModel(modelPath)
 		end
-		
+
 		-- Remove the label text completely
 		modelIcon:SetText("")
-		
-		modelIcon.index = i
+
+		-- displayIndex is the slot in the filtered grid; modelIndex is the
+		-- original index in self.models so payload/model stays consistent.
+		modelIcon.displayIndex = i
+		modelIcon.modelIndex = entry.index
 		modelIcon.DoClick = function() end -- Disable default click
 		modelIcon.DoRightClick = function() end
-		
+
 		-- Force blank cursor always
 		modelIcon:SetCursor("blank")
 		modelIcon.Think = function(pnl)
 			pnl:SetCursor("blank")
 		end
-		
+
 		-- Add hover and selection effects
 		modelIcon.PaintOver = function(pnl, w, h)
-			local isSelected = (self.selectedModel == i)
-			local isHovered = (self.hoveredModel == i)
-			
+			local isSelected = (self.selectedModel == pnl.modelIndex)
+			local isHovered = (self.hoveredModel == pnl.displayIndex)
+
 			-- Dynamic color overlay based on state
 			if isSelected then
 				-- Bright golden highlight for selected
@@ -911,7 +974,7 @@ function PANEL:CreateModelPanels()
 				surface.SetDrawColor(255, 200, 100, 15)
 				surface.DrawRect(0, 0, w, h)
 			end
-			
+
 			-- Border
 			if isSelected then
 				surface.SetDrawColor(233, 184, 81, 255)
@@ -924,7 +987,7 @@ function PANEL:CreateModelPanels()
 				surface.DrawOutlinedRect(0, 0, w, h, 1)
 			end
 		end
-		
+
 		-- Store reference
 		table.insert(self.modelPanels, modelIcon)
 
@@ -982,6 +1045,7 @@ function PANEL:HandleClick(x, y)
 				self.lastHoveredStory = nil
 				self.currentStep = "bio"
 				self.selectedModel = 1
+				self.modelGender = "male"
 				self:CreateModelPanels()
 				return true
 			end
@@ -1076,21 +1140,44 @@ function PANEL:HandleClick(x, y)
 			return true
 		end
 		
-		-- Check model selection boxes
-		if self.models then
-			for i = 1, math.min(#self.models, 10) do
-				local buttonX = 50 + ((i - 1) % 5) * 100
-				local buttonY = 260 + math.floor((i - 1) / 5) * 80
-				
-				if x >= buttonX and x <= buttonX + 90 and y >= buttonY and y <= buttonY + 70 then
+		-- Check gender toggle buttons (top-right of the model section)
+		if self:HasGenderedModels() then
+			local genderBtnW = 76
+			local genderBtnH = 26
+			local genderBtnY = 217
+			local femaleBtnX = 446
+			local maleBtnX = femaleBtnX - genderBtnW - 10
+			if y >= genderBtnY and y <= genderBtnY + genderBtnH then
+				if x >= maleBtnX and x <= maleBtnX + genderBtnW and self.modelGender != "male" then
 					surface.PlaySound("ui/hls_ui_toggle.wav")
-					self.selectedModel = i
-					self.payload:Set("model", i)
+					self.modelGender = "male"
+					self:RefreshModelPanels()
+					return true
+				elseif x >= femaleBtnX and x <= femaleBtnX + genderBtnW and self.modelGender != "female" then
+					surface.PlaySound("ui/hls_ui_toggle.wav")
+					self.modelGender = "female"
+					self:RefreshModelPanels()
 					return true
 				end
 			end
 		end
-		
+
+		-- Check model selection boxes (filtered by gender when applicable)
+		local filtered = self:GetFilteredModels()
+		if #filtered > 0 then
+			for i = 1, math.min(#filtered, 10) do
+				local buttonX = 50 + ((i - 1) % 5) * 100
+				local buttonY = 260 + math.floor((i - 1) / 5) * 80
+
+				if x >= buttonX and x <= buttonX + 90 and y >= buttonY and y <= buttonY + 70 then
+					surface.PlaySound("ui/hls_ui_toggle.wav")
+					self.selectedModel = filtered[i].index
+					self.payload:Set("model", filtered[i].index)
+					return true
+				end
+			end
+		end
+
 	end
 	
 	return false
@@ -1111,6 +1198,7 @@ function PANEL:UpdateHover(x, y)
 	self.hoveredBioRow = nil
 	self.hoveredTrait = nil
 	self.hoveredStory = nil
+	self.hoveredGenderButton = nil
 	
 	-- Check button hovers first
 	if IsValid(self.backButton) and x >= 10 and x <= 150 and y >= 510 and y <= 560 then
@@ -1220,12 +1308,39 @@ function PANEL:UpdateHover(x, y)
 		end
 
 	elseif self.currentStep == "customize" then
-		-- Check model selection boxes
-		if self.models then
-			for i = 1, math.min(#self.models, 10) do
+		-- Check gender toggle buttons first (only when faction has gendered models)
+		if self:HasGenderedModels() then
+			local genderBtnW = 76
+			local genderBtnH = 26
+			local genderBtnY = 217
+			local femaleBtnX = 446
+			local maleBtnX = femaleBtnX - genderBtnW - 10
+			if y >= genderBtnY and y <= genderBtnY + genderBtnH then
+				if x >= maleBtnX and x <= maleBtnX + genderBtnW then
+					self.hoveredGenderButton = "male"
+					if self.lastHoveredItem != "gender_male" then
+						LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
+						self.lastHoveredItem = "gender_male"
+					end
+					return true
+				elseif x >= femaleBtnX and x <= femaleBtnX + genderBtnW then
+					self.hoveredGenderButton = "female"
+					if self.lastHoveredItem != "gender_female" then
+						LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
+						self.lastHoveredItem = "gender_female"
+					end
+					return true
+				end
+			end
+		end
+
+		-- Check model selection boxes (filtered by gender when applicable)
+		local filtered = self:GetFilteredModels()
+		if #filtered > 0 then
+			for i = 1, math.min(#filtered, 10) do
 				local buttonX = 50 + ((i - 1) % 5) * 100
 				local buttonY = 260 + math.floor((i - 1) / 5) * 80
-				
+
 				if x >= buttonX and x <= buttonX + 90 and y >= buttonY and y <= buttonY + 70 then
 					self.hoveredModel = i
 					-- Play sound if hovered item changed
@@ -1237,7 +1352,7 @@ function PANEL:UpdateHover(x, y)
 				end
 			end
 		end
-		
+
 	end
 	
 	-- Reset hover tracking if nothing is hovered
@@ -1692,7 +1807,36 @@ function PANEL:Paint(width, height)
 		
 		-- Models section
 		draw.SimpleText("MODELS", "ixArialMenuButtonFont", 60, 230, Color(255, 230, 150), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-		
+
+		-- Gender toggle buttons (Male / Female) — only for factions with gendered models.
+		-- Positioned top-right of the model section, vertically centered on the MODELS label.
+		if self:HasGenderedModels() then
+			local genderBtnW = 76
+			local genderBtnH = 26
+			local genderBtnY = 217
+			local femaleBtnX = 446
+			local maleBtnX = femaleBtnX - genderBtnW - 10
+			local function DrawGenderButton(label, x, isSelected, isHovered)
+				if isHovered then
+					surface.SetDrawColor(80, 60, 20, 220)
+					surface.DrawRect(x, genderBtnY, genderBtnW, genderBtnH)
+					surface.SetDrawColor(233, 184, 81, 255)
+					surface.DrawOutlinedRect(x, genderBtnY, genderBtnW, genderBtnH, 2)
+					surface.SetDrawColor(233, 184, 81, 30)
+					surface.DrawRect(x + 2, genderBtnY + 2, genderBtnW - 4, genderBtnH - 4)
+				else
+					surface.SetDrawColor(isSelected and 60 or 40, isSelected and 45 or 30, isSelected and 15 or 10, 200)
+					surface.DrawRect(x, genderBtnY, genderBtnW, genderBtnH)
+					surface.SetDrawColor(255, 210, 50, isSelected and 255 or 180)
+					surface.DrawOutlinedRect(x, genderBtnY, genderBtnW, genderBtnH, 1)
+				end
+				local textColor = isHovered and Color(255, 255, 255) or (isSelected and Color(249, 222, 98) or Color(255, 230, 150))
+				draw.SimpleText(label, "ixArialMediumFont", x + genderBtnW / 2, genderBtnY + genderBtnH / 2, textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+			DrawGenderButton("MALE", maleBtnX, self.modelGender == "male", self.hoveredGenderButton == "male")
+			DrawGenderButton("FEMALE", femaleBtnX, self.modelGender == "female", self.hoveredGenderButton == "female")
+		end
+
 		-- Draw model spawn icons (effects handled by PaintOver)
 		for i, modelIcon in ipairs(self.modelPanels) do
 			if IsValid(modelIcon) then
