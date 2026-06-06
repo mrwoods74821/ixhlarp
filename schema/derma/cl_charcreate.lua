@@ -496,7 +496,9 @@ function PANEL:HandleClick(x, y)
 				function(text)
 					self.nameText = text
 					self.payload:Set("name", text)
-				end
+				end,
+				ix.config.Get("maxNameLength", 32),
+				false
 			)
 			return true
 		end
@@ -511,7 +513,9 @@ function PANEL:HandleClick(x, y)
 				function(text)
 					self.descText = text
 					self.payload:Set("description", text)
-				end
+				end,
+				256,
+				true
 			)
 			return true
 		end
@@ -553,7 +557,7 @@ function PANEL:UpdateHover(x, y)
 	if IsValid(self.backButton) and x >= 10 and x <= 150 and y >= 510 and y <= 560 then
 		self.backButton:SetHovered(true)
 		if self.lastHoveredItem != "back_button" then
-			surface.PlaySound("ui/hls_ui_rollover.wav")
+			LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 			self.lastHoveredItem = "back_button"
 		end
 		return true
@@ -566,7 +570,7 @@ function PANEL:UpdateHover(x, y)
 	if IsValid(self.createButton) and self.currentStep == "customize" and x >= 450 and x <= 590 and y >= 510 and y <= 560 then
 		self.createButton:SetHovered(true)
 		if self.lastHoveredItem != "create_button" then
-			surface.PlaySound("ui/hls_ui_rollover.wav")
+			LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 			self.lastHoveredItem = "create_button"
 		end
 		return true
@@ -584,7 +588,7 @@ function PANEL:UpdateHover(x, y)
 				self.hoveredFaction = i
 				-- Play sound if hovered item changed
 				if self.lastHoveredItem != i then
-					surface.PlaySound("ui/hls_ui_rollover.wav")
+					LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 					self.lastHoveredItem = i
 				end
 				return true
@@ -603,7 +607,7 @@ function PANEL:UpdateHover(x, y)
 					self.hoveredModel = i
 					-- Play sound if hovered item changed
 					if self.lastHoveredItem != "model_" .. i then
-						surface.PlaySound("ui/hls_ui_rollover.wav")
+						LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 						self.lastHoveredItem = "model_" .. i
 					end
 					return true

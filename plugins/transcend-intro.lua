@@ -116,10 +116,10 @@ else -- CLIENT
 		self.stageStartTime = CurTime()
 		self.logoAlpha = 0
 		self.textAlpha = 0
-		self.backgroundAlpha = 255  -- Start fully visible, will fade out at end
+		self.backgroundAlpha = 255
 		
 		-- Load background image
-		self.backgroundMat = Material("transcend/transcend_intro.png", "smooth")
+		self.backgroundMat = Material("transcend/transcend-intro.png", "smooth")
 		
 		-- Load particle sprite (non-additive for black particles)
 		self.particleSprite = Material("particle/particle_smokegrenade")
@@ -197,8 +197,12 @@ else -- CLIENT
 		
 		-- Stage 1: Initial wait + Opening message (17 seconds total)
 		if self.stage == 1 then
-			if elapsed < 10 then
-				-- Initial wait (10 seconds) - black screen with particles
+			if elapsed < 1.5 then
+				-- Fade in background (1.5 seconds) - smooth transition from black
+				self.backgroundAlpha = math.Approach(self.backgroundAlpha, 255, FrameTime() * 170)
+				self.textAlpha = 0
+			elseif elapsed < 10 then
+				-- Initial wait (remaining time) - black screen with particles
 				self.textAlpha = 0
 			elseif elapsed < 11 then
 				-- Fade in (1 second)
@@ -216,23 +220,17 @@ else -- CLIENT
 				self.textAlpha = 0
 			end
 		
-		-- Stage 2: 1 second gap + Character information + 5 second delay (16.5 seconds total)
+		-- Stage 2: 5 second gap + Character information + 5 second delay (20.5 seconds total)
 		elseif self.stage == 2 then
-			-- Play intro2 sound at 10.5 seconds into this stage (6 seconds before logo appears)
-			if elapsed >= 10.5 and not self.soundPlayed then
-				surface.PlaySound("ixhlarp/hla-intro2.mp3")
-				self.soundPlayed = true
-			end
-			
-			if elapsed < 1 then
-				-- 1 second gap after Stage 1
+			if elapsed < 5 then
+				-- 5 second gap after Stage 1
 				self.labelAlpha = 0
 				self.textAlpha = 0
-			elseif elapsed < 1.5 then
+			elseif elapsed < 5.5 then
 				-- Fade in labels only (0.5 seconds)
 				self.labelAlpha = math.Approach(self.labelAlpha, 255, FrameTime() * 510)
 				self.textAlpha = 0
-			elseif elapsed < 11 then
+			elseif elapsed < 15 then
 				-- Labels fully visible, start typing animation
 				self.labelAlpha = 255
 				
@@ -284,11 +282,11 @@ else -- CLIENT
 				end
 				
 				self.textAlpha = 255
-			elseif elapsed < 11.5 then
+			elseif elapsed < 15.5 then
 				-- Fade out (0.5 seconds)
 				self.labelAlpha = math.Approach(self.labelAlpha, 0, FrameTime() * 510)
 				self.textAlpha = math.Approach(self.textAlpha, 0, FrameTime() * 510)
-			elseif elapsed < 16.5 then
+			elseif elapsed < 20.5 then
 				-- 5 second gap before Stage 3 (extended delay)
 				self.labelAlpha = 0
 				self.textAlpha = 0
@@ -661,24 +659,13 @@ else -- CLIENT
 		local characterName = net.ReadString()
 		local factionName = net.ReadString()
 		local factionID = net.ReadUInt(8)
-		
+
 		print("[Transcend Intro] Client received intro trigger for: " .. characterName)
-		
-		-- Close character menu if open
-		if IsValid(ix.gui.characterMenu) then
-			ix.gui.characterMenu:Close()
-			print("[Transcend Intro] Closed character menu")
-		end
-		
-		-- Create intro panel immediately
-		print("[Transcend Intro] Creating intro panel")
+
 		local intro = vgui.Create("ixTranscendIntro")
 		if IsValid(intro) then
 			intro:SetCharacterData(characterID, characterName, factionName, factionID)
 			currentIntro = intro
-			print("[Transcend Intro] Intro panel created successfully")
-		else
-			print("[Transcend Intro] ERROR: Failed to create intro panel!")
 		end
 	end)
 	
@@ -689,7 +676,6 @@ else -- CLIENT
 			print("[Transcend Intro] Character menu opened, closing intro and stopping sounds")
 			-- Stop sounds when user manually returns to menu
 			LocalPlayer():StopSound("ixhlarp/hla-intro.mp3")
-			LocalPlayer():StopSound("ixhlarp/hla-intro2.mp3")
 			currentIntro:Remove()
 			currentIntro = nil
 		end

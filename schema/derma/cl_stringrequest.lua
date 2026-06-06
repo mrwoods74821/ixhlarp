@@ -64,6 +64,8 @@ function PANEL:Init()
 	self.cursorPos = 0
 	self.cursorBlink = 0
 	self.lastTextLength = 0 -- Track text length for typing sounds
+	self.maxLength = 0 -- 0 = no limit
+	self.isMultiline = false
 	
 	self.okButton = {x = 120, y = 120, w = 90, h = 35, hovered = false}
 	self.cancelButton = {x = 240, y = 120, w = 90, h = 35, hovered = false}
@@ -103,39 +105,60 @@ function PANEL:Init()
 	
 	self.realTextEntry.OnChange = function(entry)
 		local text = entry:GetText()
-		if string.len(text) > 50 then
-			entry:SetText(string.sub(text, 1, 50))
+		
+		-- Enforce max length if set (prevent typing beyond limit instead of truncating)
+		if self.maxLength > 0 and string.len(text) > self.maxLength then
+			-- Revert to previous valid text to prevent cursor jumping
+			entry:SetText(self.textEntry)
+			entry:SetCaretPos(string.len(self.textEntry))
+			return
 		end
 		
-		-- Play typing sound when text is added
-		local newLength = string.len(entry:GetText())
-		if newLength > self.lastTextLength then
+		-- Play typing sound when text is added or removed
+		local newLength = string.len(text)
+		if newLength != self.lastTextLength then
 			local randomSound = math.random(1, 8)
 			surface.PlaySound("ui/textline_" .. randomSound .. ".wav")
 		end
 		self.lastTextLength = newLength
 		
-		self.textEntry = entry:GetText()
+		self.textEntry = text
 	end
 	
 	self.realTextEntry:Hide()
 end
 
-function PANEL:SetData(title, subtitle, default, callback)
+function PANEL:SetData(title, subtitle, default, callback, maxLength, multiline)
 	self.title = title or ""
 	self.subtitle = subtitle or ""
 	self.textEntry = default or ""
 	self.default = default or ""
 	self.callback = callback
+	self.maxLength = maxLength or 0
+	self.isMultiline = multiline or false
 	self.cursorPos = string.len(self.textEntry)
 	self.lastTextLength = string.len(default or "") -- Reset typing sound tracker
 	
 	-- Setup the real text entry
 	if IsValid(self.realTextEntry) then
+		self.realTextEntry:SetMultiline(self.isMultiline)
 		self.realTextEntry:SetText(default or "")
 		self.realTextEntry:Show()
 		self.realTextEntry:RequestFocus()
 		self.realTextEntry:SetCaretPos(string.len(default or ""))
+		
+		-- Adjust size for multiline
+		if self.isMultiline then
+			self.realTextEntry:SetSize(410, 80)
+			self:SetSize(450, 230)
+			self.okButton.y = 170
+			self.cancelButton.y = 170
+		else
+			self.realTextEntry:SetSize(410, 30)
+			self:SetSize(450, 180)
+			self.okButton.y = 120
+			self.cancelButton.y = 120
+		end
 	end
 	
 	-- Setup keyboard hooks
@@ -194,10 +217,10 @@ function PANEL:UpdateHover(x, y)
 	
 	-- Play hover sound when changing buttons
 	if okHovered and self.lastHoveredStringButton != "ok" then
-		surface.PlaySound("ui/hls_ui_rollover.wav")
+		LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 		self.lastHoveredStringButton = "ok"
 	elseif cancelHovered and self.lastHoveredStringButton != "cancel" then
-		surface.PlaySound("ui/hls_ui_rollover.wav")
+		LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 		self.lastHoveredStringButton = "cancel"
 	elseif !okHovered and !cancelHovered then
 		self.lastHoveredStringButton = nil

@@ -142,7 +142,7 @@ function PANEL:OnCursorEntered()
 		target = {currentBackgroundAlpha = self.backgroundAlpha}
 	})
 
-	surface.PlaySound("ui/hls_ui_rollover.wav")
+	LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 end
 
 function PANEL:OnCursorExited()

@@ -487,12 +487,11 @@ local CREDITS_CONFIG = {
 	{
 		-- Custom names/gamertags
 		{"dayflare"},
-		{"Riggs"},
+		{"VIXXYHIXXY"},
 		{"Cheeky"},
 		{"LordMax"},
 		{"hawke"},
 		{"Creekmando"},
-		{"VIXXYHIXXY"},
 		{"Papabear"},
 		{"Cazzete"},
 		{"falco"},
@@ -699,6 +698,7 @@ local CREDITS_CONFIG = {
 		{"Mike Ambinder"},
 		{"Doug Church"},
 		{"Scott Klintworth"},
+		{"Riggs"},
 		{"Kumazaki"},
 	}
 }
@@ -708,7 +708,7 @@ function PANEL:Init()
 	self:SetPos(0, 0)
 	
 	-- Load background image (same as transcend intro)
-	self.backgroundMat = Material("transcend/transcend_intro.png", "smooth")
+	self.backgroundMat = Material("transcend/transcend-intro.png", "smooth")
 	
 	-- Load particle sprite
 	self.particleSprite = Material("particle/particle_smokegrenade")
@@ -763,13 +763,22 @@ function PANEL:Init()
 	-- Calculate names per page (fill all 3 columns)
 	local maxNamesPerPage = maxItemsPerColumn * 3
 	
-	-- Split into pages and distribute across 3 columns as evenly as possible.
-	-- This keeps the exact current order while balancing column counts.
+	-- Split into pages with even name counts on every page.
+	-- Calculate total pages first, then distribute names evenly.
+	local totalPages = math.ceil(#allNames / maxNamesPerPage)
+	local namesPerPage = math.ceil(#allNames / totalPages)
+	-- Ensure names per page is even
+	if namesPerPage % 2 ~= 0 then
+		namesPerPage = namesPerPage + 1
+	end
+
 	local nameIndex = 1
-	while nameIndex <= #allNames do
+	for pageIndex = 1, totalPages do
 		local currentPage = {}
 		local remaining = #allNames - nameIndex + 1
-		local itemsThisPage = math.min(maxNamesPerPage, remaining)
+		local itemsThisPage = math.min(namesPerPage, remaining)
+
+		-- Distribute across 3 columns as evenly as possible
 		local basePerColumn = math.floor(itemsThisPage / 3)
 		local remainder = itemsThisPage % 3
 		local countsPerColumn = {
@@ -827,8 +836,8 @@ function PANEL:Init()
 	
 	-- Credits timeline target: all columns appear/disappear within 2:37 (157 seconds).
 	local totalPages = #self.pages
-	local targetEndTime = 157
-	local firstPageDelay = 10
+	local targetEndTime = 144
+	local firstPageDelay = 17
 	local panelFadeDuration = 5
 
 	-- Compute fixed time from each page's actual max delay so the total timing stays accurate.
@@ -881,10 +890,10 @@ function PANEL:Init()
 	
 	-- Timing for title image (11 seconds total after columns disappear)
 	self.titleDelayDuration = 0 -- Start immediately after last columns fade out
-	self.titleFadeInDuration = 3
-	self.titleHoldDuration = 5
-	self.titleFadeOutDuration = 3
-	-- Total: 0 + 3 + 5 + 3 = 11 seconds
+	self.titleFadeInDuration = 4
+	self.titleHoldDuration = 9
+	self.titleFadeOutDuration = 4
+	-- Total: 0 + 4 + 12 + 4 = 20 seconds
 	
 	-- Overall fade-in for entire panel
 	self.panelFadeStart = CurTime() + firstPageDelay -- Wait before first page fade in
@@ -927,11 +936,7 @@ function PANEL:Think()
 				self.pageState = "showing"
 				-- Play sound effect once when animations start
 				if not self.pageSoundPlayed then
-					local creditsSfx = {
-						"ixhlarp/hla-credits-sfx.ogg",
-						"ixhlarp/hla-credits-sfx2.ogg"
-					}
-					surface.PlaySound(creditsSfx[math.random(#creditsSfx)])
+					surface.PlaySound("ixhlarp/hla-credits-sfx.mp3")
 					self.pageSoundPlayed = true
 				end
 				-- Set animation start times for credit items NOW
@@ -1554,7 +1559,7 @@ function PANEL:Think()
 					
 					-- Play hover sound when starting to hover a new button
 					if inBounds and self.lastHoveredButton != btn then
-						surface.PlaySound("ui/hls_ui_rollover.wav")
+						LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 						self.lastHoveredButton = btn
 					end
 					
@@ -1584,7 +1589,7 @@ function PANEL:Think()
 					
 					-- Play hover sound when starting to hover a new button
 					if inBounds and self.lastHoveredButton != btn then
-						surface.PlaySound("ui/hls_ui_rollover.wav")
+						LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 						self.lastHoveredButton = btn
 					end
 					
@@ -1692,7 +1697,7 @@ function PANEL:Think()
 					
 					-- Play hover sound when starting to hover a new button
 					if inBounds and self.lastHoveredButton != btn then
-						surface.PlaySound("ui/hls_ui_rollover.wav")
+						LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
 						self.lastHoveredButton = btn
 					end
 					

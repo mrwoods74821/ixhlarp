@@ -1,6 +1,5 @@
-
 FACTION.name = "Citizen"
-FACTION.description = "A regular human citizen."
+FACTION.description = ""
 FACTION.color = Color(150, 125, 100, 255)
 FACTION.isDefault = true
 

@@ -165,25 +165,6 @@ netstream.Hook("PlaySound", function(sound)
 	surface.PlaySound(sound)
 end)
 
--- Static camera view for character menu
-hook.Add("CalcView", "ixhlarp_StaticCamera", function(client, origin, angles, fov)
-	if (IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing()) then
-		-- Use a fixed position in front of the UI
-		local uiOrigin = Vector(5145.236328, 9503.952148, 2737.831543)
-		local camOrigin = uiOrigin + Vector(0, -100, 50)
-		local camAngles = (uiOrigin - camOrigin):Angle()
-		
-		-- Return static camera with NO mouse movement
-		local view = {}
-		view.origin = camOrigin
-		view.angles = camAngles
-		view.fov = fov or 75
-		view.drawviewer = false
-		
-		return view
-	end
-end)
-
 -- Receive notification that current character is being deleted
 net.Receive("ixCurrentCharDeleted", function()
 	-- Set the flag immediately before death happens
