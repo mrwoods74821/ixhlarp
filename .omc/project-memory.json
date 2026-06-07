@@ -72,8 +72,14 @@
   "hotPaths": [
     {
       "path": "schema\\derma\\cl_character.lua",
-      "accessCount": 104,
-      "lastAccessed": 1780634532926,
+      "accessCount": 109,
+      "lastAccessed": 1780859893954,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\factionterminals\\entities\\entities\\ix_factionterminal.lua",
+      "accessCount": 68,
+      "lastAccessed": 1780865962438,
       "type": "file"
     },
     {
@@ -101,6 +107,18 @@
       "type": "file"
     },
     {
+      "path": "plugins\\factionterminals\\derma\\cl_factionterminal.lua",
+      "accessCount": 17,
+      "lastAccessed": 1780865992621,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\factionterminals\\sh_plugin.lua",
+      "accessCount": 16,
+      "lastAccessed": 1780859935335,
+      "type": "file"
+    },
+    {
       "path": "schema\\hooks\\sh_hooks.lua",
       "accessCount": 15,
       "lastAccessed": 1780810842938,
@@ -120,8 +138,8 @@
     },
     {
       "path": "",
-      "accessCount": 7,
-      "lastAccessed": 1780810729042,
+      "accessCount": 8,
+      "lastAccessed": 1780859495040,
       "type": "directory"
     },
     {
@@ -143,9 +161,15 @@
       "type": "directory"
     },
     {
+      "path": "schema\\factions\\sh_3_civilprotection.lua",
+      "accessCount": 3,
+      "lastAccessed": 1780859408492,
+      "type": "file"
+    },
+    {
       "path": "schema\\derma\\cl_title.lua",
-      "accessCount": 2,
-      "lastAccessed": 1780617835353,
+      "accessCount": 3,
+      "lastAccessed": 1780859500831,
       "type": "directory"
     },
     {
@@ -161,12 +185,6 @@
       "type": "file"
     },
     {
-      "path": "schema\\factions\\sh_3_civilprotection.lua",
-      "accessCount": 2,
-      "lastAccessed": 1780811859912,
-      "type": "file"
-    },
-    {
       "path": "schema\\factions",
       "accessCount": 2,
       "lastAccessed": 1780811902043,
@@ -176,6 +194,12 @@
       "path": "schema\\factions\\sh_5_cremator.lua",
       "accessCount": 2,
       "lastAccessed": 1780811915289,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\local_event.lua",
+      "accessCount": 2,
+      "lastAccessed": 1780857998393,
       "type": "file"
     },
     {
@@ -293,12 +317,6 @@
       "type": "file"
     },
     {
-      "path": "plugins\\local_event.lua",
-      "accessCount": 1,
-      "lastAccessed": 1780632655501,
-      "type": "file"
-    },
-    {
       "path": "plugins\\ammosave.lua",
       "accessCount": 1,
       "lastAccessed": 1780632655577,
@@ -326,6 +344,30 @@
       "path": "schema\\hooks",
       "accessCount": 1,
       "lastAccessed": 1780809652223,
+      "type": "directory"
+    },
+    {
+      "path": "schema\\items",
+      "accessCount": 1,
+      "lastAccessed": 1780858241547,
+      "type": "directory"
+    },
+    {
+      "path": "schema\\factions\\sh_1_citizen.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780858280427,
+      "type": "directory"
+    },
+    {
+      "path": "schema\\factions\\sh_6_securitycouncil.lua",
+      "accessCount": 1,
+      "lastAccessed": 1780859408513,
+      "type": "file"
+    },
+    {
+      "path": "plugins\\factionterminals",
+      "accessCount": 1,
+      "lastAccessed": 1780859950889,
       "type": "directory"
     }
   ],
