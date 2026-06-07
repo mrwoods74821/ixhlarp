@@ -51,7 +51,11 @@ function PLUGIN:PlayerUse(client, entity)
 
 	local seqName = (faction == FACTION_CPF) and "buttonfront" or "gesturebutton"
 
-	-- Freeze player for 1 second
+	if (client:GetNetVar("forcedSequence")) then
+		timer.Remove("ixSeq" .. client:EntIndex())
+		client:LeaveSequence()
+	end
+
 	client:SetMoveType(MOVETYPE_NONE)
 	timer.Create("ixBtnFreeze" .. client:EntIndex(), 1, 1, function()
 		if (IsValid(client)) then
