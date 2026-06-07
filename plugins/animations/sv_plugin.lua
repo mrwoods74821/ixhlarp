@@ -1,0 +1,104 @@
+-- Network strings
+util.AddNetworkString("ixLuggageUpdate")
+util.AddNetworkString("ixButtonGesture")
+
+-- Cremator big-hit flinch: a single hit above the threshold freezes the player
+-- and plays flinch01. These constants are server-only (the flinch hook is here).
+local CREMATOR_FLINCH_SEQ = "flinch01"
+local CREMATOR_FLINCH_FREEZE_TIME = 4
+local CREMATOR_FLINCH_DAMAGE_THRESHOLD = 25
+
+-- Play pickup animation when taking any item (citizens and CPF only)
+hook.Add("PlayerInteractItem", "ixPickupAnimation", function(client, action, item)
+	if (action != "take") then return end
+
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	local faction = character:GetFaction()
+	if (faction != FACTION_CITIZEN and faction != FACTION_CPF) then return end
+
+	client:ForceSequence("pickup", nil, nil, true)
+end)
+
+-- Play door opening animation for citizens
+function PLUGIN:PlayerUseDoor(client, door)
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	if (character:GetFaction() != FACTION_CITIZEN) then return end
+
+	if (client:KeyDown(IN_SPEED)) then return end
+
+	client:LeaveSequence()
+	client:ForceSequence("open_door_away", nil, 1, false)
+	client:SetPlaybackRate(1.3)
+end
+
+-- Play button press gesture when interacting with map buttons
+function PLUGIN:PlayerUse(client, entity)
+	if (!IsValid(entity)) then return end
+	if (entity:IsDoor()) then return end
+
+	local class = entity:GetClass()
+	if (!class:find("button")) then return end
+
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	local faction = character:GetFaction()
+	if (faction != FACTION_CITIZEN and faction != FACTION_CPF) then return end
+
+	local seqName = (faction == FACTION_CPF) and "buttonfront" or "gesturebutton"
+
+	-- Freeze player for 1 second
+	client:SetMoveType(MOVETYPE_NONE)
+	timer.Create("ixBtnFreeze" .. client:EntIndex(), 1, 1, function()
+		if (IsValid(client)) then
+			client:SetMoveType(MOVETYPE_WALK)
+		end
+	end)
+
+	-- Network gesture to all clients
+	net.Start("ixButtonGesture")
+		net.WriteEntity(client)
+		net.WriteString(seqName)
+	net.Broadcast()
+end
+
+-- Notify clients immediately when a player takes or drops luggage
+hook.Add("PlayerInteractItem", "ixLuggageSync", function(client, action, item)
+	if (item.uniqueID == "luggage") then
+		if (action == "take") then
+			net.Start("ixLuggageUpdate")
+				net.WriteEntity(client)
+				net.WriteBool(true)
+			net.Broadcast()
+		elseif (action == "drop") then
+			net.Start("ixLuggageUpdate")
+				net.WriteEntity(client)
+				net.WriteBool(false)
+			net.Broadcast()
+		end
+	end
+end)
+
+-- Cremator: taking a single hit of more than CREMATOR_FLINCH_DAMAGE_THRESHOLD
+-- freezes the player for CREMATOR_FLINCH_FREEZE_TIME seconds and plays the
+-- flinch01 sequence. ForceSequence handles the freeze (MOVETYPE_NONE), the
+-- networked sequence playback, and the auto-release after the duration — so the
+-- timer is implicit and the player keeps control once it elapses.
+hook.Add("EntityTakeDamage", "ixCrematorFlinch", function(client, dmgInfo)
+	if (!IsValid(client) or !client:IsPlayer()) then return end
+
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	if (character:GetFaction() != FACTION_CREMATOR) then return end
+
+	if (dmgInfo:GetDamage() <= CREMATOR_FLINCH_DAMAGE_THRESHOLD) then return end
+
+	-- LeaveSequence first so a prior one-shot (if any) cleans up before we re-freeze.
+	client:LeaveSequence()
+	client:ForceSequence(CREMATOR_FLINCH_SEQ, nil, CREMATOR_FLINCH_FREEZE_TIME, false)
+end)
