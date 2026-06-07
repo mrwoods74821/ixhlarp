@@ -1,3 +1,4 @@
+
 function Schema:PlayerSpray()
     return false
 end
@@ -42,35 +43,27 @@ function Schema:PreCharacterDeleted(client, character)
         -- Notify the client BEFORE killing them so they can set the flag
         net.Start("ixCurrentCharDeleted")
         net.Send(client)
-        
+
         -- Small delay to ensure the network message is received before death
         timer.Simple(0.1, function()
             if IsValid(client) and client:Alive() then
-                -- Kill the player visibly (not silent) so other players see the death
-                -- This maintains immersion as the player doesn't just disappear
                 client:Kill()
             end
         end)
-        
-        -- The framework will handle sending them back to character menu
-        -- via KillSilent and spawn logic after this hook
     end
 end
 
 -- Track when a character is newly created
 function Schema:OnCharacterCreated(client, character)
-    -- Mark this character as newly created so we don't play the sound
     client.ixJustCreatedCharacter = true
 end
 
 -- Play sound when loading a pre-existing character
 function Schema:PlayerLoadedCharacter(client, character, currentChar)
-    -- If this is NOT a newly created character, play the sound
     if not client.ixJustCreatedCharacter then
         net.Start("ixPlayCharacterLoadSound")
         net.Send(client)
     end
-    
-    -- Clear the flag for next time
+
     client.ixJustCreatedCharacter = nil
 end

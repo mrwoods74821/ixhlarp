@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"ls \\\"C:\\\\Program Files (x86)\\\\Steam\\\\steamapps\\\\common\\\\GarrysMod\\\\garrysmod\\\\gamemodes\\\\ixhlarp\\\\plugins\\\\\\\" 2>$null\",\"description\":\"List plugins directory\"}",
+  "error": "Exit code 2\n/usr/bin/bash: eval: line 1: unexpected EOF while looking for matching `\"'",
+  "timestamp": "2026-06-07T05:38:59.483Z",
+  "retry_count": 1
+}

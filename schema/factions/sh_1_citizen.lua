@@ -23,6 +23,11 @@ FACTION.models = {
 }
 
 function FACTION:OnCharacterCreated(client, character)
+	local inventory = character:GetInventory()
+
+	if (inventory) then
+		inventory:Add("luggage", 1)
+	end
 end
 
 FACTION_CITIZEN = FACTION.index

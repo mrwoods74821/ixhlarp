@@ -167,10 +167,8 @@ end)
 
 -- Receive notification that current character is being deleted
 net.Receive("ixCurrentCharDeleted", function()
-	-- Set the flag immediately before death happens
 	LocalPlayer().ixDeletedCurrentChar = true
-	
-	-- Update the return button to show DISCONNECT
+
 	if IsValid(ix.gui.characterMenu) and IsValid(ix.gui.characterMenu.mainPanel) then
 		ix.gui.characterMenu.mainPanel.bUsingCharacter = false
 		ix.gui.characterMenu.mainPanel:UpdateReturnButton()
@@ -178,18 +176,13 @@ net.Receive("ixCurrentCharDeleted", function()
 end)
 
 -- Prevent death screen when deleting current character
--- This runs in Think to catch the death screen as soon as it's created
 hook.Add("Think", "ixhlarp_PreventDeathScreenOnCharDelete", function()
 	local client = LocalPlayer()
-	
-	-- Check if we have the flag set and death screen exists
+
 	if client.ixDeletedCurrentChar then
 		if IsValid(ix.gui.deathScreen) then
-			-- Remove the death screen immediately
 			ix.gui.deathScreen:Remove()
 			ix.gui.deathScreen = nil
-			
-			-- Clear the flag now that we've handled it
 			client.ixDeletedCurrentChar = nil
 		end
 	end
@@ -202,10 +195,8 @@ end)
 
 -- Force intro to always show when config is initialized
 function Schema:InitializedConfig()
-	-- Set flag to prevent character menu sound from playing
 	ix.introComplete = false
-	
-	-- Always create the intro, regardless of showIntro setting
+
 	timer.Simple(0.5, function()
 		if (!IsValid(ix.gui.intro)) then
 			vgui.Create("ixIntro")
