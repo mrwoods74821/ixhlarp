@@ -297,7 +297,7 @@ function PANEL:Init()
 	
 	self:ResetPayload(true)
 	
-	self.currentStep = "faction" -- "faction", "bio", "traits", "story", or "customize"
+	self.currentStep = "faction" -- "faction", "bio", "traits", "story", "customize"
 	self.factionButtons = {}
 	self.modelButtons = {}
 	self.modelPanels = {}
@@ -321,12 +321,13 @@ function PANEL:Init()
 	self.selectedStory = nil
 	self.hoveredStory = nil
 	self.lastHoveredStory = nil
+
 	self.models = {}
 	self.modelGender = "male" -- "male" or "female", filters the model grid in customize
 	self.hoveredGenderButton = nil -- "male" or "female" when cursor is over the gender toggle
 	self.isVisible = false
 	self.awaitingResponse = false
-	
+
 	-- String request panel for name/description input
 	self.stringRequestPanel = self:Add("ixStringRequest3D2D")
 	self.stringRequestPanel:SetPaintedManually(true)
@@ -457,7 +458,7 @@ function PANEL:Init()
 			surface.PlaySound("ui/hls_ui_sub_menu.wav")
 			self.payload:Set("story", self.selectedStory)
 			self.currentStep = "customize"
-		end
+	end
 	end
 
 	self.buttons = {
@@ -533,7 +534,6 @@ function PANEL:Show()
 	self.selectedStory = nil
 	self.hoveredStory = nil
 	self.lastHoveredStory = nil
-
 	-- Ensure cursor stays hidden
 	self:SetCursor("blank")
 	vgui.GetWorldPanel():SetCursor("blank")
@@ -615,6 +615,7 @@ function PANEL:Hide()
 		end
 	end
 	self.modelPanels = {}
+
 end
 
 
@@ -897,7 +898,8 @@ function PANEL:GetFilteredModels()
 	return out
 end
 
--- Rebuild the model preview grid for the current gender selection.
+
+
 function PANEL:RefreshModelPanels()
 	self.selectedModel = 1
 	self.payload:Set("model", 1)
@@ -1013,7 +1015,7 @@ function PANEL:HandleClick(x, y)
 		return true
 	end
 
-	if IsValid(self.nextButton) and (self.currentStep == "bio" or self.currentStep == "traits" or self.currentStep == "story") and x >= 450 and x <= 590 and y >= 510 and y <= 560 then
+	if IsValid(self.nextButton) and (self.currentStep == "bio" or self.currentStep == "traits" or self.currentStep == "story" or self.currentStep == "customize") and x >= 450 and x <= 590 and y >= 510 and y <= 560 then
 		self.nextButton:DoClick()
 		return true
 	end
@@ -1177,8 +1179,8 @@ function PANEL:HandleClick(x, y)
 				end
 			end
 		end
-
 	end
+
 	
 	return false
 end
@@ -1227,7 +1229,7 @@ function PANEL:UpdateHover(x, y)
 		end
 	end
 
-	if IsValid(self.nextButton) and (self.currentStep == "bio" or self.currentStep == "traits" or self.currentStep == "story") and x >= 450 and x <= 590 and y >= 510 and y <= 560 then
+	if IsValid(self.nextButton) and (self.currentStep == "bio" or self.currentStep == "traits" or self.currentStep == "story" or self.currentStep == "customize") and x >= 450 and x <= 590 and y >= 510 and y <= 560 then
 		self.nextButton:SetHovered(true)
 		if self.lastHoveredItem != "next_button" then
 			LocalPlayer():EmitSound("ui/hls_ui_rollover.wav", 75, math.random(100, 101), 0.6)
@@ -1352,9 +1354,8 @@ function PANEL:UpdateHover(x, y)
 				end
 			end
 		end
-
 	end
-	
+
 	-- Reset hover tracking if nothing is hovered
 	if !self.hoveredFaction and !self.hoveredModel and !self.hoveredBioRow and !self.hoveredTrait then
 		self.lastHoveredItem = nil
@@ -1374,7 +1375,7 @@ function PANEL:Paint(width, height)
 	-- every step. Toggle visibility so they only appear during customization,
 	-- and hide them while a string request popup is on screen (their engine
 	-- render pass would otherwise paint over the popup).
-	local showModels = (self.currentStep == "customize") and !self.showingStringRequest
+	local showModels = self.currentStep == "customize" and !self.showingStringRequest
 	for _, icon in ipairs(self.modelPanels) do
 		if IsValid(icon) and icon:IsVisible() ~= showModels then
 			icon:SetVisible(showModels)
@@ -1843,8 +1844,8 @@ function PANEL:Paint(width, height)
 				modelIcon:PaintManual()
 			end
 		end
-	end
 	
+	end
 	-- Render string request panel if showing
 	if self.showingStringRequest and IsValid(self.stringRequestPanel) then
 		self.stringRequestPanel:PaintManual()
@@ -1856,11 +1857,11 @@ function PANEL:Paint(width, height)
 	end
 
 	-- Next button shows in bio step, traits step, and story step
-	if IsValid(self.nextButton) and (self.currentStep == "bio" or self.currentStep == "traits" or self.currentStep == "story") then
+	if IsValid(self.nextButton) and (self.currentStep == "bio" or self.currentStep == "traits" or self.currentStep == "story" or self.currentStep == "customize") then
 		self.nextButton:PaintManual()
 	end
 
-	-- Create button only shows in customize step
+	-- Create button shows in customize step
 	if IsValid(self.createButton) and self.currentStep == "customize" then
 		self.createButton:PaintManual()
 	end
