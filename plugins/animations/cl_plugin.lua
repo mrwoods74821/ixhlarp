@@ -117,8 +117,54 @@ hook.Add("Think", "ixLuggageThink", function()
 			if (!IsValid(luggageModels[client])) then
 				CreateLuggageModel(client)
 			end
-			-- Item is now in inventory, no longer pending
 			luggagePending[client] = nil
+		end
+	end
+end)
+
+-- Keep dead IRT (Grunt) players visible while their death animation plays.
+-- The ragdoll is delayed until the animation finishes, so without this the
+-- player model would vanish on death.
+hook.Add("PostDrawOpaqueRenderables", "ixGruntDeathDraw", function()
+	for _, client in ipairs(player.GetAll()) do
+		if (!client:Alive() and client:GetNetVar("gruntDeathAnim")) then
+			client:DrawModel()
+		end
+	end
+end)
+
+-- Grunt firing gesture: plays shoot_smg_gest as a gesture overlay when an IRT
+-- player fires an SMG/AR2 weapon. Checked for all players so third-person view
+-- shows the gesture on others too.
+local GRUNT_FIRE_GESTURE_SEQ = "shoot_smg_gest"
+
+hook.Add("Think", "ixGruntFireGesture", function()
+	for _, client in ipairs(player.GetAll()) do
+		if (!client:Alive()) then continue end
+
+		local character = client:GetCharacter()
+		if (!character) then continue end
+
+		if (character:GetFaction() != FACTION_IRT) then continue end
+
+		if (!client:IsWepRaised()) then continue end
+
+		local weapon = client:GetActiveWeapon()
+		if (!IsValid(weapon)) then continue end
+
+		local holdType = weapon.HoldType or weapon:GetHoldType()
+		if (holdType != "smg" and holdType != "ar2") then continue end
+
+		if (client:KeyDown(IN_ATTACK)) then
+			if (!client.ixGruntLastFire or client.ixGruntLastFire < CurTime()) then
+				local seqId = client:LookupSequence(GRUNT_FIRE_GESTURE_SEQ)
+
+				if (seqId and seqId > 0) then
+					client:AddVCDSequenceToGestureSlot(GESTURE_SLOT_ATTACK_AND_RELOAD, seqId, 0, true)
+				end
+
+				client.ixGruntLastFire = CurTime() + 0.2
+			end
 		end
 	end
 end)

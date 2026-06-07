@@ -70,3 +70,62 @@ ix.anim.cremator = {
 -- SetModelClass lowercases the model and GetModelClass re-reads it on every
 -- PlayerModelChanged, so registering late is safe.
 ix.anim.SetModelClass("models/wn7new/combine_cremator/cremator.mdl", "cremator")
+
+-- Combine Grunt: transhuman infantry. Entirely custom sequences — the idle/walk/sprint
+-- overrides below are layered on in sh_plugin.lua (TranslateActivity) so they can react
+-- to health state. The table here exists so SetModelClass can register the model and
+-- ix.anim recognises the class, but every stance resolves to the same set since the
+-- grunt always holds a rifle.
+ix.anim.grunt = {
+	normal = {
+		[ACT_MP_STAND_IDLE] = {"idle_rifle", "idle_rifle"},
+		[ACT_MP_CROUCH_IDLE] = {ACT_CROUCHIDLE, ACT_CROUCHIDLE},
+		[ACT_MP_WALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_CROUCHWALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_RUN] = {"sprint_alt_all", "sprint_alt_all"},
+		[ACT_LAND] = {ACT_RESET, ACT_RESET}
+	},
+	pistol = {
+		[ACT_MP_STAND_IDLE] = {"idle_rifle", "idle_rifle"},
+		[ACT_MP_CROUCH_IDLE] = {ACT_CROUCHIDLE, ACT_CROUCHIDLE},
+		[ACT_MP_WALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_CROUCHWALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_RUN] = {"sprint_alt_all", "sprint_alt_all"},
+		[ACT_LAND] = {ACT_RESET, ACT_RESET}
+	},
+	smg = {
+		[ACT_MP_STAND_IDLE] = {"idle_rifle", "idle_rifle"},
+		[ACT_MP_CROUCH_IDLE] = {ACT_CROUCHIDLE, ACT_CROUCHIDLE},
+		[ACT_MP_WALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_CROUCHWALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_RUN] = {"sprint_alt_all", "sprint_alt_all"},
+		[ACT_LAND] = {ACT_RESET, ACT_RESET}
+	},
+	shotgun = {
+		[ACT_MP_STAND_IDLE] = {"idle_rifle", "idle_rifle"},
+		[ACT_MP_CROUCH_IDLE] = {ACT_CROUCHIDLE, ACT_CROUCHIDLE},
+		[ACT_MP_WALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_CROUCHWALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_RUN] = {"sprint_alt_all", "sprint_alt_all"},
+		[ACT_LAND] = {ACT_RESET, ACT_RESET}
+	},
+	grenade = {
+		[ACT_MP_STAND_IDLE] = {"idle_rifle", "idle_rifle"},
+		[ACT_MP_CROUCH_IDLE] = {ACT_CROUCHIDLE, ACT_CROUCHIDLE},
+		[ACT_MP_WALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_CROUCHWALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_RUN] = {"sprint_alt_all", "sprint_alt_all"},
+		[ACT_LAND] = {ACT_RESET, ACT_RESET}
+	},
+	melee = {
+		[ACT_MP_STAND_IDLE] = {"idle_rifle", "idle_rifle"},
+		[ACT_MP_CROUCH_IDLE] = {ACT_CROUCHIDLE, ACT_CROUCHIDLE},
+		[ACT_MP_WALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_CROUCHWALK] = {"metrocop_walkeasy_all", "metrocop_walkeasy_all"},
+		[ACT_MP_RUN] = {"sprint_alt_all", "sprint_alt_all"},
+		[ACT_LAND] = {ACT_RESET, ACT_RESET}
+	},
+	glide = ACT_GLIDE
+}
+
+ix.anim.SetModelClass("models/characters/combine/combine_grunt.mdl", "grunt")

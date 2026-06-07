@@ -12,6 +12,21 @@ ix.util.Include("sh_anims.lua")
 local LUGGAGE_IDLE_SEQ = "d1_t01_luggage_idle"
 local LUGGAGE_WALK_SEQ = "luggage_walk_all"
 
+-- Grunt animation sequences. Walk and sprint swap to hurt variants at low health.
+local GRUNT_IDLE_SEQ = "idle_rifle"
+local GRUNT_WALK_SEQ = "metrocop_walkeasy_all"
+local GRUNT_SPRINT_SEQ = "sprint_alt_all"
+local GRUNT_WALK_HURT_SEQ = "limp_all"
+local GRUNT_SPRINT_HURT_SEQ = "stumble_n"
+
+local GRUNT_HURT_HEALTH = 75
+
+local GRUNT_RAISE_SEQ = "idle_to_combat"
+local GRUNT_LOWER_SEQ = "combat_to_idle"
+local GRUNT_LOWER_PLAYBACK_RATE = 5
+
+local GRUNT_FIRE_GESTURE = "shoot_smg_gest"
+
 -- Cremator idle sequences, randomized on each settle into a stand idle.
 local CREMATOR_IDLE_SEQUENCES = {
 	"firebreathing1", "firebreathing2", "idle01"
@@ -155,6 +170,71 @@ local function ApplyCrematorAnim(client, act)
 	return false
 end
 
+local function ApplyGruntAnim(client, act)
+	if (client:InVehicle() or client:GetMoveType() == MOVETYPE_NOCLIP) then
+		return false
+	end
+
+	local weapon = client:GetActiveWeapon()
+	local holdType = IsValid(weapon) and (weapon.HoldType or weapon:GetHoldType()) or "normal"
+	local hasGun = (holdType == "smg" or holdType == "ar2")
+
+	if (hasGun) then
+		local raised = client:IsWepRaised()
+		local prevRaised = client.ixGruntWasRaised
+
+		if (prevRaised == nil) then
+			client.ixGruntWasRaised = raised
+		elseif (prevRaised != raised) then
+			client.ixGruntWasRaised = raised
+
+			if (raised) then
+				client:ForceSequence(GRUNT_RAISE_SEQ, function()
+					if (IsValid(client)) then
+						client.ixGruntTransitioning = nil
+					end
+				end, nil, true)
+				client.ixGruntTransitioning = true
+				return true
+			else
+				client:ForceSequence(GRUNT_LOWER_SEQ, function()
+					if (IsValid(client)) then
+						client.ixGruntTransitioning = nil
+					end
+				end, nil, true)
+				client:SetPlaybackRate(GRUNT_LOWER_PLAYBACK_RATE)
+				client.ixGruntTransitioning = true
+				return true
+			end
+		end
+
+		if (client.ixGruntTransitioning) then
+			return true
+		end
+	end
+
+	local hurt = (client:Health() <= GRUNT_HURT_HEALTH)
+
+	if (act == ACT_MP_STAND_IDLE or act == ACT_MP_CROUCH_IDLE) then
+		client.CalcSeqOverride = client:LookupSequence(GRUNT_IDLE_SEQ)
+		return true
+	end
+
+	if (act == ACT_MP_WALK or act == ACT_MP_CROUCHWALK) then
+		local seq = hurt and GRUNT_WALK_HURT_SEQ or GRUNT_WALK_SEQ
+		client.CalcSeqOverride = client:LookupSequence(seq)
+		return true
+	end
+
+	if (act == ACT_MP_RUN) then
+		local seq = hurt and GRUNT_SPRINT_HURT_SEQ or GRUNT_SPRINT_SEQ
+		client.CalcSeqOverride = client:LookupSequence(seq)
+		return true
+	end
+
+	return false
+end
+
 -- Override animations when carrying luggage
 function PLUGIN:TranslateActivity(client, act)
 	local character = client:GetCharacter()
@@ -165,6 +245,11 @@ function PLUGIN:TranslateActivity(client, act)
 		-- Cremator: randomized idle + health-reactive walk.
 		if (faction == FACTION_CREMATOR) then
 			if (ApplyCrematorAnim(client, act)) then
+				return
+			end
+		-- Grunt: idle/walk/sprint with health-reactive hurt variants.
+		elseif (faction == FACTION_IRT) then
+			if (ApplyGruntAnim(client, act)) then
 				return
 			end
 		-- CPF: randomized idle across weapon categories.

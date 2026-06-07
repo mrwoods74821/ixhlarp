@@ -8,6 +8,17 @@ local CREMATOR_FLINCH_SEQ = "flinch01"
 local CREMATOR_FLINCH_FREEZE_TIME = 4
 local CREMATOR_FLINCH_DAMAGE_THRESHOLD = 25
 
+-- Grunt flinch: large hits play a random flinch sequence and freeze for 1 second.
+local GRUNT_FLINCH_SEQUENCES = {"new_flinch_01", "new_flinch_02"}
+local GRUNT_FLINCH_FREEZE_TIME = 1
+local GRUNT_FLINCH_DAMAGE_THRESHOLD = 25
+
+-- Grunt death: play a death animation before creating the ragdoll.
+local GRUNT_DEATH_SEQUENCES = {}
+for i = 1, 12 do
+	GRUNT_DEATH_SEQUENCES[#GRUNT_DEATH_SEQUENCES + 1] = "new_death_" .. string.format("%02d", i)
+end
+
 -- Play pickup animation when taking any item (citizens and CPF only)
 hook.Add("PlayerInteractItem", "ixPickupAnimation", function(client, action, item)
 	if (action != "take") then return end
@@ -105,4 +116,62 @@ hook.Add("EntityTakeDamage", "ixCrematorFlinch", function(client, dmgInfo)
 	-- LeaveSequence first so a prior one-shot (if any) cleans up before we re-freeze.
 	client:LeaveSequence()
 	client:ForceSequence(CREMATOR_FLINCH_SEQ, nil, CREMATOR_FLINCH_FREEZE_TIME, false)
+end)
+
+-- Grunt: taking a single hit above the threshold freezes the player for 1 second
+-- and plays a randomly chosen flinch sequence.
+hook.Add("EntityTakeDamage", "ixGruntFlinch", function(client, dmgInfo)
+	if (!IsValid(client) or !client:IsPlayer()) then return end
+
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	if (character:GetFaction() != FACTION_IRT) then return end
+
+	if (dmgInfo:GetDamage() <= GRUNT_FLINCH_DAMAGE_THRESHOLD) then return end
+
+	client:LeaveSequence()
+	local seq = GRUNT_FLINCH_SEQUENCES[math.random(1, #GRUNT_FLINCH_SEQUENCES)]
+	client:ForceSequence(seq, nil, GRUNT_FLINCH_FREEZE_TIME, false)
+end)
+
+-- Track IRT players currently in a death animation so the ragdoll is delayed.
+local gruntDeathAnims = {}
+
+-- Suppress the automatic ragdoll for IRT players; it will be created after
+-- the death animation finishes.
+hook.Add("ShouldSpawnClientRagdoll", "ixGruntDeathAnim", function(client)
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	if (character:GetFaction() != FACTION_IRT) then return end
+
+	return false
+end)
+
+-- Play a random death sequence instead of immediately ragdolling.
+hook.Add("DoPlayerDeath", "ixGruntDeathAnim", function(client, attacker, dmgInfo)
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	if (character:GetFaction() != FACTION_IRT) then return end
+
+	local seqName = GRUNT_DEATH_SEQUENCES[math.random(1, #GRUNT_DEATH_SEQUENCES)]
+	local seq = client:LookupSequence(seqName)
+	local duration = client:SequenceDuration(seq)
+
+	if (duration <= 0) then duration = 2 end
+
+	gruntDeathAnims[client] = true
+	client:SetNetVar("gruntDeathAnim", true)
+	client:ForceSequence(seqName, nil, duration, false)
+
+	timer.Simple(duration, function()
+		gruntDeathAnims[client] = nil
+
+		if (!IsValid(client)) then return end
+
+		client:SetNetVar("gruntDeathAnim")
+		client:CreateRagdoll()
+	end)
 end)
