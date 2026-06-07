@@ -70,7 +70,3 @@ ix.anim.SetModelClass("models/willardnetworks/citizens/female_06.mdl", "citizen_
 ix.anim.SetModelClass("models/willardnetworks/citizens/female_07.mdl", "citizen_female")
 ix.anim.SetModelClass("models/synapse/vortigaunt.mdl", "vortigaunt")
 ix.anim.SetModelClass("models/synapse/combine/civil_protection.mdl", "metrocop")
--- The Cremator's cremator anim class is registered from the animations plugin
--- (plugins/animations/sh_anims.lua), which defines the class table itself. It
--- can't live here: the schema loads before schema plugins, so ix.anim.cremator
--- doesn't exist yet and SetModelClass would error on the validity guard.

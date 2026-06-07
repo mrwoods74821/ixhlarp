@@ -27,6 +27,7 @@ function FACTION:OnCharacterCreated(client, character)
 
 	if (inventory) then
 		inventory:Add("luggage", 1)
+		inventory:Add("relocation_coupon", 1)
 	end
 end
 
