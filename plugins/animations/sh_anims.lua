@@ -8,10 +8,6 @@
 
 -- Cremator: a Combine synth. The mounted immolator is treated as a single stance
 -- regardless of hold type, so every weapon category resolves to the same set.
--- The idle/walk/run entries below are picked up by TranslateActivity, but the
--- actual idle (firebreathing1/firebreathing2/idle01), the hurt walk, and the big-
--- hit flinch are layered on top in sh_plugin.lua (TranslateActivity) so they can
--- be randomized and react to health/damage rather than being static.
 ix.anim.cremator = {
 	normal = {
 		[ACT_MP_STAND_IDLE] = {"idle01", "idle01"},
@@ -71,7 +67,7 @@ ix.anim.cremator = {
 -- PlayerModelChanged, so registering late is safe.
 ix.anim.SetModelClass("models/wn7new/combine_cremator/cremator.mdl", "cremator")
 
--- Combine Grunt: transhuman infantry. Entirely custom sequences — the idle/walk/sprint
+-- Combine Grunt: transhuman infantry. Entirely custom sequences -- the idle/walk/sprint
 -- overrides below are layered on in sh_plugin.lua (TranslateActivity) so they can react
 -- to health state. The table here exists so SetModelClass can register the model and
 -- ix.anim recognises the class, but every stance resolves to the same set since the

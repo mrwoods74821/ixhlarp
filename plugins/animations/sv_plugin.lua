@@ -1,25 +1,98 @@
--- Network strings
-util.AddNetworkString("ixLuggageUpdate")
+local PLUGIN = PLUGIN
+
+-- ============================================================================
+-- SERVER-SIDE ANIMATION STATE MANAGEMENT
+-- ============================================================================
+
 util.AddNetworkString("ixButtonGesture")
 
--- Cremator big-hit flinch: a single hit above the threshold freezes the player
--- and plays flinch01. These constants are server-only (the flinch hook is here).
+-- ============================================================================
+-- CONSTANTS (server-only)
+-- ============================================================================
+
 local CREMATOR_FLINCH_SEQ = "flinch01"
 local CREMATOR_FLINCH_FREEZE_TIME = 4
 local CREMATOR_FLINCH_DAMAGE_THRESHOLD = 25
 
--- Grunt flinch: large hits play a random flinch sequence and freeze for 1 second.
-local GRUNT_FLINCH_SEQUENCES = {"new_flinch_01", "new_flinch_02"}
 local GRUNT_FLINCH_FREEZE_TIME = 1
 local GRUNT_FLINCH_DAMAGE_THRESHOLD = 25
 
--- Grunt death: play a death animation before creating the ragdoll.
-local GRUNT_DEATH_SEQUENCES = {}
-for i = 1, 12 do
-	GRUNT_DEATH_SEQUENCES[#GRUNT_DEATH_SEQUENCES + 1] = "new_death_" .. string.format("%02d", i)
+local GRUNT_GRENADE_THROW_SEQ = "com_grunt_grenade_throw_all"
+
+-- ============================================================================
+-- THINK: GRUNT RAISE/LOWER
+-- ============================================================================
+-- Grunt weapon raise/lower transitions must use ForceSequence (a server-only
+-- function), so they are detected and triggered here. Idle/walk/run animations
+-- are computed locally in TranslateActivity on both client and server.
+-- ============================================================================
+
+function PLUGIN:Think()
+	for _, client in ipairs(player.GetAll()) do
+		if (!IsValid(client) or !client:Alive()) then continue end
+
+		local character = client:GetCharacter()
+		if (!character) then continue end
+
+		local faction = character:GetFaction()
+
+		-- Grunt raise/lower transition detection (server-only)
+		if (faction == FACTION_IRT) then
+			local weapon = client:GetActiveWeapon()
+			if (IsValid(weapon)) then
+				local holdType = weapon.HoldType or weapon:GetHoldType()
+				if (holdType == "smg" or holdType == "ar2") then
+					local raised = client:IsWepRaised()
+					local prev = client.ixLastGruntRaised
+
+					if (prev != nil and prev != raised and !client:GetNetVar("forcedSequence")) then
+						local seqName = raised and self.GRUNT_RAISE_SEQ or self.GRUNT_LOWER_SEQ
+						local seqId = client:LookupSequence(seqName)
+						local duration = (seqId and seqId > 0) and client:SequenceDuration(seqId) or 0.5
+
+						if (duration > 0) then
+							client:LeaveSequence()
+							client:ForceSequence(seqName, function()
+								if (IsValid(client)) then
+									client:SetPlaybackRate(1)
+								end
+							end, duration, true)
+
+							if (!raised) then
+								client:SetPlaybackRate(self.GRUNT_LOWER_PLAYBACK_RATE)
+							end
+						end
+					end
+
+					client.ixLastGruntRaised = raised
+				else
+					client.ixLastGruntRaised = nil
+				end
+			else
+				client.ixLastGruntRaised = nil
+			end
+		else
+			client.ixLastGruntRaised = nil
+		end
+	end
 end
 
--- Play pickup animation when taking any item (citizens and CPF only)
+-- ============================================================================
+-- CHARACTER LOADED
+-- ============================================================================
+
+function PLUGIN:PlayerLoadedCharacter(client, character, lastCharacter)
+	-- Only reset server-managed state; idle sequences are local per-player vars
+	-- in TranslateActivity and self-correct on the next call.
+	client:SetNetVar("gruntDeathAnim", nil)
+
+	client.ixLastGruntRaised = nil
+end
+
+-- ============================================================================
+-- PICKUP ANIMATION
+-- ============================================================================
+
 hook.Add("PlayerInteractItem", "ixPickupAnimation", function(client, action, item)
 	if (action != "take") then return end
 
@@ -29,24 +102,38 @@ hook.Add("PlayerInteractItem", "ixPickupAnimation", function(client, action, ite
 	local faction = character:GetFaction()
 	if (faction != FACTION_CITIZEN and faction != FACTION_CPF) then return end
 
-	client:ForceSequence("pickup", nil, nil, true)
+	client:LeaveSequence()
+	client:ForceSequence(PLUGIN.PICKUP_SEQ, nil, 1, true)
 end)
 
--- Play door opening animation for citizens
+-- ============================================================================
+-- DOOR OPEN ANIMATION
+-- ============================================================================
+
 function PLUGIN:PlayerUseDoor(client, door)
 	local character = client:GetCharacter()
-	if (!character) then return end
-
-	if (character:GetFaction() != FACTION_CITIZEN) then return end
-
+	if (!character or character:GetFaction() != FACTION_CITIZEN) then return end
 	if (client:KeyDown(IN_SPEED)) then return end
 
+	local seqId = client:LookupSequence(self.DOOR_OPEN_SEQ)
+	if (!seqId or seqId <= 0) then return end
+
+	local duration = client:SequenceDuration(seqId)
+	if (duration <= 0) then return end
+
+	-- Adjust duration for the sped-up playback rate so both client and server
+	-- agree on how long the forced sequence lasts.
+	local adjustedDuration = duration / self.DOOR_OPEN_RATE
+
 	client:LeaveSequence()
-	client:ForceSequence("open_door_away", nil, 1, false)
-	client:SetPlaybackRate(1.3)
+	client:ForceSequence(self.DOOR_OPEN_SEQ, nil, adjustedDuration, false)
+	client:SetPlaybackRate(self.DOOR_OPEN_RATE)
 end
 
--- Play button press gesture when interacting with map buttons
+-- ============================================================================
+-- BUTTON GESTURE
+-- ============================================================================
+
 function PLUGIN:PlayerUse(client, entity)
 	if (!IsValid(entity)) then return end
 	if (entity:IsDoor()) then return end
@@ -62,131 +149,119 @@ function PLUGIN:PlayerUse(client, entity)
 
 	local seqName = (faction == FACTION_CPF) and "buttonfront" or "gesturebutton"
 
+	-- End any existing forced sequence to avoid conflicts
 	if (client:GetNetVar("forcedSequence")) then
 		timer.Remove("ixSeq" .. client:EntIndex())
 		client:LeaveSequence()
 	end
 
+	-- Freeze briefly while pressing the button
 	client:SetMoveType(MOVETYPE_NONE)
-	timer.Create("ixBtnFreeze" .. client:EntIndex(), 1, 1, function()
+
+	local timerName = "ixBtnFreeze" .. client:EntIndex()
+	timer.Remove(timerName)
+	timer.Create(timerName, 1, 1, function()
 		if (IsValid(client)) then
 			client:SetMoveType(MOVETYPE_WALK)
 		end
 	end)
 
-	-- Network gesture to all clients
+	-- Broadcast gesture to all clients
 	net.Start("ixButtonGesture")
 		net.WriteEntity(client)
 		net.WriteString(seqName)
 	net.Broadcast()
 end
 
--- Notify clients immediately when a player takes or drops luggage
-hook.Add("PlayerInteractItem", "ixLuggageSync", function(client, action, item)
-	if (item.uniqueID == "luggage") then
-		if (action == "take") then
-			net.Start("ixLuggageUpdate")
-				net.WriteEntity(client)
-				net.WriteBool(true)
-			net.Broadcast()
-		elseif (action == "drop") then
-			net.Start("ixLuggageUpdate")
-				net.WriteEntity(client)
-				net.WriteBool(false)
-			net.Broadcast()
-		end
-	end
-end)
+-- ============================================================================
+-- CREMATOR FLINCH
+-- ============================================================================
 
--- Cremator: taking a single hit of more than CREMATOR_FLINCH_DAMAGE_THRESHOLD
--- freezes the player for CREMATOR_FLINCH_FREEZE_TIME seconds and plays the
--- flinch01 sequence. ForceSequence handles the freeze (MOVETYPE_NONE), the
--- networked sequence playback, and the auto-release after the duration — so the
--- timer is implicit and the player keeps control once it elapses.
 hook.Add("EntityTakeDamage", "ixCrematorFlinch", function(client, dmgInfo)
 	if (!IsValid(client) or !client:IsPlayer()) then return end
+	if (!client:Alive()) then return end
 
 	local character = client:GetCharacter()
-	if (!character) then return end
-
-	if (character:GetFaction() != FACTION_CREMATOR) then return end
+	if (!character or character:GetFaction() != FACTION_CREMATOR) then return end
 
 	if (dmgInfo:GetDamage() <= CREMATOR_FLINCH_DAMAGE_THRESHOLD) then return end
 
-	-- LeaveSequence first so a prior one-shot (if any) cleans up before we re-freeze.
 	client:LeaveSequence()
-	client:ForceSequence(CREMATOR_FLINCH_SEQ, nil, CREMATOR_FLINCH_FREEZE_TIME, false)
+
+	local seqId = client:LookupSequence(CREMATOR_FLINCH_SEQ)
+	if (seqId and seqId > 0) then
+		client:ForceSequence(CREMATOR_FLINCH_SEQ, nil, CREMATOR_FLINCH_FREEZE_TIME, false)
+	end
 end)
 
--- Grunt: taking a single hit above the threshold freezes the player for 1 second
--- and plays a randomly chosen flinch sequence.
+-- ============================================================================
+-- GRUNT FLINCH
+-- ============================================================================
+
 hook.Add("EntityTakeDamage", "ixGruntFlinch", function(client, dmgInfo)
 	if (!IsValid(client) or !client:IsPlayer()) then return end
+	if (!client:Alive()) then return end
 
 	local character = client:GetCharacter()
-	if (!character) then return end
-
-	if (character:GetFaction() != FACTION_IRT) then return end
+	if (!character or character:GetFaction() != FACTION_IRT) then return end
 
 	if (dmgInfo:GetDamage() <= GRUNT_FLINCH_DAMAGE_THRESHOLD) then return end
 
 	client:LeaveSequence()
-	local seq = GRUNT_FLINCH_SEQUENCES[math.random(1, #GRUNT_FLINCH_SEQUENCES)]
-	client:ForceSequence(seq, nil, GRUNT_FLINCH_FREEZE_TIME, false)
+
+	local seqName = PLUGIN.GRUNT_FLINCH_SEQUENCES[math.random(1, #PLUGIN.GRUNT_FLINCH_SEQUENCES)]
+	local seqId = client:LookupSequence(seqName)
+	if (seqId and seqId > 0) then
+		client:ForceSequence(seqName, nil, GRUNT_FLINCH_FREEZE_TIME, false)
+	end
 end)
 
--- Track IRT players currently in a death animation so the ragdoll is delayed.
-local gruntDeathAnims = {}
+-- ============================================================================
+-- GRUNT DEATH ANIMATION
+-- ============================================================================
 
--- Suppress the automatic ragdoll for IRT players; it will be created after
--- the death animation finishes.
 hook.Add("ShouldSpawnClientRagdoll", "ixGruntDeathAnim", function(client)
 	local character = client:GetCharacter()
-	if (!character) then return end
-
-	if (character:GetFaction() != FACTION_IRT) then return end
-
+	if (!character or character:GetFaction() != FACTION_IRT) then return end
 	return false
 end)
 
--- Play a random death sequence instead of immediately ragdolling.
 hook.Add("DoPlayerDeath", "ixGruntDeathAnim", function(client, attacker, dmgInfo)
 	local character = client:GetCharacter()
-	if (!character) then return end
+	if (!character or character:GetFaction() != FACTION_IRT) then return end
 
-	if (character:GetFaction() != FACTION_IRT) then return end
-
-	local seqName = GRUNT_DEATH_SEQUENCES[math.random(1, #GRUNT_DEATH_SEQUENCES)]
-	local seq = client:LookupSequence(seqName)
-	local duration = client:SequenceDuration(seq)
+	local seqName = PLUGIN.GRUNT_DEATH_SEQUENCES[math.random(1, #PLUGIN.GRUNT_DEATH_SEQUENCES)]
+	local seqId = client:LookupSequence(seqName)
+	local duration = (seqId and seqId > 0) and client:SequenceDuration(seqId) or 2
 
 	if (duration <= 0) then duration = 2 end
 
-	gruntDeathAnims[client] = true
 	client:SetNetVar("gruntDeathAnim", true)
-	client:ForceSequence(seqName, nil, duration, false)
 
-	timer.Simple(duration, function()
-		gruntDeathAnims[client] = nil
-
-		if (!IsValid(client)) then return end
-
-		client:SetNetVar("gruntDeathAnim")
-		client:CreateRagdoll()
-	end)
+	client:ForceSequence(seqName, function()
+		if (IsValid(client)) then
+			client:SetNetVar("gruntDeathAnim")
+			if (!client:Alive()) then
+				client:CreateRagdoll()
+			end
+		end
+	end, duration, false)
 end)
 
--- Grunt grenade throw: plays the custom throw animation when an IRT player attacks
--- with a grenade holdtype weapon.
-local GRUNT_GRENADE_THROW_SEQ = "com_grunt_grenade_throw_all"
+hook.Add("PlayerSpawn", "ixGruntDeathAnimCleanup", function(client)
+	client:SetNetVar("gruntDeathAnim")
+	client:LeaveSequence()
+end)
+
+-- ============================================================================
+-- GRUNT GRENADE THROW
+-- ============================================================================
 
 hook.Add("StartCommand", "ixGruntGrenadeThrow", function(client, cmd)
-	if (!client:Alive()) then return end
+	if (!IsValid(client) or !client:Alive()) then return end
 
 	local character = client:GetCharacter()
-	if (!character) then return end
-
-	if (character:GetFaction() != FACTION_IRT) then return end
+	if (!character or character:GetFaction() != FACTION_IRT) then return end
 
 	if (!cmd:KeyDown(IN_ATTACK)) then return end
 
@@ -198,6 +273,12 @@ hook.Add("StartCommand", "ixGruntGrenadeThrow", function(client, cmd)
 
 	if (client.ixGruntGrenadeCooldown and client.ixGruntGrenadeCooldown > CurTime()) then return end
 
-	client:ForceSequence(GRUNT_GRENADE_THROW_SEQ, nil, nil, true)
+	local seqId = client:LookupSequence(GRUNT_GRENADE_THROW_SEQ)
+	local duration = (seqId and seqId > 0) and client:SequenceDuration(seqId) or 1.5
+
+	client:LeaveSequence()
+	client:ForceSequence(GRUNT_GRENADE_THROW_SEQ, nil, duration, true)
 	client.ixGruntGrenadeCooldown = CurTime() + 2
 end)
+
+

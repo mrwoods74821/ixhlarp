@@ -1,18 +1,15 @@
+local PLUGIN = PLUGIN
+
 PLUGIN.name = "Animations"
-PLUGIN.description = "Luggage attachment system, luggage animation overrides, custom player-model animation classes, and item pickup animations."
+PLUGIN.description = "Custom player-model animation classes, faction idle overrides, and item interaction animations."
 PLUGIN.author = "Dayflare"
 
--- Custom player-model animation classes (ix.anim.cremator, ...). sh_anims.lua
--- also registers the Cremator model against its class, since the schema loads
--- before this plugin and can't reference the class itself. Load this first so
--- the Cremator idle/walk/flinch overrides below can rely on the class existing.
 ix.util.Include("sh_anims.lua")
 
--- Luggage animation sequences
-local LUGGAGE_IDLE_SEQ = "d1_t01_luggage_idle"
-local LUGGAGE_WALK_SEQ = "luggage_walk_all"
+-- ============================================================================
+-- CONSTANTS
+-- ============================================================================
 
--- Grunt animation sequences. Walk and sprint swap to hurt variants at low health.
 local GRUNT_IDLE_SEQ = "idle_rifle"
 local GRUNT_WALK_SEQ = "metrocop_walkeasy_all"
 local GRUNT_SPRINT_SEQ = "sprint_alt_all"
@@ -20,28 +17,20 @@ local GRUNT_WALK_HURT_SEQ = "limp_all"
 local GRUNT_SPRINT_HURT_SEQ = "stumble_n"
 
 local GRUNT_HURT_HEALTH = 75
+PLUGIN.GRUNT_HURT_HEALTH = GRUNT_HURT_HEALTH
 
 local GRUNT_RAISE_SEQ = "idle_to_combat"
+PLUGIN.GRUNT_RAISE_SEQ = GRUNT_RAISE_SEQ
+
 local GRUNT_LOWER_SEQ = "combat_to_idle"
+PLUGIN.GRUNT_LOWER_SEQ = GRUNT_LOWER_SEQ
+
 local GRUNT_LOWER_PLAYBACK_RATE = 5
+PLUGIN.GRUNT_LOWER_PLAYBACK_RATE = GRUNT_LOWER_PLAYBACK_RATE
 
 local GRUNT_FIRE_GESTURE = "shoot_smg_gest"
+PLUGIN.GRUNT_FIRE_GESTURE = GRUNT_FIRE_GESTURE
 
--- Cremator idle sequences, randomized on each settle into a stand idle.
-local CREMATOR_IDLE_SEQUENCES = {
-	"idle01"
-}
-
--- Cremator walk sequences. Swapped to the hurt variant while health is low.
-local CREMATOR_WALK_SEQ = "walk"
-local CREMATOR_WALK_HURT_SEQ = "walk_hurt"
-
--- Health at or below which the hurt walk plays instead of the normal walk.
-local CREMATOR_HURT_HEALTH = 75
-
--- CPF idle sequences, grouped by weapon category. One entry is chosen at random
--- each time a CPF settles into a stand idle (or switches weapons) and held while
--- they remain still — so the idle doesn't flicker every frame.
 local CPF_IDLE_SEQUENCES = {
 	melee = {"idle_01", "idle_02", "idle_03", "idle_04", "idle_06"},
 	smg = {"idle_08_smg", "idle_09_smg_singlehand", "idle_10_smg_doublehand"},
@@ -49,33 +38,75 @@ local CPF_IDLE_SEQUENCES = {
 	unarmed = {"idle_11_unarmed", "idle_12_unarmed"}
 }
 
--- Vortigaunt unarmed idle sequences, randomized on each settle into a stand idle.
-local VORT_IDLE_SEQUENCES = {
+local VORTIGAUNT_IDLE_SEQUENCES = {
 	unarmed = {"idle01", "idle_ready"}
 }
 
--- Weapon hold types that count as each CPF idle category.
 local CPF_HOLDTYPE_CATEGORIES = {
 	melee = {melee = true, melee2 = true, knife = true, slam = true},
 	smg = {smg = true, ar2 = true, shotgun = true},
 	pistol = {pistol = true}
 }
 
--- Resolve a player's idle category from their active weapon.
--- ix_hands (or no weapon at all) is treated as unarmed. Returns nil for weapons
--- with an unmapped hold type so the caller can fall back to the default idle.
-local function GetIdleCategory(client)
-	local weapon = client:GetActiveWeapon()
+local DOOR_OPEN_SEQ = "open_door_away"
+PLUGIN.DOOR_OPEN_SEQ = DOOR_OPEN_SEQ
 
-	if (!IsValid(weapon)) then
-		return "unarmed"
-	end
+local DOOR_OPEN_RATE = 1.3
+PLUGIN.DOOR_OPEN_RATE = DOOR_OPEN_RATE
+
+local PICKUP_SEQ = "pickup"
+PLUGIN.PICKUP_SEQ = PICKUP_SEQ
+
+local GRUNT_FLINCH_SEQUENCES = {
+	"new_flinch_01",
+	"new_flinch_02"
+}
+PLUGIN.GRUNT_FLINCH_SEQUENCES = GRUNT_FLINCH_SEQUENCES
+
+local GRUNT_DEATH_SEQUENCES = {}
+for i = 1, 12 do
+	GRUNT_DEATH_SEQUENCES[#GRUNT_DEATH_SEQUENCES + 1] = "new_death_" .. string.format("%02d", i)
+end
+PLUGIN.GRUNT_DEATH_SEQUENCES = GRUNT_DEATH_SEQUENCES
+
+-- ============================================================================
+-- DEBUGGING
+-- ============================================================================
+
+PLUGIN.DebugAnimations = false
+
+local debugThrottle = {}
+
+local function AnimDebug(client, msg)
+	if (!PLUGIN.DebugAnimations) then return end
+
+	local now = CurTime()
+	local key = client:EntIndex()
+
+	if ((debugThrottle[key] or 0) > now) then return end
+	debugThrottle[key] = now + 0.33
+
+	local realm = SERVER and "[SV]" or "[CL]"
+	print(realm .. " Anim[" .. key .. "]: " .. msg)
+end
+
+local function SeqName(client, seqId)
+	if (!seqId or seqId <= 0) then return "nil/invalid" end
+	local name = client:GetSequenceName(seqId)
+	if (!name or name == "") then return "#" .. seqId end
+	return name .. "(#" .. seqId .. ")"
+end
+
+-- ============================================================================
+-- HELPERS
+-- ============================================================================
+
+function PLUGIN:GetIdleCategory(client)
+	local weapon = client:GetActiveWeapon()
+	if (!IsValid(weapon)) then return "unarmed" end
 
 	local class = weapon:GetClass()
-
-	if (class == "ix_hands" or class == "none") then
-		return "unarmed"
-	end
+	if (class == "ix_hands" or class == "none") then return "unarmed" end
 
 	local holdType = weapon:GetHoldType()
 
@@ -85,22 +116,14 @@ local function GetIdleCategory(client)
 		end
 	end
 
-	return nil
+	return "unarmed"
 end
 
--- Helper to check if a player has luggage in their inventory
-local function HasLuggage(client)
-	local character = client:GetCharacter()
-	if (!character) then return false end
-	local inventory = character:GetInventory()
-	if (!inventory) then return false end
-	return inventory:HasItem("luggage") != false
-end
-
--- Apply a faction's randomized idle for a standing player. `table` maps an idle
--- category to its candidate sequences; `stateKey` namespaces the per-player state
--- (chosen category/sequence/moving flag) so factions don't clobber each other.
--- Returns true when an idle sequence was applied.
+-- Apply a faction's randomized idle for a standing player. `sequences` maps an
+-- idle category to its candidate sequences; `stateKey` namespaces the per-player
+-- state (chosen category/sequence/moving flag) so factions don't clobber each
+-- other. Both client and server run this independently with the same inputs,
+-- keeping CalcMainActivity in sync.
 local function ApplyFactionIdle(client, act, character, sequences, stateKey)
 	local moving = (act == ACT_MP_WALK or act == ACT_MP_RUN or act == ACT_MP_CROUCHWALK)
 
@@ -113,7 +136,12 @@ local function ApplyFactionIdle(client, act, character, sequences, stateKey)
 		return false
 	end
 
-	local category = GetIdleCategory(client)
+	-- Don't override if a forced sequence (gesture, turn, door, etc.) is active
+	if (client:GetNetVar("forcedSequence")) then
+		return false
+	end
+
+	local category = PLUGIN:GetIdleCategory(client)
 
 	if (!category or !sequences[category]) then
 		return false
@@ -131,177 +159,120 @@ local function ApplyFactionIdle(client, act, character, sequences, stateKey)
 	end
 
 	client[stateKey .. "Moving"] = false
-	client.CalcSeqOverride = client:LookupSequence(client[stateKey .. "Seq"])
+	local seqId = client:LookupSequence(client[stateKey .. "Seq"])
+	if (!seqId or seqId <= 0) then
+		return false
+	end
+
+	client.CalcSeqOverride = seqId
+	AnimDebug(client, stateKey .. " act=" .. act .. " cat=" .. category .. " seq=" .. SeqName(client, seqId))
 
 	return true
 end
 
--- Apply the Cremator's randomized idle and health-reactive walk. Unlike the CPF/
--- Vort helper above, the Cremator's idle is a flat list (no weapon categories),
--- so it gets its own routine. Returns true when an override was applied.
-local function ApplyCrematorAnim(client, act)
-	local moving = (act == ACT_MP_WALK or act == ACT_MP_RUN or act == ACT_MP_CROUCHWALK)
-
-	if (moving) then
-		client.ixCrematorMoving = true
-	elseif (act == ACT_MP_STAND_IDLE and !client:InVehicle() and client:GetMoveType() != MOVETYPE_NOCLIP) then
-		if (client.ixCrematorMoving != false) then
-			local count = (client.ixCrematorRollCount or 0) + 1
-			client.ixCrematorRollCount = count
-			client.ixCrematorSeq = CREMATOR_IDLE_SEQUENCES[((client:EntIndex() + count) % #CREMATOR_IDLE_SEQUENCES) + 1]
-		end
-
-		client.ixCrematorMoving = false
-
-		if (client.ixCrematorSeq) then
-			client.CalcSeqOverride = client:LookupSequence(client.ixCrematorSeq)
-			return true
-		end
-	end
-
-	if (act == ACT_MP_WALK or act == ACT_MP_RUN or act == ACT_MP_CROUCHWALK) then
-		local seq = (client:Health() <= CREMATOR_HURT_HEALTH) and CREMATOR_WALK_HURT_SEQ or CREMATOR_WALK_SEQ
-		client.CalcSeqOverride = client:LookupSequence(seq)
-		return true
-	end
-
-	return false
-end
-
+-- Apply Grunt idle/walk/run overrides. Raise/lower transitions are handled by
+-- the server-side Think hook (which calls ForceSequence) so we never call
+-- server-only functions from TranslateActivity. If a forced sequence is active
+-- (transition, door, button, etc.) CalcMainActivity handles it first, so we
+-- just return early to avoid conflicting overrides.
 local function ApplyGruntAnim(client, act)
 	if (client:InVehicle() or client:GetMoveType() == MOVETYPE_NOCLIP) then
 		return false
 	end
 
-	local weapon = client:GetActiveWeapon()
-	local holdType = IsValid(weapon) and (weapon.HoldType or weapon:GetHoldType()) or "normal"
-	local hasGun = (holdType == "smg" or holdType == "ar2")
-
-	if (hasGun) then
-		local raised = client:IsWepRaised()
-		local prevRaised = client.ixGruntWasRaised
-
-		if (prevRaised == nil) then
-			client.ixGruntWasRaised = raised
-		elseif (prevRaised != raised) then
-			client.ixGruntWasRaised = raised
-
-			if (raised) then
-				client:ForceSequence(GRUNT_RAISE_SEQ, function()
-					if (IsValid(client)) then
-						client.ixGruntTransitioning = nil
-						client:SetPlaybackRate(1)
-					end
-				end, nil, true)
-				client.ixGruntTransitioning = true
-				return true
-			else
-				client:ForceSequence(GRUNT_LOWER_SEQ, function()
-					if (IsValid(client)) then
-						client.ixGruntTransitioning = nil
-						client:SetPlaybackRate(1)
-					end
-				end, nil, true)
-				client:SetPlaybackRate(GRUNT_LOWER_PLAYBACK_RATE)
-				client.ixGruntTransitioning = true
-				return true
-			end
-		end
-
-		if (client.ixGruntTransitioning) then
-			return true
-		end
+	-- Let CalcMainActivity handle forced sequences (transitions, flinch, death, etc.)
+	if (client:GetNetVar("forcedSequence")) then
+		return false
 	end
 
 	local hurt = (client:Health() <= GRUNT_HURT_HEALTH)
 
 	if (act == ACT_MP_STAND_IDLE or act == ACT_MP_CROUCH_IDLE) then
-		client.CalcSeqOverride = client:LookupSequence(GRUNT_IDLE_SEQ)
-		return true
+		local seqId = client:LookupSequence(GRUNT_IDLE_SEQ)
+		if (seqId and seqId > 0) then
+			client.CalcSeqOverride = seqId
+			AnimDebug(client, "GruntIdle act=" .. act .. " seq=" .. SeqName(client, seqId))
+			return true
+		end
 	end
 
 	if (act == ACT_MP_WALK or act == ACT_MP_CROUCHWALK) then
 		local seq = hurt and GRUNT_WALK_HURT_SEQ or GRUNT_WALK_SEQ
-		client.CalcSeqOverride = client:LookupSequence(seq)
-		return true
+		local seqId = client:LookupSequence(seq)
+		if (seqId and seqId > 0) then
+			client.CalcSeqOverride = seqId
+			AnimDebug(client, "GruntWalk act=" .. act .. " seq=" .. SeqName(client, seqId))
+			return true
+		end
 	end
 
 	if (act == ACT_MP_RUN) then
 		local seq = hurt and GRUNT_SPRINT_HURT_SEQ or GRUNT_SPRINT_SEQ
-		client.CalcSeqOverride = client:LookupSequence(seq)
-		return true
+		local seqId = client:LookupSequence(seq)
+		if (seqId and seqId > 0) then
+			client.CalcSeqOverride = seqId
+			AnimDebug(client, "GruntRun act=" .. act .. " seq=" .. SeqName(client, seqId))
+			return true
+		end
 	end
 
 	return false
 end
 
--- Override animations when carrying luggage
+-- ============================================================================
+-- TRANSLATE ACTIVITY (SHARED)
+-- ============================================================================
+
 function PLUGIN:TranslateActivity(client, act)
 	local character = client:GetCharacter()
+	if (!character) then
+		AnimDebug(client, "NoCharacter act=" .. act)
+		return
+	end
 
-	if (character) then
-		local faction = character:GetFaction()
+	local faction = character:GetFaction()
 
-		if (faction == FACTION_CREMATOR) then
-			if (ApplyCrematorAnim(client, act)) then
-				return
-			end
-		elseif (faction == FACTION_IRT) then
-			if (ApplyGruntAnim(client, act)) then
-				return
-			end
-		elseif (faction == FACTION_CPF) then
-			if (ApplyFactionIdle(client, act, character, CPF_IDLE_SEQUENCES, "ixCPFIdle")) then
-				return
-			end
-		elseif (faction == FACTION_VORTIGAUNT) then
-			if (ApplyFactionIdle(client, act, character, VORT_IDLE_SEQUENCES, "ixVortIdle")) then
-				return
-			end
+	-- Return a non-nil value whenever we set CalcSeqOverride so Helix's
+	-- GM:TranslateActivity does not run afterwards and overwrite our choice.
+	if (faction == FACTION_IRT) then
+		if (ApplyGruntAnim(client, act)) then
+			return act
+		end
+	elseif (faction == FACTION_CPF) then
+		if (ApplyFactionIdle(client, act, character, CPF_IDLE_SEQUENCES, "ixCPFIdle")) then
+			return act
+		end
+	elseif (faction == FACTION_VORTIGAUNT) then
+		if (ApplyFactionIdle(client, act, character, VORTIGAUNT_IDLE_SEQUENCES, "ixVortIdle")) then
+			return act
 		end
 	end
 
-	if (!HasLuggage(client)) then return end
-	if (client:InVehicle()) then return end
-	if (client:GetMoveType() == MOVETYPE_NOCLIP) then return end
+	AnimDebug(client, "NoOverride act=" .. act .. " faction=" .. faction)
+end
 
-	local modelClass = client.ixAnimModelClass or "player"
+-- ============================================================================
+-- DO ANIMATION EVENT (suppress default grunt attack gesture)
+-- ============================================================================
 
-	-- Only apply to citizen-style models that have these sequences
-	if (modelClass != "citizen_male" and modelClass != "citizen_female") then return end
-
-	if (act == ACT_MP_STAND_IDLE) then
-		client.CalcSeqOverride = client:LookupSequence(LUGGAGE_IDLE_SEQ)
-		return act
-	elseif (act == ACT_MP_WALK) then
-		client.CalcSeqOverride = client:LookupSequence(LUGGAGE_WALK_SEQ)
-		return act
-	elseif (act == ACT_MP_RUN) then
-		-- Use walk animation but speed it up via UpdateAnimation
-		client.CalcSeqOverride = client:LookupSequence(LUGGAGE_WALK_SEQ)
-		client.ixLuggageRunning = true
-		return act
+function PLUGIN:DoAnimationEvent(client, event, data)
+	if (event == PLAYERANIMEVENT_ATTACK_PRIMARY) then
+		if (client.ixAnimModelClass == "grunt") then
+			local weapon = client:GetActiveWeapon()
+			if (IsValid(weapon)) then
+				local holdType = weapon.HoldType or weapon:GetHoldType()
+				if (holdType == "smg" or holdType == "ar2") then
+					-- Suppress the default gesture so our custom one (in cl_plugin.lua Think) takes over
+					return ACT_VM_PRIMARYATTACK
+				end
+			end
+		end
 	end
 end
 
--- Speed up the walk animation to match run speed when holding luggage
-function PLUGIN:UpdateAnimation(client, moveData)
-	if (!HasLuggage(client)) then return end
-	if (!client.ixLuggageRunning) then return end
+-- ============================================================================
+-- REALM INCLUDES
+-- ============================================================================
 
-	client.ixLuggageRunning = nil
-
-	local walkSpeed = client:GetWalkSpeed()
-	local runSpeed = client:GetRunSpeed()
-
-	if (walkSpeed > 0 and runSpeed > walkSpeed) then
-		client:SetPlaybackRate(runSpeed / walkSpeed)
-	end
-end
-
--- Pull the server- and client-only code into the right realm. ix.util.Include
--- routes by the sh_/sv_/cl_ prefix automatically (and AddCSLuaFiles the client
--- file for us), so the realm guards in the original single file are no longer
--- needed inside the split files.
 ix.util.Include("sv_plugin.lua")
 ix.util.Include("cl_plugin.lua")
