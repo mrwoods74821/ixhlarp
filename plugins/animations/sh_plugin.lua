@@ -29,7 +29,7 @@ local GRUNT_FIRE_GESTURE = "shoot_smg_gest"
 
 -- Cremator idle sequences, randomized on each settle into a stand idle.
 local CREMATOR_IDLE_SEQUENCES = {
-	"firebreathing1", "firebreathing2", "idle01"
+	"idle01"
 }
 
 -- Cremator walk sequences. Swapped to the hurt variant while health is low.
@@ -104,7 +104,6 @@ end
 local function ApplyFactionIdle(client, act, character, sequences, stateKey)
 	local moving = (act == ACT_MP_WALK or act == ACT_MP_RUN or act == ACT_MP_CROUCHWALK)
 
-	-- Mark the player as moving so the idle re-rolls on the next stop.
 	if (moving) then
 		client[stateKey .. "Moving"] = true
 		return false
@@ -122,13 +121,13 @@ local function ApplyFactionIdle(client, act, character, sequences, stateKey)
 
 	local candidates = sequences[category]
 
-	-- Re-roll the idle only when the player settles into a stop, switches weapon
-	-- category, or first spawns — then hold it while they stand still.
 	if (client[stateKey .. "Category"] != category or
 		client[stateKey .. "Moving"] != false or
 		client[stateKey .. "Seq"] == nil) then
 		client[stateKey .. "Category"] = category
-		client[stateKey .. "Seq"] = candidates[math.random(1, #candidates)]
+		local count = (client[stateKey .. "RollCount"] or 0) + 1
+		client[stateKey .. "RollCount"] = count
+		client[stateKey .. "Seq"] = candidates[((client:EntIndex() + count) % #candidates) + 1]
 	end
 
 	client[stateKey .. "Moving"] = false
@@ -141,15 +140,15 @@ end
 -- Vort helper above, the Cremator's idle is a flat list (no weapon categories),
 -- so it gets its own routine. Returns true when an override was applied.
 local function ApplyCrematorAnim(client, act)
-	-- Randomized stand idle (firebreathing1/firebreathing2/idle01). Re-rolled on
-	-- settle/first spawn and held while still, mirroring the CPF behaviour.
 	local moving = (act == ACT_MP_WALK or act == ACT_MP_RUN or act == ACT_MP_CROUCHWALK)
 
 	if (moving) then
 		client.ixCrematorMoving = true
 	elseif (act == ACT_MP_STAND_IDLE and !client:InVehicle() and client:GetMoveType() != MOVETYPE_NOCLIP) then
 		if (client.ixCrematorMoving != false) then
-			client.ixCrematorSeq = CREMATOR_IDLE_SEQUENCES[math.random(1, #CREMATOR_IDLE_SEQUENCES)]
+			local count = (client.ixCrematorRollCount or 0) + 1
+			client.ixCrematorRollCount = count
+			client.ixCrematorSeq = CREMATOR_IDLE_SEQUENCES[((client:EntIndex() + count) % #CREMATOR_IDLE_SEQUENCES) + 1]
 		end
 
 		client.ixCrematorMoving = false
@@ -160,7 +159,6 @@ local function ApplyCrematorAnim(client, act)
 		end
 	end
 
-	-- Walk/run: play the hurt walk while health is low, otherwise the normal walk.
 	if (act == ACT_MP_WALK or act == ACT_MP_RUN or act == ACT_MP_CROUCHWALK) then
 		local seq = (client:Health() <= CREMATOR_HURT_HEALTH) and CREMATOR_WALK_HURT_SEQ or CREMATOR_WALK_SEQ
 		client.CalcSeqOverride = client:LookupSequence(seq)
@@ -192,6 +190,7 @@ local function ApplyGruntAnim(client, act)
 				client:ForceSequence(GRUNT_RAISE_SEQ, function()
 					if (IsValid(client)) then
 						client.ixGruntTransitioning = nil
+						client:SetPlaybackRate(1)
 					end
 				end, nil, true)
 				client.ixGruntTransitioning = true
@@ -200,6 +199,7 @@ local function ApplyGruntAnim(client, act)
 				client:ForceSequence(GRUNT_LOWER_SEQ, function()
 					if (IsValid(client)) then
 						client.ixGruntTransitioning = nil
+						client:SetPlaybackRate(1)
 					end
 				end, nil, true)
 				client:SetPlaybackRate(GRUNT_LOWER_PLAYBACK_RATE)
@@ -242,22 +242,18 @@ function PLUGIN:TranslateActivity(client, act)
 	if (character) then
 		local faction = character:GetFaction()
 
-		-- Cremator: randomized idle + health-reactive walk.
 		if (faction == FACTION_CREMATOR) then
 			if (ApplyCrematorAnim(client, act)) then
 				return
 			end
-		-- Grunt: idle/walk/sprint with health-reactive hurt variants.
 		elseif (faction == FACTION_IRT) then
 			if (ApplyGruntAnim(client, act)) then
 				return
 			end
-		-- CPF: randomized idle across weapon categories.
 		elseif (faction == FACTION_CPF) then
 			if (ApplyFactionIdle(client, act, character, CPF_IDLE_SEQUENCES, "ixCPFIdle")) then
 				return
 			end
-		-- Vortigaunt: randomized unarmed idle.
 		elseif (faction == FACTION_VORTIGAUNT) then
 			if (ApplyFactionIdle(client, act, character, VORT_IDLE_SEQUENCES, "ixVortIdle")) then
 				return
@@ -276,12 +272,15 @@ function PLUGIN:TranslateActivity(client, act)
 
 	if (act == ACT_MP_STAND_IDLE) then
 		client.CalcSeqOverride = client:LookupSequence(LUGGAGE_IDLE_SEQ)
+		return act
 	elseif (act == ACT_MP_WALK) then
 		client.CalcSeqOverride = client:LookupSequence(LUGGAGE_WALK_SEQ)
+		return act
 	elseif (act == ACT_MP_RUN) then
 		-- Use walk animation but speed it up via UpdateAnimation
 		client.CalcSeqOverride = client:LookupSequence(LUGGAGE_WALK_SEQ)
 		client.ixLuggageRunning = true
+		return act
 	end
 end
 

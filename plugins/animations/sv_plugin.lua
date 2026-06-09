@@ -175,3 +175,29 @@ hook.Add("DoPlayerDeath", "ixGruntDeathAnim", function(client, attacker, dmgInfo
 		client:CreateRagdoll()
 	end)
 end)
+
+-- Grunt grenade throw: plays the custom throw animation when an IRT player attacks
+-- with a grenade holdtype weapon.
+local GRUNT_GRENADE_THROW_SEQ = "com_grunt_grenade_throw_all"
+
+hook.Add("StartCommand", "ixGruntGrenadeThrow", function(client, cmd)
+	if (!client:Alive()) then return end
+
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	if (character:GetFaction() != FACTION_IRT) then return end
+
+	if (!cmd:KeyDown(IN_ATTACK)) then return end
+
+	local weapon = client:GetActiveWeapon()
+	if (!IsValid(weapon)) then return end
+
+	local holdType = weapon.HoldType or weapon:GetHoldType()
+	if (holdType != "grenade" and holdType != "slam") then return end
+
+	if (client.ixGruntGrenadeCooldown and client.ixGruntGrenadeCooldown > CurTime()) then return end
+
+	client:ForceSequence(GRUNT_GRENADE_THROW_SEQ, nil, nil, true)
+	client.ixGruntGrenadeCooldown = CurTime() + 2
+end)
