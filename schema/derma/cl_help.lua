@@ -1,59 +1,19 @@
 
-local backgroundColor = Color(0, 0, 0, 66)
-local colors = {
-	textDim = Color(156, 168, 180),
-	panel = Color(16, 20, 24, 232),
-	borderDim = Color(232, 171, 80, 90),
-	accent = Color(232, 171, 80)
-}
+local COLOR_PANEL = Color(24, 28, 34, 245)
+local COLOR_BORDER = Color(60, 68, 80, 120)
+local COLOR_TEXT = Color(226, 230, 234)
+local COLOR_TEXT_DIM = Color(140, 150, 165)
+local COLOR_ACCENT = Color(80, 140, 220)
 
-local function DrawHLAPanel(x, y, w, h, accent)
-	surface.SetDrawColor(40, 30, 10, 220)
+local function DrawDarkPanel(x, y, w, h, accent)
+	surface.SetDrawColor(COLOR_PANEL)
 	surface.DrawRect(x, y, w, h)
-
-	-- top bar
-	surface.SetDrawColor(249, 222, 98, 255)
-	surface.DrawRect(x, y, w, 12)
-
-	-- horizontal strips
-	surface.SetDrawColor(0, 0, 0, 100)
-	for i = 12, h, 80 do
-		surface.DrawRect(x, y + i, w, 40)
-	end
-
-	-- scanlines
-	local scanlineOffset = (CurTime() * 30) % 4
-	surface.SetDrawColor(80, 60, 20, 30)
-	for i = 0, h, 2 do
-		surface.DrawRect(x, y + i + scanlineOffset, w, 1)
-	end
-
-	-- subtle flicker
-	local flickerIntensity = math.sin(CurTime() * 8) * 2 + math.random(-1, 1)
-	surface.SetDrawColor(60, 45, 15, math.Clamp(flickerIntensity, 0, 10))
-	surface.DrawRect(x, y, w, h)
-
-	-- moving scan bar
-	local scanBarY = (CurTime() * 50) % (h + 100) - 50
-	surface.SetDrawColor(249, 222, 98, 8)
-	surface.DrawRect(x, y + scanBarY, w, 3)
-
-	-- corner brackets
-	local cornerSize = 24
-	local cornerThick = 2
-	surface.SetDrawColor(249, 222, 98, 255)
-	surface.DrawRect(x, y, cornerSize, cornerThick)
-	surface.DrawRect(x, y, cornerThick, cornerSize)
-	surface.DrawRect(x + w - cornerSize, y, cornerSize, cornerThick)
-	surface.DrawRect(x + w - cornerThick, y, cornerThick, cornerSize)
-	surface.DrawRect(x, y + h - cornerThick, cornerSize, cornerThick)
-	surface.DrawRect(x, y + h - cornerSize, cornerThick, cornerSize)
-	surface.DrawRect(x + w - cornerSize, y + h - cornerThick, cornerSize, cornerThick)
-	surface.DrawRect(x + w - cornerThick, y + h - cornerSize, cornerThick, cornerSize)
+	surface.SetDrawColor(COLOR_BORDER)
+	surface.DrawOutlinedRect(x, y, w, h, 1)
 
 	if (accent) then
-		surface.SetDrawColor(249, 222, 98, 255)
-		surface.DrawRect(x + w - 2, y + 12, 2, h - 12)
+		surface.SetDrawColor(ColorAlpha(COLOR_ACCENT, 60))
+		surface.DrawRect(x, y, 2, h)
 	end
 end
 
@@ -62,21 +22,18 @@ local PANEL = {}
 AccessorFunc(PANEL, "maxWidth", "MaxWidth", FORCE_NUMBER)
 
 function PANEL:Init()
-	self:SetWide(340)
+	self:SetWide(300)
 	self:Dock(LEFT)
-	-- Keep category buttons inside the frame (below top bar/corners).
-	self:DockPadding(8, 18, 8, 8)
+	self:DockPadding(8, 12, 8, 8)
 
-	self.maxWidth = math.max(340, ScrW() * 0.24)
+	self.maxWidth = math.max(300, ScrW() * 0.24)
 end
 
 function PANEL:Paint(width, height)
-	DrawHLAPanel(0, 0, width, height, true)
+	DrawDarkPanel(0, 0, width, height, true)
 end
 
 function PANEL:SizeToContents()
-	-- Keep a fixed sidebar width so button text layout matches the main tab menu
-	-- and does not get clipped by dynamic auto-sizing.
 	self:SetSize(self.maxWidth, self:GetParent():GetTall())
 end
 
@@ -93,20 +50,20 @@ function PANEL:Init()
 	self.categoryButtons = {}
 	self.categoryButtonMap = {}
 	self.categoryPanel = self:Add("ixHelpMenuCategories")
-	self.categoryPanel:DockMargin(0, 12, 0, 0)
+	self.categoryPanel:DockMargin(0, 8, 0, 0)
 
 	self.canvasPanel = self:Add("EditablePanel")
 	self.canvasPanel:Dock(FILL)
-	self.canvasPanel:DockMargin(0, 12, 0, 0)
+	self.canvasPanel:DockMargin(0, 8, 0, 0)
 
 	self.idlePanel = self.canvasPanel:Add("Panel")
 	self.idlePanel:Dock(FILL)
 	self.idlePanel:DockMargin(8, 0, 0, 0)
 	self.idlePanel.Paint = function(_, width, height)
-		DrawHLAPanel(0, 0, width, height, false)
-		draw.SimpleText("TRANSCEND", "ixHLATabButton", width * 0.5, height * 0.47, colors.accent, TEXT_ALIGN_CENTER,
+		DrawDarkPanel(0, 0, width, height, false)
+		draw.SimpleText("ixhlarp", "BlackwatchTitleFont16", width * 0.5, height * 0.47, COLOR_ACCENT, TEXT_ALIGN_CENTER,
 			TEXT_ALIGN_CENTER)
-		draw.SimpleText(L("helpIdle"), "ixHLATabBody", width * 0.5, height * 0.54, colors.textDim, TEXT_ALIGN_CENTER,
+		draw.SimpleText(L("helpIdle"), "BlackwatchGenericFont10", width * 0.5, height * 0.54, COLOR_TEXT_DIM, TEXT_ALIGN_CENTER,
 			TEXT_ALIGN_CENTER)
 	end
 
@@ -135,11 +92,10 @@ end
 
 function PANEL:AddCategory(name)
 	local button = self.categoryPanel:Add("ixMenuSelectionButton")
-	button:SetFont("ixHLATabButtonSmall")
+	button:SetFont("BlackwatchGenericFont10")
 	button:SetText(L(name))
 	button:SizeToContents()
 	button:SetTall(math.max(button:GetTall(), 28))
-	-- @todo don't hardcode this but it's the only panel that needs docking at the bottom so it'll do for now
 	button:Dock(name == "credits" and BOTTOM or TOP)
 	button:DockMargin(0, 0, 0, 2)
 	button.DoClick = function()
@@ -153,38 +109,24 @@ function PANEL:AddCategory(name)
 	panel:SetVisible(false)
 	panel:Dock(FILL)
 	panel:DockMargin(8, 0, 0, 0)
-	-- Safe-zone so content never overlaps the yellow frame edges.
-	panel:GetCanvas():DockPadding(14, 30, 14, 12)
+	panel:GetCanvas():DockPadding(14, 12, 14, 12)
 
-	-- Yellow scrollbar styling for HELP content.
 	local vbar = panel:GetVBar()
-	vbar:SetWide(10)
+	vbar:SetWide(6)
+	vbar:SetHideButtons(true)
 	vbar.Paint = function(_, width, height)
-		surface.SetDrawColor(40, 30, 10, 220)
-		surface.DrawRect(0, 0, width, height)
-		surface.SetDrawColor(249, 222, 98, 120)
-		surface.DrawOutlinedRect(0, 0, width, height, 1)
-	end
-	vbar.btnUp.Paint = function(_, width, height)
-		surface.SetDrawColor(249, 222, 98, 200)
-		surface.DrawRect(0, 0, width, height)
-	end
-	vbar.btnDown.Paint = function(_, width, height)
-		surface.SetDrawColor(249, 222, 98, 200)
+		surface.SetDrawColor(30, 34, 42, 220)
 		surface.DrawRect(0, 0, width, height)
 	end
 	vbar.btnGrip.Paint = function(_, width, height)
-		surface.SetDrawColor(233, 184, 81, 230)
+		surface.SetDrawColor(80, 88, 100, 200)
 		surface.DrawRect(0, 0, width, height)
-		surface.SetDrawColor(255, 230, 150, 180)
-		surface.DrawOutlinedRect(0, 0, width, height, 1)
 	end
 
 	panel.Paint = function(_, width, height)
-		DrawHLAPanel(0, 0, width, height, false)
+		DrawDarkPanel(0, 0, width, height, false)
 	end
 
-	-- reverts functionality back to a standard panel in the case that a category will manage its own scrolling
 	panel.DisableScrolling = function()
 		panel:GetCanvas():SetVisible(false)
 		panel:GetVBar():SetVisible(false)
@@ -203,7 +145,6 @@ function PANEL:OnCategorySelected(name)
 	end
 
 	if (!panel.bPopulated) then
-		-- Populate the canvas directly so all content respects canvas padding.
 		self.categories[name](panel:GetCanvas())
 		panel.bPopulated = true
 	end
@@ -223,7 +164,7 @@ end
 
 vgui.Register("ixHelpMenu", PANEL, "EditablePanel")
 
-local function DrawHelix(width, height, color) -- luacheck: ignore 211
+local function DrawHelix(width, height, color)
 	local segments = 76
 	local radius = math.min(width, height) * 0.375
 
@@ -246,17 +187,18 @@ local function DrawHelix(width, height, color) -- luacheck: ignore 211
 	end
 end
 
-hook.Add("CreateMenuButtons", "ixHelpMenu", function(tabs)
-	tabs["help"] = function(container)
-		container:Add("ixHelpMenu")
-	end
-end)
+-- Help is now a sub-category of Settings
+-- hook.Add("CreateMenuButtons", "ixHelpMenu", function(tabs)
+-- 	tabs["help"] = function(container)
+-- 		container:Add("ixHelpMenu")
+-- 	end
+-- end)
 
 hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 	tabs["commands"] = function(container)
 		-- info text
 		local info = container:Add("DLabel")
-		info:SetFont("ixSmallFont")
+		info:SetFont("BlackwatchGenericFont8")
 		info:SetText(L("helpCommands"))
 		info:SetContentAlignment(5)
 		info:SetTextColor(color_white)
@@ -267,7 +209,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 		info:SetTall(info:GetTall() + 16)
 
 		info.Paint = function(_, width, height)
-			surface.SetDrawColor(233, 184, 81, 160)
+			surface.SetDrawColor(ColorAlpha(COLOR_ACCENT, 120))
 			surface.DrawRect(0, 0, width, height)
 		end
 
@@ -280,7 +222,6 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 			local bIsAlias = false
 			local aliasText = ""
 
-			-- we want to show aliases in the same entry for better readability
 			if (command.alias) then
 				local alias = istable(command.alias) and command.alias or {command.alias}
 
@@ -300,7 +241,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 
 			-- command name
 			local title = container:Add("DLabel")
-			title:SetFont("ixMediumLightFont")
+			title:SetFont("BlackwatchGenericFont10")
 			title:SetText("/" .. command.name .. aliasText)
 			title:Dock(TOP)
 			title:SetTextColor(ix.config.Get("color"))
@@ -313,7 +254,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 
 			if (syntaxText != "" and syntaxText != "[none]") then
 				syntax = container:Add("DLabel")
-				syntax:SetFont("ixMediumLightFont")
+				syntax:SetFont("BlackwatchGenericFont10")
 				syntax:SetText(syntaxText)
 				syntax:Dock(TOP)
 				syntax:SetTextColor(color_white)
@@ -328,7 +269,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 
 			if (descriptionText != "") then
 				local description = container:Add("DLabel")
-				description:SetFont("ixSmallFont")
+				description:SetFont("BlackwatchGenericFont8")
 				description:SetText(descriptionText)
 				description:Dock(TOP)
 				description:SetTextColor(color_white)
@@ -348,7 +289,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 	tabs["flags"] = function(container)
 		-- info text
 		local info = container:Add("DLabel")
-		info:SetFont("ixSmallFont")
+		info:SetFont("BlackwatchGenericFont8")
 		info:SetText(L("helpFlags"))
 		info:SetContentAlignment(5)
 		info:SetTextColor(color_white)
@@ -359,7 +300,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 		info:SetTall(info:GetTall() + 16)
 
 		info.Paint = function(_, width, height)
-			surface.SetDrawColor(233, 184, 81, 160)
+			surface.SetDrawColor(ColorAlpha(COLOR_ACCENT, 120))
 			surface.DrawRect(0, 0, width, height)
 		end
 
@@ -367,7 +308,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 		for k, v in SortedPairs(ix.flag.list) do
 			local hasFlag = LocalPlayer():GetCharacter():HasFlags(k)
 			local background = ColorAlpha(
-				hasFlag and Color(233, 184, 81) or derma.GetColor("Error", info), 88
+				hasFlag and COLOR_ACCENT or derma.GetColor("Error", info), 88
 			)
 
 			local panel = container:Add("Panel")
@@ -379,7 +320,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 			end
 
 			local flag = panel:Add("DLabel")
-			flag:SetFont("ixMonoMediumFont")
+			flag:SetFont("BlackwatchGenericFont10")
 			flag:SetText(string.format("[%s]", k))
 			flag:Dock(LEFT)
 			flag:SetTextColor(color_white)
@@ -389,7 +330,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 			flag:SetTall(flag:GetTall() + 8)
 
 			local description = panel:Add("DLabel")
-			description:SetFont("ixMediumLightFont")
+			description:SetFont("BlackwatchGenericFont10")
 			description:SetText(v.description)
 			description:Dock(FILL)
 			description:SetTextColor(color_white)
@@ -406,7 +347,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 		for _, v in SortedPairsByMemberValue(ix.plugin.list, "name") do
 			-- name
 			local title = container:Add("DLabel")
-			title:SetFont("ixMediumLightFont")
+			title:SetFont("BlackwatchGenericFont10")
 			title:SetText(v.name or "Unknown")
 			title:Dock(TOP)
 			title:SetTextColor(ix.config.Get("color"))
@@ -415,7 +356,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 
 			-- author
 			local author = container:Add("DLabel")
-			author:SetFont("ixSmallFont")
+			author:SetFont("BlackwatchGenericFont8")
 			author:SetText(string.format("%s: %s", L("author"), v.author))
 			author:Dock(TOP)
 			author:SetTextColor(color_white)
@@ -429,7 +370,7 @@ hook.Add("PopulateHelpMenu", "ixHelpMenu", function(tabs)
 
 			if (descriptionText != "") then
 				local description = container:Add("DLabel")
-				description:SetFont("ixSmallFont")
+				description:SetFont("BlackwatchGenericFont8")
 				description:SetText(descriptionText)
 				description:Dock(TOP)
 				description:SetTextColor(color_white)

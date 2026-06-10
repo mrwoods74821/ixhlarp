@@ -7,6 +7,7 @@ Schema.description = "A schema based on Half-Life Alyx."
 ix.util.Include("libs/thirdparty/sh_netstream2.lua")
 ix.util.Include("sh_commands.lua")
 ix.util.Include("sh_voices.lua")
+ix.util.Include("sh_quickslots.lua")
 ix.util.Include("cl_schema.lua")
 ix.util.Include("sv_schema.lua")
 ix.util.IncludeDir("hooks")
@@ -34,7 +35,7 @@ local config = {
     --chatListenColor = Color(252, 255, 186),
     maxCharacters = 1,
 	inventoryHeight = 4,
-	inventoryWidth = 6,
+	inventoryWidth = 5,
     walkSpeed = 70,
     runSpeed = 200,
     staminaDrain = 1,

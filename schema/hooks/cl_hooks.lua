@@ -203,3 +203,50 @@ function Schema:InitializedConfig()
 		end
 	end)
 end
+
+function Schema:LoadFonts()
+	for i = 4, 32, 2 do
+		// Title font
+		surface.CreateFont("BlackwatchTitleFont" .. i, {
+			font = "dinpro_bold",
+			size = ScreenScaleH(i),
+			weight = 0,
+			antialias = true,
+			extended = true
+		})
+
+		surface.CreateFont("BlackwatchTitleFontGlow" .. i, {
+			font = "dinpro_bold",
+			size = ScreenScaleH(i),
+			weight = 0,
+			antialias = true,
+			extended = true,
+			blursize = 4
+		})
+		
+		// Subtitle font
+		surface.CreateFont("BlackwatchSubTitleFont" .. i, {
+			font = "dinpro_medium",
+			size = ScreenScaleH(i),
+			weight = 0,
+			antialias = true
+		})
+
+		surface.CreateFont("BlackwatchSubTitleFontGlow" .. i, {
+			font = "dinpro_medium",
+			size = ScreenScaleH(i),
+			weight = 0,
+			antialias = true,
+			blursize = 4
+		})
+
+		// Generic font
+		surface.CreateFont("BlackwatchGenericFont" .. i, {
+			font = "dinpro",
+			size = ScreenScaleH(i),
+			weight = 300,
+			antialias = true,
+			shadow = true
+		})
+	end
+end

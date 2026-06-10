@@ -2,6 +2,7 @@ FACTION.name = "Security Council"
 FACTION.description = "The human public face of the Combine — appointed representatives and administrators who liaise between the occupier and the occupied. Privileged, polished, and answerable only to the Benefactors."
 FACTION.color = Color(180, 90, 200, 255)
 FACTION.isDefault = false
+FACTION.icon = "icons/faction_combinecity.png"
 FACTION.models = {
 	"models/willardnetworks/citizens/male01.mdl",
 	"models/willardnetworks/citizens/male02.mdl",

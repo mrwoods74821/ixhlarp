@@ -8,8 +8,12 @@ ix.util.Include("derma/cl_help.lua")
 ix.util.Include("derma/cl_classes.lua")
 ix.util.Include("derma/cl_scoreboard.lua")
 ix.util.Include("derma/cl_menu.lua")
+ix.util.Include("derma/cl_stats.lua")
 ix.util.Include("derma/cl_intro.lua")
 ix.util.Include("derma/cl_charcreate.lua")
 ix.util.Include("derma/cl_charload.lua")
 ix.util.Include("derma/cl_character.lua")
 ix.util.Include("derma/cl_title.lua")
+
+-- Remove Helix core's default "you" tab so it doesn't conflict with our custom layout
+hook.Remove("CreateMenuButtons", "ixCharInfo")

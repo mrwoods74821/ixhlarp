@@ -205,3 +205,9 @@ function PANEL:UpdateUnloaded(bNoSizeToContents)
 end
 
 vgui.Register("ixPluginManager", PANEL, "ixSettings")
+
+-- Remove top-level config and help tabs; they're now inside Settings
+hook.Add("CreateMenuButtons", "ixRemoveConfigTab", function(tabs)
+	tabs["config"] = nil
+	tabs["help"] = nil
+end)

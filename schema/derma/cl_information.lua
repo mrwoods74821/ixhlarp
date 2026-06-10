@@ -1,295 +1,568 @@
 
-local PANEL = {}
-local colors = {
-	text = Color(226, 230, 234),
-	textDim = Color(156, 168, 180),
-	panel = Color(16, 20, 24, 232),
-	borderDim = Color(232, 171, 80, 90),
-	accent = Color(232, 171, 80)
-}
-
-local function DrawHLAPanel(x, y, w, h, accent)
-	surface.SetDrawColor(colors.panel)
-	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(colors.borderDim)
-	surface.DrawOutlinedRect(x, y, w, h, 1)
-
-	if (accent) then
-		surface.SetDrawColor(ColorAlpha(colors.accent, 55))
-		surface.DrawRect(x, y, 2, h)
-	end
+if (!paint and Schema and Schema.folder) then
+    ix.util.Include(Schema.folder .. "/schema/libs/thirdparty/paint/cl_main.lua")
+    ix.util.Include(Schema.folder .. "/schema/libs/thirdparty/paint/cl_circles.lua")
 end
 
+local statuses = {
+    {
+        text = "Health",
+        callback = function(info, ply, char)
+            local healthText, healthColor = hook.Run("GetInjuredText", ply)
+            return ply:Health(), healthText, healthColor
+        end
+    },
+    {
+        text = "Hunger",
+        callback = function(info, ply, char)
+            local hungerText, hungerColor = hook.Run("GetHungerText", ply)
+            return char and char.GetHunger and char:GetHunger() or 0, hungerText, hungerColor
+        end
+    },
+    {
+        text = "Thirst",
+        callback = function(info, ply, char)
+            local thirstText, thirstColor = hook.Run("GetThirstText", ply)
+            return char and char.GetThirst and char:GetThirst() or 0, thirstText, thirstColor
+        end
+    },
+    {
+        text = "Sleep",
+        callback = function(info, ply, char)
+            local sleepText, sleepColor = hook.Run("GetSleepText", ply)
+            return char and char.GetSleep and char:GetSleep() or 0, sleepText, sleepColor
+        end
+    },
+    {
+        text = "Odour",
+        callback = function(info, ply, char)
+            local odourText, odourColor = hook.Run("GetOdourText", ply)
+            return char and char.GetOdour and char:GetOdour() or 0, odourText, odourColor
+        end
+    },
+    {
+        text = "Temperature",
+        callback = function(info, ply, char)
+            local temperatureText, temperatureColor = hook.Run("GetTemperatureText", ply)
+            return (char and char.GetTemperature and char:GetTemperature() or 0) + 50, temperatureText, temperatureColor
+        end
+    },
+}
+
+local PANEL = {}
+
 function PANEL:Init()
-	local parent = self:GetParent()
+    local parent = self:GetParent()
 
-	self:SetSize(parent:GetWide() * 0.6, parent:GetTall())
-	self:Dock(RIGHT)
-	self:DockMargin(0, ScrH() * 0.05, 0, 0)
+    self:SetSize(parent:GetWide(), parent:GetTall())
+    self:Dock(FILL)
 
-	self.VBar:SetWide(0)
+    self.VBar:SetWide(0)
 
-	-- entry setup
-	local suppress = {}
-	hook.Run("CanCreateCharacterInfo", suppress)
+    // entry setup
+    local suppress = {}
+    hook.Run("CanCreateCharacterInfo", suppress)
 
-	if (!suppress.time) then
-		local format = ix.option.Get("24hourTime", false) and "%A, %B %d, %Y. %H:%M" or "%A, %B %d, %Y. %I:%M %p"
+    if ( !suppress.name ) then
+        self.name = self:Add("ixLabel")
+        self.name:Dock(TOP)
+        self.name:DockMargin(0, 0, 0, 8)
+        self.name:SetFont("BlackwatchGenericFont14")
+        self.name:SetContentAlignment(5)
+        self.name:SetTextColor(color_white)
+        self.name:SetPadding(8)
+        self.name:SetScaleWidth(true)
+    end
 
-		self.time = self:Add("DLabel")
-		self.time:SetFont("ixHLATabBody")
-		self.time:SetTall(28)
-		self.time:SetContentAlignment(5)
-		self.time:Dock(TOP)
-		self.time:SetTextColor(colors.text)
-		self.time:SetExpensiveShadow(1, Color(0, 0, 0, 150))
-		self.time:DockMargin(0, 0, 0, 32)
-		self.time:SetText(ix.date.GetFormatted(format))
-		self.time.Think = function(this)
-			if ((this.nextTime or 0) < CurTime()) then
-				this:SetText(ix.date.GetFormatted(format))
-				this.nextTime = CurTime() + 0.5
-			end
-		end
-	end
+    if ( !suppress.description ) then
+        self.description = self:Add("DLabel")
+        self.description:Dock(TOP)
+        self.description:DockMargin(0, 0, 0, 8)
+        self.description:SetFont("BlackwatchGenericFont10")
+        self.description:SetTextColor(color_white)
+        self.description:SetContentAlignment(5)
+        self.description:SetMouseInputEnabled(true)
+        self.description:SetCursor("hand")
 
-	if (!suppress.name) then
-		self.name = self:Add("ixLabel")
-		self.name:Dock(TOP)
-		self.name:DockMargin(0, 0, 0, 8)
-		self.name:SetFont("ixHLATabButton")
-		self.name:SetContentAlignment(5)
-		self.name:SetTextColor(colors.text)
-		self.name:SetPadding(8)
-		self.name:SetScaleWidth(true)
-	end
+        self.description.Paint = function(this, width, height)
+            surface.SetDrawColor(0, 0, 0, 150)
+            surface.DrawRect(0, 0, width, height)
+        end
 
-	if (!suppress.description) then
-		self.description = self:Add("DLabel")
-		self.description:Dock(TOP)
-		self.description:DockMargin(0, 0, 0, 8)
-		self.description:SetFont("ixHLATabBody")
-		self.description:SetTextColor(colors.textDim)
-		self.description:SetContentAlignment(5)
-		self.description:SetMouseInputEnabled(true)
-		self.description:SetCursor("hand")
+        self.description.OnMousePressed = function(this, code)
+            if ( code == MOUSE_LEFT ) then
+                ix.command.Send("CharDesc")
 
-		self.description.Paint = function(this, width, height)
-			DrawHLAPanel(0, 0, width, height, false)
-		end
+                if ( IsValid(ix.gui.menu) ) then
+                    ix.gui.menu:Remove()
+                end
+            end
+        end
 
-		self.description.OnMousePressed = function(this, code)
-			if (code == MOUSE_LEFT) then
-				ix.command.Send("CharDesc")
+        self.description.SizeToContents = function(this)
+            if ( this.bWrap ) then
+                // sizing contents after initial wrapping does weird things so we'll just ignore (lol)
+                return
+            end
 
-				if (IsValid(ix.gui.menu)) then
-					ix.gui.menu:Remove()
-				end
-			end
-		end
+            local width, height = this:GetContentSize()
 
-		self.description.SizeToContents = function(this)
-			if (this.bWrap) then
-				-- sizing contents after initial wrapping does weird things so we'll just ignore (lol)
-				return
-			end
+            if (width > self:GetWide()) then
+                this:SetWide(self:GetWide())
+                this:SetTextInset(16, 8)
+                this:SetWrap(true)
+                this:SizeToContentsY()
+                this:SetTall(this:GetTall() + 16) // eh
 
-			local width, height = this:GetContentSize()
+                // wrapping doesn't like middle alignment so we'll do top-center
+                self.description:SetContentAlignment(8)
+                this.bWrap = true
+            else
+                this:SetSize(width + 16, height + 16)
+            end
+        end
+    end
 
-			if (width > self:GetWide()) then
-				this:SetWide(self:GetWide())
-				this:SetTextInset(16, 8)
-				this:SetWrap(true)
-				this:SizeToContentsY()
-				this:SetTall(this:GetTall() + 16) -- eh
+    if ( !suppress.characterInfo ) then
+        self.characterInfo = self:Add("Panel")
+        self.characterInfo.list = {}
+        self.characterInfo:Dock(TOP) // no dock margin because this is handled by ixListRow
+        self.characterInfo.SizeToContents = function(this)
+            local height = 0
 
-				-- wrapping doesn't like middle alignment so we'll do top-center
-				self.description:SetContentAlignment(8)
-				this.bWrap = true
-			else
-				this:SetSize(width + 16, height + 16)
-			end
-		end
-	end
+            for _, v in ipairs(this:GetChildren()) do
+                if (IsValid(v) and v:IsVisible()) then
+                    local _, top, _, bottom = v:GetDockMargin()
+                    height = height + v:GetTall() + top + bottom
+                end
+            end
 
-	if (!suppress.characterInfo) then
-		self.characterInfo = self:Add("Panel")
-		self.characterInfo.list = {}
-		self.characterInfo:Dock(TOP) -- no dock margin because this is handled by ixListRow
-		self.characterInfo.SizeToContents = function(this)
-			local height = 0
+            this:SetTall(height)
+        end
 
-			for _, v in ipairs(this:GetChildren()) do
-				if (IsValid(v) and v:IsVisible()) then
-					local _, top, _, bottom = v:GetDockMargin()
-					height = height + v:GetTall() + top + bottom
-				end
-			end
+        if ( !suppress.faction ) then
+            self.faction = self.characterInfo:Add("ixListRow")
+            self.faction:SetList(self.characterInfo.list)
+            self.faction:Dock(TOP)
+        end
 
-			this:SetTall(height)
-		end
+        if ( !suppress.class ) then
+            self.class = self.characterInfo:Add("ixListRow")
+            self.class:SetList(self.characterInfo.list)
+            self.class:Dock(TOP)
+        end
 
-		if (!suppress.faction) then
-			self.faction = self.characterInfo:Add("ixListRow")
-			self.faction:SetList(self.characterInfo.list)
-			self.faction:Dock(TOP)
-		end
+        if ( !suppress.rank ) then
+            self.rank = self.characterInfo:Add("ixListRow")
+            self.rank:SetList(self.characterInfo.list)
+            self.rank:Dock(TOP)
+        end
 
-		if (!suppress.class) then
-			self.class = self.characterInfo:Add("ixListRow")
-			self.class:SetList(self.characterInfo.list)
-			self.class:Dock(TOP)
-		end
+        if (!suppress.money) then
+            local row = self.characterInfo:Add("ixListRow")
+            row:SetList(self.characterInfo.list)
+            row:Dock(TOP)
+            row:SizeToContents()
 
-		if (!suppress.money) then
-			self.money = self.characterInfo:Add("ixListRow")
-			self.money:SetList(self.characterInfo.list)
-			self.money:Dock(TOP)
-			self.money:SizeToContents()
-		end
+            row:SetLabelText(L("money"))
 
-		hook.Run("CreateCharacterInfo", self.characterInfo)
-		self.characterInfo:SizeToContents()
-	end
+            local nextThink = 0
+            row.Think = function(this)
+                if ( nextThink > CurTime() ) then return end
+                nextThink = CurTime() + 1
 
-	-- no need to update since we aren't showing the attributes panel
-	if (!suppress.attributes) then
-		local character = LocalPlayer().GetCharacter and LocalPlayer():GetCharacter()
+                local char = LocalPlayer():GetCharacter()
+                if (char) then
+                    this:SetText(ix.currency.Get(char:GetMoney()))
+                end
+            end
+        end
 
-		if (character) then
-			self.attributes = self:Add("ixCategoryPanel")
-			self.attributes:SetText(L("attributes"))
-			self.attributes:Dock(TOP)
-			self.attributes:DockMargin(0, 0, 0, 8)
+        hook.Run("CreateCharacterInfo", self.characterInfo)
+        self.characterInfo:SizeToContents()
+    end
 
-			local boost = character:GetBoosts()
-			local bFirst = true
+    local ply = LocalPlayer()
+    local char = ply:GetCharacter()
+    if ( !char ) then return end
 
-			for k, v in SortedPairsByMemberValue(ix.attributes.list, "name") do
-				local attributeBoost = 0
+    local layout = self:Add("DIconLayout")
+    layout:Dock(FILL)
+    layout:SetSpaceX(8)
+    layout:SetSpaceY(8)
 
-				if (boost[k]) then
-					for _, bValue in pairs(boost[k]) do
-						attributeBoost = attributeBoost + bValue
-					end
-				end
+    local size = self:GetWide() / 4 - 6
 
-				local bar = self.attributes:Add("ixAttributeBar")
-				bar:Dock(TOP)
+    for k, v in SortedPairs(statuses) do
+        local targetValue = 0
 
-				if (!bFirst) then
-					bar:DockMargin(0, 3, 0, 0)
-				else
-					bFirst = false
-				end
+        local circle = layout:Add("DPanel")
+        circle:SetSize(size, size)
+        circle.Paint = function(this, width, height)
+            surface.SetDrawColor(0, 0, 0, 150)
+            surface.DrawRect(0, 0, width, height)
 
-				local value = character:GetAttribute(k, 0)
+            local callback = v.callback
+            local value, text, color = callback(info, ply, char)
+            value = value or 0
+            text = text or "Unknown"
+            color = color or Color(255, 255, 255)
 
-				if (attributeBoost) then
-					bar:SetValue(value - attributeBoost or 0)
-				else
-					bar:SetValue(value)
-				end
+            // If we are close to the value, use the math.Approach algorithm to make it look smooth
+            if ( targetValue > value / 1.05 ) then
+                targetValue = math.Approach(targetValue, value, FrameTime() * 10)
+            else
+                targetValue = Lerp(FrameTime() * 5, targetValue, value)
+            end
 
-				local maximum = v.maxValue or ix.config.Get("maxAttributes", 100)
-				bar:SetMax(maximum)
-				bar:SetReadOnly()
-				bar:SetText(Format("%s [%.1f/%.1f] (%.1f%%)", L(v.name), value, maximum, value / maximum * 100))
+            draw.SimpleText(v.text, "BlackwatchGenericFont8", width / 2, height / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(text, "BlackwatchGenericFont6", width / 2, height / 2 + ScreenScale(6), color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-				if (attributeBoost) then
-					bar:SetBoost(attributeBoost)
-				end
-			end
+            local x, y = this:LocalToScreen(0, 0)
+            x = x + width / 2
+            y = y + height / 2
 
-			self.attributes:SizeToContents()
-		end
-	end
+            local maximum = 100
 
-	hook.Run("CreateCharacterInfoCategory", self)
+            local startAngle = 0
+            local endAngle = 360 * (targetValue / maximum)
+
+            startAngle = startAngle - 90
+            endAngle = endAngle - 90
+
+            local alpha = 255
+            if ( IsValid(ix.gui.menu) ) then
+                alpha = ix.gui.menu:GetAlpha()
+            end
+
+            color = Color(color.r, color.g, color.b, alpha)
+
+            // x, y, w, h, colors, outlineWidth, vertexCount, startAngle, endAngle, material, startU, endU, curviness
+            if (paint and paint.circles) then
+                paint.circles.drawOutline(x, y, width / 2 - ScreenScale(4), height / 2 - ScreenScale(4), {color, color}, ScreenScale(8), 360, startAngle, endAngle, nil, nil, nil, 2)
+            end
+        end
+    end
+
+    hook.Run("CreateCharacterInfoCategory", self)
 end
 
 function PANEL:Update(character)
-	if (!character) then
-		return
-	end
+    if (!character) then
+        return
+    end
 
-	local faction = ix.faction.indices[character:GetFaction()]
-	local class = ix.class.list[character:GetClass()]
+    local faction = ix.faction.indices[character:GetFaction()]
+    local class = ix.class.list[character:GetClass()]
+    local rank = ix.rank and character.GetRank and ix.rank.list[character:GetRank()]
 
-	if (self.name) then
-		self.name:SetText(character:GetName())
+    if (self.name) then
+        self.name:SetText(character:GetName())
 
-		if (faction) then
-			self.name.backgroundColor = ColorAlpha(faction.color, 150) or Color(0, 0, 0, 150)
-		end
+        if (faction) then
+            self.name.backgroundColor = ColorAlpha(faction.color, 150) or Color(0, 0, 0, 150)
+        end
 
-		self.name:SizeToContents()
-	end
+        self.name:SizeToContents()
+    end
 
-	if (self.description) then
-		self.description:SetText(character:GetDescription())
-		self.description:SizeToContents()
-	end
+    if (self.description) then
+        self.description:SetText(character:GetDescription() or L("noDesc"))
+        self.description:SizeToContents()
+    end
 
-	if (self.faction) then
-		self.faction:SetLabelText(L("faction"))
-		self.faction:SetText(L(faction.name))
-		self.faction:SizeToContents()
-	end
+    if (self.faction) then
+        self.faction:SetLabelText(L("faction"))
+        self.faction:SetText(L(faction.name))
+        self.faction:SizeToContents()
+    end
 
-	if (self.class) then
-		-- don't show class label if the class is the same name as the faction
-		if (class and class.name != faction.name) then
-			self.class:SetLabelText(L("class"))
-			self.class:SetText(L(class.name))
-			self.class:SizeToContents()
-		else
-			self.class:SetVisible(false)
-		end
-	end
+    if (self.class) then
+        // don't show class label if the class is the same name as the faction
+        if (class and class.name != faction.name) then
+            local name = L("unknown")
+            if (class) then
+                name = L(class.name)
 
-	if (self.money) then
-		self.money:SetLabelText(L("money"))
-		self.money:SetText(ix.currency.Get(character:GetMoney()))
-		self.money:SizeToContents()
-	end
+                if (class.abbreviation) then
+                    name = name .. " (" .. L(class.abbreviation) .. ")"
+                end
+            end
 
-	hook.Run("UpdateCharacterInfo", self.characterInfo, character)
+            self.class:SetLabelText(L("class"))
+            self.class:SetText(name)
+            self.class:SizeToContents()
+        else
+            self.class:SetVisible(false)
+        end
+    end
 
-	self.characterInfo:SizeToContents()
+    if (self.rank) then
+        local name = L("unknown")
+        if (rank and rank.name != faction.name) then
+            name = L(rank.name)
 
-	hook.Run("UpdateCharacterInfoCategory", self, character)
+            if (rank.abbreviation) then
+                name = name .. " (" .. L(rank.abbreviation) .. ")"
+            end
+        end
+
+        self.rank:SetLabelText(L("rank"))
+        self.rank:SetText(name)
+        self.rank:SizeToContents()
+    else
+        self.rank:SetVisible(false)
+    end
+
+    hook.Run("UpdateCharacterInfo", self.characterInfo, character)
+
+    self.characterInfo:SizeToContents()
+
+    hook.Run("UpdateCharacterInfoCategory", self, character)
 end
 
 function PANEL:OnSubpanelRightClick()
-	properties.OpenEntityMenu(LocalPlayer())
-end
-
-function PANEL:Paint(width, height)
-	DrawHLAPanel(0, 0, width, height, false)
+    properties.OpenEntityMenu(LocalPlayer())
 end
 
 vgui.Register("ixCharacterInfo", PANEL, "DScrollPanel")
 
-hook.Add("CreateMenuButtons", "ixCharInfo", function(tabs)
-	tabs["you"] = {
-		bHideBackground = true,
-		buttonColor = team.GetColor(LocalPlayer():Team()),
-		Create = function(info, container)
-			container.infoPanel = container:Add("ixCharacterInfo")
+hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
+    if ( hook.Run("CanPlayerViewInventory") == false ) then
+        return
+    end
 
-			container.OnMouseReleased = function(this, key)
-				if (key == MOUSE_RIGHT) then
-					this.infoPanel:OnSubpanelRightClick()
-				end
-			end
-		end,
-		OnSelected = function(info, container)
-			container.infoPanel:Update(LocalPlayer():GetCharacter())
-			ix.gui.menu:SetCharacterOverview(true)
-		end,
-		OnDeselected = function(info, container)
-			ix.gui.menu:SetCharacterOverview(false)
-		end
-	}
+    tabs["inventory"] = {
+        PopulateTabButton = function(info, button)
+            button:SetIcon("icons/inventory/backpack_icon.png")
+            button:SetText("")
+            button:SetTall(ScreenScale(48))
+        end,
+        Create = function(info, container)
+            local canvas = container:Add("DTileLayout")
+            local canvasLayout = canvas.PerformLayout
+            canvas.PerformLayout = nil
+            canvas:SetBorder(0)
+            canvas:SetSpaceX(2)
+            canvas:SetSpaceY(2)
+            canvas:Dock(FILL)
+
+            ix.gui.menuInventoryContainer = canvas
+
+            local panel = canvas:Add("ixInventory")
+            panel:SetPos(0, 0)
+            panel:SetDraggable(false)
+            panel:SetSizable(false)
+            panel:SetTitle(nil)
+            panel.bNoBackgroundBlur = true
+            panel.childPanels = {}
+
+            local inventory = LocalPlayer():GetCharacter():GetInventory()
+
+            if (inventory) then
+                panel:SetInventory(inventory)
+            end
+
+            ix.gui.inv1 = panel
+
+            if (ix.option.Get("openBags", true)) then
+                for _, v in pairs(inventory:GetItems()) do
+                    if (!v.isBag) then
+                        continue
+                    end
+
+                    v.functions.View.OnClick(v)
+                end
+            end
+
+            canvas.PerformLayout = canvasLayout
+            canvas:Layout()
+        end
+    }
+end)
+
+hook.Add("CreateMenuButtons", "ixAttributesTab", function(tabs)
+    tabs["attributes"] = {
+        PopulateTabButton = function(info, button)
+            button:SetIcon("icons/skills_icon.png")
+            button:SetText("")
+            button:SetTall(ScreenScale(48))
+        end,
+        Create = function(info, container)
+            local ply = LocalPlayer()
+            local char = ply:GetCharacter()
+
+            if (!char) then return end
+
+            local scroll = container:Add("DScrollPanel")
+            scroll:Dock(FILL)
+            scroll:GetVBar():SetWide(4)
+            scroll:GetVBar():SetHideButtons(true)
+            scroll:GetVBar().Paint = function() end
+            scroll:GetVBar().btnGrip.Paint = function(_, w, h)
+                surface.SetDrawColor(80, 88, 100, 200)
+                surface.DrawRect(0, 0, w, h)
+            end
+
+            -- TRAITS SECTION
+            local traitsHeader = scroll:Add("DLabel")
+            traitsHeader:Dock(TOP)
+            traitsHeader:SetFont("BlackwatchGenericFont14")
+            traitsHeader:SetTextColor(Color(233, 184, 81))
+            traitsHeader:SetText("TRAITS")
+            traitsHeader:SizeToContents()
+            traitsHeader:DockMargin(8, 8, 8, 8)
+
+            local traitList = {}
+            local rawTraits = char:GetTraits() or ""
+            for id in string.gmatch(rawTraits, "[^,]+") do
+                id = string.Trim(id)
+                local trait = ix.traits.List[id]
+                if (trait) then
+                    table.insert(traitList, trait)
+                end
+            end
+
+            if (#traitList > 0) then
+                for _, trait in ipairs(traitList) do
+                    local nameLabel = scroll:Add("DLabel")
+                    nameLabel:Dock(TOP)
+                    nameLabel:SetFont("BlackwatchGenericFont10")
+                    nameLabel:SetTextColor(color_white)
+                    nameLabel:SetText(trait.name or "Unknown")
+                    nameLabel:DockMargin(8, 4, 8, 0)
+                    nameLabel:SizeToContents()
+
+                    if (trait.description and trait.description != "") then
+                        local descLabel = scroll:Add("DLabel")
+                        descLabel:Dock(TOP)
+                        descLabel:SetFont("BlackwatchGenericFont8")
+                        descLabel:SetTextColor(Color(180, 180, 180))
+                        descLabel:SetText(trait.description)
+                        descLabel:DockMargin(8, 0, 8, 8)
+                        descLabel:SetWrap(true)
+                        descLabel:SetAutoStretchVertical(true)
+                        descLabel:SizeToContents()
+                    end
+                end
+            else
+                local noTraits = scroll:Add("DLabel")
+                noTraits:Dock(TOP)
+                noTraits:SetFont("BlackwatchGenericFont8")
+                noTraits:SetTextColor(Color(180, 180, 180))
+                noTraits:SetText("No traits selected.")
+                noTraits:SizeToContents()
+                noTraits:DockMargin(8, 0, 8, 8)
+            end
+
+            -- DIVIDER
+            local divider = scroll:Add("DPanel")
+            divider:Dock(TOP)
+            divider:SetTall(2)
+            divider:DockMargin(8, 16, 8, 16)
+            divider.Paint = function(_, w, h)
+                surface.SetDrawColor(60, 68, 80, 200)
+                surface.DrawRect(0, 0, w, h)
+            end
+
+            -- ATTRIBUTES SECTION
+            local attrHeader = scroll:Add("DLabel")
+            attrHeader:Dock(TOP)
+            attrHeader:SetFont("BlackwatchGenericFont14")
+            attrHeader:SetTextColor(Color(233, 184, 81))
+            attrHeader:SetText("ATTRIBUTES")
+            attrHeader:SizeToContents()
+            attrHeader:DockMargin(8, 0, 8, 8)
+
+            local customAttrs = {
+                scavenging = {
+                    name = "Scavenging",
+                    description = "The ability to find useful items and materials in the environment. Higher levels increase the quality and quantity of discovered salvage.",
+                    icon = "icons/skills/scavenging-icon128.png"
+                },
+                crafting = {
+                    name = "Crafting",
+                    description = "Skill in constructing tools, weapons, and equipment from raw materials. Higher levels unlock more complex recipes and improve crafting success.",
+                    icon = "icons/skills/crafting-icon128.png"
+                },
+                cooking = {
+                    name = "Cooking",
+                    description = "The art of preparing meals from limited ingredients. Higher levels produce more nutritious food and reduce the risk of illness from spoiled rations.",
+                    icon = "icons/skills/cooking-icon128.png"
+                },
+                farming = {
+                    name = "Farming",
+                    description = "Knowledge of cultivating crops and managing soil in urban and rural environments. Higher levels increase crop yield and growth speed.",
+                    icon = "icons/skills/farming-icon128.png"
+                },
+                chemistry = {
+                    name = "Chemistry",
+                    description = "Understanding of chemical compounds and reactions. Higher levels improve the effectiveness of crafted medicines, explosives, and industrial chemicals.",
+                    icon = "icons/skills/chemistry-icon128.png"
+                },
+                healing = {
+                    name = "Healing",
+                    description = "Medical expertise in treating wounds, infections, and ailments. Higher levels increase the effectiveness of bandages, medicine, and surgical procedures.",
+                    icon = "icons/skills/healing-icon128.png"
+                }
+            }
+
+            for attrKey, fallback in SortedPairs(customAttrs) do
+                local attr = ix.attributes.list[attrKey]
+                local value = char:GetAttribute(attrKey, 0)
+                local name = attr and L(attr.name) or fallback.name
+                local desc = (attr and attr.description) or fallback.description
+                local iconPath = (attr and attr.icon) or fallback.icon
+
+                -- Attribute card
+                local row = scroll:Add("Panel")
+                row:Dock(TOP)
+                row:SetTall(84)
+                row:DockMargin(8, 0, 8, 8)
+                row.Paint = function(_, w, h)
+                    surface.SetDrawColor(0, 0, 0, 150)
+                    surface.DrawRect(0, 0, w, h)
+                    surface.SetDrawColor(60, 68, 80, 120)
+                    surface.DrawOutlinedRect(0, 0, w, h, 1)
+                    surface.SetDrawColor(ColorAlpha(Color(233, 184, 81), 60))
+                    surface.DrawRect(0, 0, 2, h)
+                end
+
+                local icon = row:Add("DPanel")
+                icon:Dock(LEFT)
+                icon:SetWide(48)
+                icon:DockMargin(10, 10, 10, 10)
+                icon.Paint = function(_, w, h)
+                    if (iconPath) then
+                        local mat = Material(iconPath)
+                        if (mat and !mat:IsError()) then
+                            surface.SetMaterial(mat)
+                            surface.SetDrawColor(color_white)
+                            surface.DrawTexturedRect(0, 0, w, h)
+                        end
+                    end
+                end
+
+                local textArea = row:Add("Panel")
+                textArea:Dock(FILL)
+                textArea:DockMargin(0, 8, 10, 8)
+
+                local nameLevel = textArea:Add("DLabel")
+                nameLevel:Dock(TOP)
+                nameLevel:SetFont("BlackwatchGenericFont10")
+                nameLevel:SetTextColor(color_white)
+                nameLevel:SetText(name .. "  -  Level " .. math.Round(value))
+                nameLevel:SizeToContents()
+
+                if (desc != "") then
+                    local descLabel = textArea:Add("DLabel")
+                    descLabel:Dock(FILL)
+                    descLabel:SetFont("BlackwatchGenericFont8")
+                    descLabel:SetTextColor(Color(180, 180, 180))
+                    descLabel:SetText(desc)
+                    descLabel:SetWrap(true)
+                end
+            end
+        end
+    }
 end)

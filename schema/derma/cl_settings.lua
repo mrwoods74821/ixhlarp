@@ -6,59 +6,27 @@ local panelMap = {
 	[ix.type.number] = "ixSettingsRowNumber",
 	[ix.type.color] = "ixSettingsRowColor"
 }
-local colors = {
-	text = Color(226, 230, 234),
-	panel = Color(16, 20, 24, 232),
-	borderDim = Color(232, 171, 80, 90),
-	accent = Color(232, 171, 80)
-}
-local settingsColors = {
-	yellowBright = Color(255, 230, 150),
-	yellowDim = Color(233, 184, 81, 220),
-	yellowFill = Color(233, 184, 81, 230),
-	yellowFillSoft = Color(233, 184, 81, 110),
-	sliderBG = Color(10, 12, 14, 220)
-}
-local toggleSound = "ui/hls_ui_toggle.wav"
+
+local COLOR_PANEL = Color(24, 28, 34, 245)
+local COLOR_BORDER = Color(60, 68, 80, 120)
+local COLOR_TEXT = Color(226, 230, 234)
+local COLOR_TEXT_DIM = Color(140, 150, 165)
+local COLOR_ACCENT = Color(80, 140, 220)
+local COLOR_FILL_SOFT = Color(80, 140, 220, 110)
+local COLOR_FILL = Color(80, 140, 220, 230)
+local COLOR_SLIDER_BG = Color(18, 22, 28, 220)
+
+local toggleSound = "ui/buttonclickrelease.wav"
 
 local function DrawRowPanel(x, y, w, h, accent)
-	surface.SetDrawColor(colors.panel)
+	surface.SetDrawColor(COLOR_PANEL)
 	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(colors.borderDim)
+	surface.SetDrawColor(COLOR_BORDER)
 	surface.DrawOutlinedRect(x, y, w, h, 1)
 
 	if (accent) then
-		surface.SetDrawColor(ColorAlpha(colors.accent, 60))
+		surface.SetDrawColor(ColorAlpha(COLOR_ACCENT, 60))
 		surface.DrawRect(x, y, 2, h)
-	end
-end
-
-local function DrawHLATabPanel(x, y, w, h, accent)
-	surface.SetDrawColor(40, 30, 10, 220)
-	surface.DrawRect(x, y, w, h)
-
-	surface.SetDrawColor(0, 0, 0, 100)
-	for i = 12, h, 80 do
-		surface.DrawRect(x, y + i, w, 40)
-	end
-
-	local scanlineOffset = (CurTime() * 30) % 4
-	surface.SetDrawColor(80, 60, 20, 30)
-	for i = 0, h, 2 do
-		surface.DrawRect(x, y + i + scanlineOffset, w, 1)
-	end
-
-	local flickerIntensity = math.sin(CurTime() * 8) * 2 + math.random(-1, 1)
-	surface.SetDrawColor(60, 45, 15, math.Clamp(flickerIntensity, 0, 10))
-	surface.DrawRect(x, y, w, h)
-
-	local scanBarY = (CurTime() * 50) % (h + 100) - 50
-	surface.SetDrawColor(249, 222, 98, 8)
-	surface.DrawRect(x, y + scanBarY, w, 3)
-
-	if (accent) then
-		surface.SetDrawColor(249, 222, 98, 255)
-		surface.DrawRect(x + w - 2, y + 12, 2, h - 12)
 	end
 end
 
@@ -67,11 +35,11 @@ local function EmitChange(pitch)
 end
 
 local function EmitNumberStep()
-	LocalPlayer():EmitSound("ui/textline_" .. math.random(1, 8) .. ".wav", 70, 100, 0.7)
+	LocalPlayer():EmitSound("ui/buttonclick.wav", 70, 100, 0.7)
 end
 
 local function EmitNumberEnd()
-	LocalPlayer():EmitSound("ui/textline_end.wav", 70, 100, 0.7)
+	LocalPlayer():EmitSound("ui/buttonclickrelease.wav", 70, 100, 0.7)
 end
 
 -- color setting
@@ -136,7 +104,7 @@ function PANEL:GetValue()
 end
 
 function PANEL:PerformLayout(width, height)
-	surface.SetFont("ixMenuButtonFont")
+	surface.SetFont("BlackwatchGenericFont12")
 	local totalWidth = surface.GetTextSize("999")
 
 	self.panel:SetSize(totalWidth + self.padding * 2, height)
@@ -212,7 +180,6 @@ function PANEL:Remove()
 
 	self:OnValueChanged()
 
-	-- @todo open/close animations
 	self.bClosing = true
 	self:SetMouseInputEnabled(false)
 	self:SetKeyboardInputEnabled(false)
@@ -247,8 +214,8 @@ function PANEL:Init()
 	end
 
 	local panel = self.setting:GetLabel()
-	panel:SetFont("ixHLATabButtonSmall")
-	panel:SetTextColor(settingsColors.yellowBright)
+	panel:SetFont("BlackwatchGenericFont10")
+	panel:SetTextColor(COLOR_TEXT)
 	panel:SizeToContents()
 	panel:SetCursor("hand")
 	panel:SetMouseInputEnabled(true)
@@ -260,7 +227,7 @@ function PANEL:Init()
 	panel.Paint = function(label, width, height)
 		surface.SetDrawColor(derma.GetColor("DarkerBackground", self))
 		surface.DrawRect(0, 0, width, height)
-		label:SetTextColor(settingsColors.yellowBright)
+		label:SetTextColor(COLOR_TEXT)
 	end
 
 	local slider = self.setting:GetSlider()
@@ -268,13 +235,13 @@ function PANEL:Init()
 		local fraction = math.Clamp(sliderPanel:GetVisualFraction(), 0, 1)
 		local fillWidth = math.floor(width * fraction)
 
-		surface.SetDrawColor(settingsColors.sliderBG)
+		surface.SetDrawColor(COLOR_SLIDER_BG)
 		surface.DrawRect(0, 0, width, height)
 
 		if (fillWidth > 0) then
-			surface.SetDrawColor(settingsColors.yellowFillSoft)
+			surface.SetDrawColor(COLOR_FILL_SOFT)
 			surface.DrawRect(0, 0, fillWidth, height)
-			surface.SetDrawColor(settingsColors.yellowFill)
+			surface.SetDrawColor(COLOR_FILL)
 			surface.DrawRect(0, height - 2, fillWidth, 2)
 		end
 	end
@@ -336,7 +303,7 @@ PANEL = {}
 AccessorFunc(PANEL, "bDeleteSelf", "DeleteSelf", FORCE_BOOL)
 
 function PANEL:Init()
-	surface.SetFont("ixMenuButtonFont")
+	surface.SetFont("BlackwatchGenericFont12")
 	local width, height = surface.GetTextSize("999999")
 
 	self.m_bIsMenuComponent = true
@@ -349,7 +316,7 @@ function PANEL:Init()
 
 	self.textEntry = self:Add("ixTextEntry")
 	self.textEntry:SetNumeric(true)
-	self.textEntry:SetFont("ixHLATabButtonSmall")
+	self.textEntry:SetFont("BlackwatchGenericFont10")
 	self.textEntry:Dock(FILL)
 	self.textEntry:RequestFocus()
 	self.textEntry.OnEnter = function()
@@ -408,7 +375,6 @@ function PANEL:Remove()
 
 	self:OnValueChanged()
 
-	-- @todo open/close animations
 	self.bClosing = true
 	self:SetMouseInputEnabled(false)
 	self:SetKeyboardInputEnabled(false)
@@ -423,8 +389,8 @@ PANEL = {}
 function PANEL:Init()
 	self.setting = self:Add("ixTextEntry")
 	self.setting:Dock(RIGHT)
-	self.setting:SetFont("ixHLATabBody")
-	self.setting:SetTextColor(settingsColors.yellowBright)
+	self.setting:SetFont("BlackwatchGenericFont10")
+	self.setting:SetTextColor(COLOR_TEXT)
 	self.setting:SetBackgroundColor(Color(18, 22, 28, 230))
 	self.setting.OnEnter = function()
 		self:OnValueChanged(self:GetValue())
@@ -452,7 +418,7 @@ function PANEL:Init()
 	self.setting = self:Add("ixCheckBox")
 	self.setting:Dock(RIGHT)
 	if (self.setting.SetFont) then
-		self.setting:SetFont("ixHLATabButtonSmall")
+		self.setting:SetFont("BlackwatchGenericFont10")
 	end
 	if (self.setting.SetEnabledText) then
 		self.setting:SetEnabledText("YES")
@@ -471,13 +437,13 @@ function PANEL:Init()
 		surface.DrawRect(0, 0, width, height)
 
 		local offset = panel.animationOffset or 0
-		surface.SetFont(panel:GetFont() or "ixHLATabButtonSmall")
+		surface.SetFont(panel:GetFont() or "BlackwatchGenericFont10")
 
 		local text = panel:GetDisabledText() or "NO"
 		local textWidth, textHeight = surface.GetTextSize(text)
 		local y = offset * -textHeight
 
-		surface.SetTextColor(settingsColors.yellowBright)
+		surface.SetTextColor(COLOR_TEXT)
 		surface.SetTextPos(width * 0.5 - textWidth * 0.5, y + height * 0.5 - textHeight * 0.5)
 		surface.DrawText(text)
 
@@ -485,7 +451,7 @@ function PANEL:Init()
 		y = y + textHeight
 		textWidth, textHeight = surface.GetTextSize(text)
 
-		surface.SetTextColor(settingsColors.yellowBright)
+		surface.SetTextColor(COLOR_TEXT)
 		surface.SetTextPos(width * 0.5 - textWidth * 0.5, y + height * 0.5 - textHeight * 0.5)
 		surface.DrawText(text)
 	end
@@ -514,13 +480,13 @@ function PANEL:Init()
 
 	self.setting = self:Add("DComboBox")
 	self.setting:Dock(RIGHT)
-	self.setting:SetFont("ixHLATabBody")
-	self.setting:SetTextColor(settingsColors.yellowBright)
+	self.setting:SetFont("BlackwatchGenericFont10")
+	self.setting:SetTextColor(COLOR_TEXT)
 	self.setting.OnSelect = function(panel)
 		self:OnValueChanged(self:GetValue())
 
 		panel:SizeToContents()
-		panel:SetWide(panel:GetWide() + 12) -- padding for arrow (nice)
+		panel:SetWide(panel:GetWide() + 12)
 
 		if (!self.bInitial) then
 			EmitChange()
@@ -572,8 +538,8 @@ function PANEL:Init()
 
 	self.text = self:Add("DLabel")
 	self.text:Dock(LEFT)
-	self.text:SetFont("ixHLATabBody")
-	self.text:SetTextColor(settingsColors.yellowBright)
+	self.text:SetFont("BlackwatchGenericFont10")
+	self.text:SetTextColor(COLOR_TEXT)
 	self.text:SetExpensiveShadow(1, color_black)
 
 	self.backgroundIndex = 0
@@ -584,7 +550,7 @@ function PANEL:SetShowReset(value, name, default)
 
 	if (value and !IsValid(self.reset)) then
 		self.reset = self:Add("DButton")
-		self.reset:SetFont("ixSmallFont")
+		self.reset:SetFont("BlackwatchGenericFont8")
 		self.reset:SetText("x")
 		self.reset:SetTextColor(ColorAlpha(derma.GetColor("Warning", self), 100))
 		self.reset:Dock(LEFT)
@@ -635,18 +601,15 @@ function PANEL:GetText()
 	return self.text:GetText()
 end
 
--- implemented by row types
 function PANEL:GetValue()
 end
 
 function PANEL:SetValue(value)
 end
 
--- meant for array types to populate combo box values
 function PANEL:Populate(key, info)
 end
 
--- called when value is changed by user
 function PANEL:OnValueChanged(newValue)
 end
 
@@ -674,7 +637,6 @@ function PANEL:Init()
 	self.rows = {}
 	self.categories = {}
 
-	-- scroll panel
 	DEFINE_BASECLASS("DScrollPanel")
 
 	self.canvas = self:Add("DScrollPanel")
@@ -688,26 +650,15 @@ function PANEL:Init()
 	end
 
 	local vbar = self.canvas:GetVBar()
-	vbar:SetWide(10)
+	vbar:SetWide(6)
+	vbar:SetHideButtons(true)
 	vbar.Paint = function(_, width, height)
-		surface.SetDrawColor(40, 30, 10, 220)
-		surface.DrawRect(0, 0, width, height)
-		surface.SetDrawColor(249, 222, 98, 120)
-		surface.DrawOutlinedRect(0, 0, width, height, 1)
-	end
-	vbar.btnUp.Paint = function(_, width, height)
-		surface.SetDrawColor(249, 222, 98, 200)
-		surface.DrawRect(0, 0, width, height)
-	end
-	vbar.btnDown.Paint = function(_, width, height)
-		surface.SetDrawColor(249, 222, 98, 200)
+		surface.SetDrawColor(30, 34, 42, 220)
 		surface.DrawRect(0, 0, width, height)
 	end
 	vbar.btnGrip.Paint = function(_, width, height)
-		surface.SetDrawColor(233, 184, 81, 230)
+		surface.SetDrawColor(80, 88, 100, 200)
 		surface.DrawRect(0, 0, width, height)
-		surface.SetDrawColor(255, 230, 150, 180)
-		surface.DrawOutlinedRect(0, 0, width, height, 1)
 	end
 end
 
@@ -725,8 +676,8 @@ function PANEL:AddCategory(name)
 			local text = categoryPanel:GetText() or ""
 			local color = ix.config.Get("color")
 			local skin = categoryPanel:GetSkin()
-			local blurFont = (skin and skin.fontCategoryBlur) or "ixMenuButtonFont"
-			local textFont = (skin and skin.fontCategory) or "ixMenuButtonFont"
+			local blurFont = (skin and skin.fontCategoryBlur) or "BlackwatchGenericFont12"
+			local textFont = (skin and skin.fontCategory) or "BlackwatchGenericFont12"
 
 			surface.SetFont(blurFont)
 			local textHeight = select(2, surface.GetTextSize(text)) + 6
@@ -798,16 +749,15 @@ function PANEL:SetSearchEnabled(bValue)
 		return
 	end
 
-	-- search entry
 	self.searchEntry = self:Add("ixIconTextEntry")
 	self.searchEntry:Dock(TOP)
 	self.searchEntry:SetEnterAllowed(false)
-	self.searchEntry:SetBackgroundColor(Color(233, 184, 81, 55))
+	self.searchEntry:SetBackgroundColor(ColorAlpha(COLOR_ACCENT, 55))
 	if (self.searchEntry.SetIconColor) then
-		self.searchEntry:SetIconColor(Color(233, 184, 81, 220))
+		self.searchEntry:SetIconColor(ColorAlpha(COLOR_ACCENT, 220))
 	end
 	if (self.searchEntry.SetTextColor) then
-		self.searchEntry:SetTextColor(Color(233, 184, 81))
+		self.searchEntry:SetTextColor(COLOR_ACCENT)
 	end
 
 	self.searchEntry.OnChange = function(entry)
@@ -847,9 +797,6 @@ function PANEL:FilterRows(query)
 				OnComplete = function(animation, panel)
 					panel:SetVisible(bFound)
 
-					-- need this so categories are sized properly when animations are disabled - there is no guaranteed order
-					-- that animations will think so we SizeToContents here. putting it here will result in redundant calls but
-					-- I guess we have the performance to spare
 					if (ix.option.Get("disableAnimations", false)) then
 						category:SizeToContents()
 					end
@@ -860,7 +807,10 @@ function PANEL:FilterRows(query)
 end
 
 function PANEL:Paint(width, height)
-	DrawHLATabPanel(0, 0, width, height, true)
+	surface.SetDrawColor(COLOR_PANEL)
+	surface.DrawRect(0, 0, width, height)
+	surface.SetDrawColor(COLOR_BORDER)
+	surface.DrawOutlinedRect(0, 0, width, height, 1)
 end
 
 function PANEL:SizeToContents()
@@ -874,14 +824,9 @@ vgui.Register("ixSettings", PANEL, "Panel")
 hook.Add("CreateMenuButtons", "ixSettings", function(tabs)
 	tabs["settings"] = {
 		PopulateTabButton = function(info, button)
-			local menu = ix.gui.menu
-
-			if (!IsValid(menu)) then
-				return
-			end
-
-			DEFINE_BASECLASS("ixMenuButton")
-			button:SetZPos(9999)
+			button:SetIcon("mrp/icons/settings.png")
+			button:SetText("")
+			button:SetTall(ScreenScale(48))
 		end,
 
 		Create = function(info, container)
@@ -892,7 +837,6 @@ hook.Add("CreateMenuButtons", "ixSettings", function(tabs)
 				category = L(category)
 				panel:AddCategory(category)
 
-				-- sort options by language phrase rather than the key
 				table.sort(options, function(a, b)
 					return L(a.phrase) < L(b.phrase)
 				end)
@@ -905,7 +849,6 @@ hook.Add("CreateMenuButtons", "ixSettings", function(tabs)
 					row:SetText(L(data.phrase))
 					row:Populate(key, data)
 
-					-- type-specific properties
 					if (data.type == ix.type.number) then
 						row:SetMin(data.min or 0)
 						row:SetMax(data.max or 10)
@@ -948,6 +891,39 @@ hook.Add("CreateMenuButtons", "ixSettings", function(tabs)
 
 		OnSelected = function(info, container)
 			container.panel.searchEntry:RequestFocus()
-		end
+		end,
+
+		Sections = {
+			["config"] = {
+				Create = function(info, container)
+					container:Add("ixConfigManager")
+				end,
+
+				OnSelected = function(info, container)
+					if (IsValid(container.panel) and container.panel.searchEntry) then
+						container.panel.searchEntry:RequestFocus()
+					end
+				end,
+
+				Sections = {
+					["plugins"] = {
+						Create = function(info, container)
+							ix.gui.pluginManager = container:Add("ixPluginManager")
+						end,
+
+						OnSelected = function(info, container)
+							if (IsValid(ix.gui.pluginManager) and ix.gui.pluginManager.searchEntry) then
+								ix.gui.pluginManager.searchEntry:RequestFocus()
+							end
+						end
+					}
+				}
+			},
+			["help"] = {
+				Create = function(info, container)
+					container:Add("ixHelpMenu")
+				end
+			}
+		}
 	}
 end)

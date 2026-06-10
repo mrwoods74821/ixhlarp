@@ -1,22 +1,11 @@
 
+local COLOR_PANEL = Color(24, 28, 34, 245)
+local COLOR_BORDER = Color(60, 68, 80, 120)
+local COLOR_TEXT = Color(226, 230, 234)
+local COLOR_TEXT_DIM = Color(140, 150, 165)
+local COLOR_ACCENT = Color(80, 140, 220)
+
 local PANEL = {}
-local colors = {
-	panel = Color(16, 20, 24, 232),
-	borderDim = Color(232, 171, 80, 90),
-	accent = Color(232, 171, 80)
-}
-
-local function DrawHLAPanel(x, y, w, h, accent)
-	surface.SetDrawColor(colors.panel)
-	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(colors.borderDim)
-	surface.DrawOutlinedRect(x, y, w, h, 1)
-
-	if (accent) then
-		surface.SetDrawColor(ColorAlpha(colors.accent, 65))
-		surface.DrawRect(x, y, 2, h)
-	end
-end
 
 function PANEL:Init()
 	self:SetTall(64)
@@ -34,7 +23,6 @@ function PANEL:Init()
 		end
 	end
 
-
 	self.icon = self:Add("SpawnIcon")
 	self.icon:SetSize(128, 64)
 	self.icon:InvalidateLayout(true)
@@ -49,7 +37,7 @@ function PANEL:Init()
 	self.limit:SetCursor("hand")
 	self.limit:SetExpensiveShadow(1, Color(0, 0, 60))
 	self.limit:SetContentAlignment(5)
-	self.limit:SetFont("ixMediumFont")
+	self.limit:SetFont("ixCleanFont")
 	self.limit:SetWide(64)
 	AssignClick(self.limit)
 
@@ -59,12 +47,15 @@ function PANEL:Init()
 	self.label:SetCursor("hand")
 	self.label:SetExpensiveShadow(1, Color(0, 0, 60))
 	self.label:SetContentAlignment(5)
-	self.label:SetFont("ixMediumFont")
+	self.label:SetFont("ixCleanFont")
 	AssignClick(self.label)
 end
 
 function PANEL:Paint(width, height)
-	DrawHLAPanel(0, 0, width, height, true)
+	surface.SetDrawColor(COLOR_PANEL)
+	surface.DrawRect(0, 0, width, height)
+	surface.SetDrawColor(COLOR_BORDER)
+	surface.DrawOutlinedRect(0, 0, width, height, 1)
 end
 
 function PANEL:OnClick()
@@ -116,29 +107,44 @@ function PANEL:Init()
 
 	self:SetSize(self:GetParent():GetSize())
 
-	self.list = vgui.Create("DPanelList", self)
+	self.list = self:Add("DScrollPanel")
 	self.list:Dock(FILL)
-	self.list:EnableVerticalScrollbar()
-	self.list:SetSpacing(5)
-	self.list:SetPadding(5)
+	self.list:DockPadding(4, 4, 4, 4)
+	self.list:SetPaintBackground(false)
+
+	local vbar = self.list:GetVBar()
+	vbar:SetWide(6)
+	vbar:SetHideButtons(true)
+	vbar.Paint = function(_, w, h)
+		surface.SetDrawColor(30, 34, 42, 220)
+		surface.DrawRect(0, 0, w, h)
+	end
+	vbar.btnGrip.Paint = function(_, w, h)
+		surface.SetDrawColor(80, 88, 100, 200)
+		surface.DrawRect(0, 0, w, h)
+	end
 
 	self.classPanels = {}
 	self:LoadClasses()
 end
 
 function PANEL:LoadClasses()
-	self.list:Clear()
+	for _, child in pairs(self.list:GetCanvas():GetChildren()) do
+		if (IsValid(child)) then
+			child:Remove()
+		end
+	end
 
 	for k, v in ipairs(ix.class.list) do
 		local no, why = ix.class.CanSwitchTo(LocalPlayer(), k)
 		local itsFull = ("class is full" == why)
 
 		if (no or itsFull) then
-			local panel = vgui.Create("ixClassPanel", self.list)
+			local panel = self.list:Add("ixClassPanel")
 			panel:SetClass(v)
+			panel:Dock(TOP)
+			panel:DockMargin(0, 0, 0, 4)
 			table.insert(self.classPanels, panel)
-
-			self.list:AddItem(panel)
 		end
 	end
 end
