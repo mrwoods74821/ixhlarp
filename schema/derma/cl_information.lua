@@ -923,6 +923,8 @@ hook.Add("CreateMenuButtons", "ixAttributesTab", function(tabs)
 
             for _, faction in ipairs(ix.faction.indices) do
                 local name = faction.name
+                if (name == "Security Council") then continue end
+
                 local desc = faction.description or ""
                 local iconPath = faction.icon
                 local factionColor = faction.color or color_white
