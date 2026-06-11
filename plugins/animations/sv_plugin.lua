@@ -182,7 +182,7 @@ hook.Add("EntityTakeDamage", "ixCrematorFlinch", function(client, dmgInfo)
 	if (!client:Alive()) then return end
 
 	local character = client:GetCharacter()
-	if (!character or character:GetFaction() != FACTION_CREMATOR) then return end
+	if (!character or character:GetClass() != CLASS_CREMATOR) then return end
 
 	if (dmgInfo:GetDamage() <= CREMATOR_FLINCH_DAMAGE_THRESHOLD) then return end
 

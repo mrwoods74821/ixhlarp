@@ -2,8 +2,8 @@ ITEM.name = "Luggage"
 ITEM.description = "A worn passenger suitcase."
 ITEM.model = Model("models/props_c17/SuitCase_Passenger_Physics.mdl")
 ITEM.category = "Miscellaneous"
-ITEM.width = 2
-ITEM.height = 2
+ITEM.width = 1
+ITEM.height = 1
 
 if (SERVER) then
 	ITEM.hooks["drop"] = function(item, data)

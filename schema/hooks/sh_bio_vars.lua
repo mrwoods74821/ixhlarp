@@ -3,7 +3,7 @@
 -- and persist on the character so they can surface in /CharInfo later.
 --
 -- IMPORTANT: bio vars are split into two non-overlapping sets — the default
--- human catalog (Citizen, CP, IRT, Cremator) and the Vortigaunt catalog.
+-- human catalog (Citizen, CP, IRT) and the Vortigaunt catalog.
 -- The server-side Helix character validator iterates ALL registered vars,
 -- so every bio var's OnValidate must be faction-aware: it should only
 -- enforce non-empty for the faction that owns it, and pass through empty
@@ -62,7 +62,7 @@ do
 	end
 
 	-- max lengths agreed for the bio interview
-	-- Citizen bio (default set — used by Citizen, CP, IRT, Cremator)
+	-- Citizen bio (default set — used by Citizen, CP, IRT)
 	MakeBioVar("bio_birthplace",   100)
 	MakeBioVar("bio_transferfrom", 100)
 	MakeBioVar("bio_occupation",   100)

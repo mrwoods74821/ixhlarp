@@ -40,7 +40,6 @@ ix.lang.AddTable("english", {
 PLUGIN.factionFilter = {
 	["3_civilprotection"] = true,   -- FACTION_CPF
 	["4_responseteam"] = true,      -- FACTION_IRT
-	["5_cremator"] = true,          -- FACTION_CREMATOR
 	["6_securitycouncil"] = true,   -- FACTION_SECURITYCOUNCIL
 }
 

@@ -316,8 +316,12 @@ end
 DEFINE_BASECLASS("SpawnIcon")
 
 function PANEL:PaintOver(width, height)
-    surface.SetDrawColor(150, 150, 150, 150)
-    surface.DrawOutlinedRect(2, 2, width - 4, height - 4)
+    local outlineMat = ix.util.GetMaterial("icons/inventory/cmb_poly.png", "smooth mips")
+    if (outlineMat and !outlineMat:IsError()) then
+        surface.SetMaterial(outlineMat)
+        surface.SetDrawColor(80, 80, 80, 150)
+        surface.DrawTexturedRect(0, 0, width, height)
+    end
 
     local itemTable = self.itemTable
     if (!itemTable) then return end
@@ -460,7 +464,7 @@ function PANEL:SetInventory(inventory, bFitParent)
         local invWidth, invHeight = inventory:GetSize()
         self.invID = inventory:GetID()
 
-        if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels and inventory != LocalPlayer():GetCharacter():GetInventory()) then
+        if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels and inventory != LocalPlayer():GetCharacter():GetInventory() and not self.bIsQuickSlots) then
             self:SetIconSize(ix.gui.inv1:GetIconSize())
             self:SetPaintedManually(true)
             self.bNoBackgroundBlur = true
@@ -646,7 +650,7 @@ function PANEL:PaintDragPreview(width, height, mouseX, mouseY, itemPanel)
         end
 
         ::finish::
-        local previewColor = ColorAlpha(derma.GetColor(bEmpty and "Success" or "Error", self, Color(200, 0, 0)), 20)
+        local previewColor = bEmpty and Color(150, 150, 150, 60) or ColorAlpha(derma.GetColor("Error", self, Color(200, 0, 0)), 20)
 
         surface.SetDrawColor(previewColor)
         surface.DrawRect(

@@ -349,7 +349,12 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
 
             ix.gui.menuInventoryContainer = canvas
 
-            local panel = canvas:Add("ixInventory")
+            local gradient = ix.util.GetMaterial("vgui/gradient-d")
+
+            // Group container for main inventory + custom equip slots
+            local inventoryGroup = canvas:Add("Panel")
+
+            local panel = inventoryGroup:Add("ixInventory")
             panel:SetPos(0, 0)
             panel:SetDraggable(false)
             panel:SetSizable(false)
@@ -364,6 +369,147 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             end
 
             ix.gui.inv1 = panel
+
+            // Sync quickslots icon size to match main inventory
+            if (IsValid(ix.gui.menu) and IsValid(ix.gui.menu.quickSlots)) then
+                ix.gui.menu.quickSlots:SetIconSize(panel:GetIconSize())
+                ix.gui.menu.quickSlots:RebuildItems()
+            end
+
+            // Calculate sizes and add the Clothing and Equipment slots
+            local iconSize = panel:GetIconSize()
+            local bgHeight = iconSize + 8
+            local rowSpacing = ScreenScale(8)
+
+            // 1. Clothing row
+            local clothingY = panel:GetTall() + rowSpacing
+
+            local clothingBg = inventoryGroup:Add("DPanel")
+            clothingBg:SetSize(6 * iconSize + 8, bgHeight)
+            clothingBg:SetPos(0, clothingY)
+            clothingBg.Paint = function(pnl, w, h)
+                surface.SetDrawColor(50, 50, 50, 200)
+                surface.DrawRect(0, 0, w, h)
+
+                surface.SetDrawColor(0, 0, 0, 100)
+                surface.SetMaterial(gradient)
+                surface.DrawTexturedRect(0, 0, w, h)
+            end
+
+            local clothingSlots = {
+                { name = "Head", icon = "icons/icon_headgear.png" },
+                { name = "Face", icon = "icons/icon_head.png" },
+                { name = "Torso", icon = "icons/icon_torso.png" },
+                { name = "Hands", icon = "icons/icon_hands.png" },
+                { name = "Legs", icon = "icons/icon_leggings.png" },
+                { name = "Feet", icon = "icons/icon_feet.png" }
+            }
+
+            for i, slotInfo in ipairs(clothingSlots) do
+                local slot = clothingBg:Add("DPanel")
+                slot:SetSize(iconSize, iconSize)
+                slot:SetPos((i - 1) * iconSize + 4, 4)
+
+                local iconMat = ix.util.GetMaterial(slotInfo.icon, "smooth mips")
+                slot.Paint = function(pnl, w, h)
+                    // Background
+                    surface.SetDrawColor(35, 35, 35, 85)
+                    surface.DrawRect(1, 1, w - 2, h - 2)
+
+                    // Gradient
+                    surface.SetDrawColor(0, 0, 0, 150)
+                    surface.SetMaterial(gradient)
+                    surface.DrawTexturedRect(1, 1, w - 2, h - 2)
+
+                    // Outline
+                    surface.SetDrawColor(0, 0, 0, 150)
+                    surface.DrawOutlinedRect(1, 1, w - 2, h - 2)
+
+                    // Silhouette Icon
+                    if (iconMat and not iconMat:IsError()) then
+                        local iconSize = math.min(w, h) * 0.6
+                        local iconX = (w - iconSize) / 2
+                        local iconY = (h - iconSize) / 2
+                        surface.SetDrawColor(0, 0, 0, 180)
+                        surface.SetMaterial(iconMat)
+                        surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                    end
+                end
+
+                slot:SetHelixTooltip(function(tooltip)
+                    local title = tooltip:AddRow("name")
+                    title:SetText(slotInfo.name)
+                    title:SetFont("BlackwatchGenericFont10")
+                    title:SizeToContents()
+                end)
+            end
+
+            // 2. Equipment row
+            local equipmentY = clothingY + bgHeight + rowSpacing
+
+            local equipmentBg = inventoryGroup:Add("DPanel")
+            equipmentBg:SetSize(5 * iconSize + 8, bgHeight)
+            equipmentBg:SetPos(0, equipmentY)
+            equipmentBg.Paint = function(pnl, w, h)
+                surface.SetDrawColor(50, 50, 50, 200)
+                surface.DrawRect(0, 0, w, h)
+
+                surface.SetDrawColor(0, 0, 0, 100)
+                surface.SetMaterial(gradient)
+                surface.DrawTexturedRect(0, 0, w, h)
+            end
+
+            local equipmentSlots = {
+                { name = "Key", icon = "mrp/icons/key.png" },
+                { name = "Armor", icon = "mrp/icons/shield.png" },
+                { name = "Melee", icon = "mrp/icons/knife.png" },
+                { name = "Secondary", icon = "mrp/icons/pistol.png" },
+                { name = "Primary", icon = "mrp/icons/rifle.png" }
+            }
+
+            for i, slotInfo in ipairs(equipmentSlots) do
+                local slot = equipmentBg:Add("DPanel")
+                slot:SetSize(iconSize, iconSize)
+                slot:SetPos((i - 1) * iconSize + 4, 4)
+
+                local iconMat = ix.util.GetMaterial(slotInfo.icon, "smooth mips")
+                slot.Paint = function(pnl, w, h)
+                    // Background
+                    surface.SetDrawColor(35, 35, 35, 85)
+                    surface.DrawRect(1, 1, w - 2, h - 2)
+
+                    // Gradient
+                    surface.SetDrawColor(0, 0, 0, 150)
+                    surface.SetMaterial(gradient)
+                    surface.DrawTexturedRect(1, 1, w - 2, h - 2)
+
+                    // Outline
+                    surface.SetDrawColor(0, 0, 0, 150)
+                    surface.DrawOutlinedRect(1, 1, w - 2, h - 2)
+
+                    // Silhouette Icon
+                    if (iconMat and not iconMat:IsError()) then
+                        local iconSize = math.min(w, h) * 0.6
+                        local iconX = (w - iconSize) / 2
+                        local iconY = (h - iconSize) / 2
+                        surface.SetDrawColor(0, 0, 0, 180)
+                        surface.SetMaterial(iconMat)
+                        surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                    end
+                end
+
+                slot:SetHelixTooltip(function(tooltip)
+                    local title = tooltip:AddRow("name")
+                    title:SetText(slotInfo.name)
+                    title:SetFont("BlackwatchGenericFont10")
+                    title:SizeToContents()
+                end)
+            end
+
+            // Set the size of the entire group panel
+            local totalHeight = equipmentY + bgHeight + rowSpacing
+            local totalWidth = math.max(panel:GetWide(), 6 * iconSize + 8)
+            inventoryGroup:SetSize(totalWidth, totalHeight)
 
             if (ix.option.Get("openBags", true)) then
                 for _, v in pairs(inventory:GetItems()) do
@@ -458,22 +604,157 @@ hook.Add("CreateMenuButtons", "ixAttributesTab", function(tabs)
             -- DIVIDER
             local divider = scroll:Add("DPanel")
             divider:Dock(TOP)
-            divider:SetTall(2)
-            divider:DockMargin(8, 16, 8, 16)
+            divider:SetTall(1)
+            divider:DockMargin(8, 16, 8, 0)
             divider.Paint = function(_, w, h)
                 surface.SetDrawColor(60, 68, 80, 200)
                 surface.DrawRect(0, 0, w, h)
             end
 
-            -- ATTRIBUTES SECTION
-            local attrHeader = scroll:Add("DLabel")
-            attrHeader:Dock(TOP)
-            attrHeader:SetFont("BlackwatchGenericFont14")
-            attrHeader:SetTextColor(Color(233, 184, 81))
-            attrHeader:SetText("ATTRIBUTES")
-            attrHeader:SizeToContents()
-            attrHeader:DockMargin(8, 0, 8, 8)
+            -- TOGGLE NAVIGATION BAR (BELOW TRAITS)
+            local navBar = scroll:Add("Panel")
+            navBar:Dock(TOP)
+            navBar:SetTall(ScreenScale(24))
+            navBar:DockMargin(8, 16, 8, 16)
 
+            local gradientL = ix.util.GetMaterial("vgui/gradient-l")
+            local gradientR = ix.util.GetMaterial("vgui/gradient-r")
+            local baseBgColor = Color(25, 25, 25)
+
+            local function TabButtonPaintBackground(this, width, height)
+                local alignment = this:GetContentAlignment()
+                local alpha = this.bActiveTab and (this.backgroundAlpha * 2) or this.currentBackgroundAlpha
+
+                surface.SetDrawColor(ColorAlpha(baseBgColor, alpha))
+                surface.SetMaterial(alignment == 6 and gradientR or gradientL)
+                surface.DrawTexturedRect(0, 0, width, height)
+
+                surface.SetDrawColor(ColorAlpha(this.backgroundColor, alpha))
+
+                if ( alignment == 5 ) then
+                    return
+                end
+
+                if ( alignment == 6 ) then
+                    surface.DrawRect(width - this:GetTextInset() / 2, 0, this:GetTextInset() / 2, height)
+                else
+                    surface.DrawRect(0, 0, this:GetTextInset() / 2, height)
+                end
+            end
+
+            local btnAttributes = navBar:Add("ixMenuButton")
+            btnAttributes:Dock(LEFT)
+            btnAttributes:SetWide(ScreenScale(80))
+            btnAttributes:SetText("ATTRIBUTES", true, true)
+            btnAttributes:SetFont("BlackwatchGenericFont10")
+            btnAttributes.PaintBackground = function(this, width, height)
+                TabButtonPaintBackground(this, width, height)
+            end
+            btnAttributes.OnCursorEntered = function(this)
+                if (this:GetDisabled()) then
+                    return
+                end
+
+                LocalPlayer():EmitSound("ui/hls_ui_select.wav")
+
+                local color = this:GetTextColor()
+                this:SetTextColorInternal(Color(math.max(color.r - 25, 0), math.max(color.g - 25, 0), math.max(color.b - 25, 0)))
+
+                if (!this.bActiveTab) then
+                    this:CreateAnimation(0.15, {
+                        index = 1,
+                        easing = "outSine",
+                        target = {currentBackgroundAlpha = this.backgroundAlpha}
+                    })
+                end
+
+                if (this.OnHovered) then
+                    this:OnHovered()
+                end
+            end
+            btnAttributes.OnCursorExited = function(this)
+                if (this:GetDisabled()) then
+                    return
+                end
+
+                if (this.color) then
+                    this:SetTextColor(this.color)
+                else
+                    this:SetTextColor(color_white)
+                end
+
+                if (!this.bActiveTab) then
+                    this:CreateAnimation(0.15, {
+                        index = 1,
+                        easing = "outSine",
+                        target = {currentBackgroundAlpha = 0}
+                    })
+                end
+
+                if (this.OnUnhovered) then
+                    this:OnUnhovered()
+                end
+            end
+
+            local btnFactions = navBar:Add("ixMenuButton")
+            btnFactions:Dock(LEFT)
+            btnFactions:SetWide(ScreenScale(80))
+            btnFactions:SetText("FACTIONS", true, true)
+            btnFactions:SetFont("BlackwatchGenericFont10")
+            btnFactions:DockMargin(8, 0, 0, 0)
+            btnFactions.PaintBackground = function(this, width, height)
+                TabButtonPaintBackground(this, width, height)
+            end
+            btnFactions.OnCursorEntered = function(this)
+                if (this:GetDisabled()) then
+                    return
+                end
+
+                LocalPlayer():EmitSound("ui/hls_ui_select.wav")
+
+                local color = this:GetTextColor()
+                this:SetTextColorInternal(Color(math.max(color.r - 25, 0), math.max(color.g - 25, 0), math.max(color.b - 25, 0)))
+
+                if (!this.bActiveTab) then
+                    this:CreateAnimation(0.15, {
+                        index = 1,
+                        easing = "outSine",
+                        target = {currentBackgroundAlpha = this.backgroundAlpha}
+                    })
+                end
+
+                if (this.OnHovered) then
+                    this:OnHovered()
+                end
+            end
+            btnFactions.OnCursorExited = function(this)
+                if (this:GetDisabled()) then
+                    return
+                end
+
+                if (this.color) then
+                    this:SetTextColor(this.color)
+                else
+                    this:SetTextColor(color_white)
+                end
+
+                if (!this.bActiveTab) then
+                    this:CreateAnimation(0.15, {
+                        index = 1,
+                        easing = "outSine",
+                        target = {currentBackgroundAlpha = 0}
+                    })
+                end
+
+                if (this.OnUnhovered) then
+                    this:OnUnhovered()
+                end
+            end
+
+            local attributeRows = {}
+            local factionRows = {}
+
+            -- ATTRIBUTES SECTION (DOCK TOP)
             local customAttrs = {
                 scavenging = {
                     name = "Scavenging",
@@ -562,7 +843,130 @@ hook.Add("CreateMenuButtons", "ixAttributesTab", function(tabs)
                     descLabel:SetText(desc)
                     descLabel:SetWrap(true)
                 end
+
+                table.insert(attributeRows, row)
             end
+
+            -- FACTIONS SECTION (DOCK TOP)
+            local factionPointsNames = {
+                ["Citizen"] = "Civic Points",
+                ["Vortigaunt"] = "Loyality Points",
+                ["Civil Protection"] = "Rank Points",
+                ["Infestation Response Team"] = "Rank Points",
+                ["Security Council"] = "Loyalty Points"
+            }
+
+            for _, faction in ipairs(ix.faction.indices) do
+                local name = faction.name
+                local desc = faction.description or ""
+                local iconPath = faction.icon
+                local factionColor = faction.color or color_white
+
+                local pointsName = factionPointsNames[name]
+                local pointsText = pointsName and ("  -  " .. pointsName .. ": 0") or ""
+
+                -- Faction card
+                local row = scroll:Add("Panel")
+                row:Dock(TOP)
+                row:SetTall(84)
+                row:DockMargin(8, 0, 8, 8)
+                row.Paint = function(_, w, h)
+                    surface.SetDrawColor(0, 0, 0, 150)
+                    surface.DrawRect(0, 0, w, h)
+                    surface.SetDrawColor(60, 68, 80, 120)
+                    surface.DrawOutlinedRect(0, 0, w, h, 1)
+                    surface.SetDrawColor(ColorAlpha(factionColor, 60))
+                    surface.DrawRect(0, 0, 2, h)
+                end
+
+                local icon = row:Add("DPanel")
+                icon:Dock(LEFT)
+                icon:SetWide(48)
+                icon:DockMargin(10, 10, 10, 10)
+                icon.Paint = function(_, w, h)
+                    if (iconPath) then
+                        local mat = Material(iconPath)
+                        if (mat and !mat:IsError()) then
+                            surface.SetMaterial(mat)
+                            surface.SetDrawColor(color_white)
+                            local iconSize = math.min(w, h) * 1.5
+                            local iconX = (w - iconSize) / 2
+                            local iconY = (h - iconSize) / 2
+                            surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                        end
+                    end
+                end
+
+                local textArea = row:Add("Panel")
+                textArea:Dock(FILL)
+                textArea:DockMargin(0, 8, 10, 8)
+
+                local nameLevel = textArea:Add("DLabel")
+                nameLevel:Dock(TOP)
+                nameLevel:SetFont("BlackwatchGenericFont10")
+                nameLevel:SetTextColor(color_white)
+                nameLevel:SetText(name .. "  -  Level 0" .. pointsText)
+                nameLevel:SizeToContents()
+
+                if (desc != "") then
+                    local descLabel = textArea:Add("DLabel")
+                    descLabel:Dock(FILL)
+                    descLabel:SetFont("BlackwatchGenericFont8")
+                    descLabel:SetTextColor(Color(180, 180, 180))
+                    descLabel:SetText(desc)
+                    descLabel:SetWrap(true)
+                end
+
+                table.insert(factionRows, row)
+            end
+
+            -- Update active tab style and visibility
+            local function ShowTab(tabName)
+                activeTab = tabName
+                local bAttributes = (tabName == "attributes")
+
+                for _, r in ipairs(attributeRows) do
+                    r:SetVisible(bAttributes)
+                end
+                for _, r in ipairs(factionRows) do
+                    r:SetVisible(!bAttributes)
+                end
+
+                if (bAttributes) then
+                    btnAttributes:SetBackgroundColor(Color(233, 184, 81))
+                    btnAttributes:SetTextColor(color_white)
+                    btnAttributes.bActiveTab = true
+                    btnAttributes.currentBackgroundAlpha = btnAttributes.backgroundAlpha * 2
+
+                    btnFactions:SetBackgroundColor(Color(233, 184, 81))
+                    btnFactions:SetTextColor(Color(180, 180, 180))
+                    btnFactions.bActiveTab = false
+                    btnFactions.currentBackgroundAlpha = 0
+                else
+                    btnAttributes:SetBackgroundColor(Color(233, 184, 81))
+                    btnAttributes:SetTextColor(Color(180, 180, 180))
+                    btnAttributes.bActiveTab = false
+                    btnAttributes.currentBackgroundAlpha = 0
+
+                    btnFactions:SetBackgroundColor(Color(233, 184, 81))
+                    btnFactions:SetTextColor(color_white)
+                    btnFactions.bActiveTab = true
+                    btnFactions.currentBackgroundAlpha = btnFactions.backgroundAlpha * 2
+                end
+
+                scroll:InvalidateLayout(true)
+            end
+
+            btnAttributes.DoClick = function()
+                ShowTab("attributes")
+            end
+
+            btnFactions.DoClick = function()
+                ShowTab("factions")
+            end
+
+            -- Initialize default selected state styling
+            ShowTab("attributes")
         end
     }
 end)

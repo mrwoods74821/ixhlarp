@@ -5,7 +5,7 @@
 -- editing the rank-logic code, mirroring the traits plugin's approach.
 --
 -- Faction indices are referenced via the FACTION_* globals (FACTION_CITIZEN,
--- FACTION_CPF, FACTION_VORTIGAUNT, FACTION_CREMATOR, FACTION_RESPONSETEAM),
+-- FACTION_CPF, FACTION_VORTIGAUNT, FACTION_IRT),
 -- which all exist by the time schema plugins load.
 
 PLUGIN.name = "Ranks"

@@ -135,6 +135,8 @@ function PANEL:OnCursorEntered()
         return
     end
 
+    LocalPlayer():EmitSound("ui/hls_ui_select.wav")
+
     local color = self:GetTextColor()
     self:SetTextColorInternal(Color(math.max(color.r - 25, 0), math.max(color.g - 25, 0), math.max(color.b - 25, 0)))
 
@@ -143,8 +145,6 @@ function PANEL:OnCursorEntered()
         easing = "outSine",
         target = {currentBackgroundAlpha = self.backgroundAlpha}
     })
-
-    LocalPlayer():EmitSound("Helix.Rollover")
 
     if (self.OnHovered) then
         self:OnHovered()
@@ -184,7 +184,7 @@ function PANEL:OnMousePressed(code)
         self:SetTextColor(ix.config.Get("color"))
     end
 
-    LocalPlayer():EmitSound("Helix.Press")
+    LocalPlayer():EmitSound("ui/hls_ui_scroll_click.wav")
 
     self:CreateAnimation(0.1, {
         index = 1,

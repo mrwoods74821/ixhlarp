@@ -3,6 +3,14 @@ local animationTime = 1
 local matrixZScale = Vector(1, 1, 0.0001)
 local defaultIcon = ix.util.GetMaterial("icon16/user.png", "smooth mips")
 local gradient = ix.util.GetMaterial("vgui/gradient-d")
+local whooshSounds = {
+    "helix/ui/whoosh1.wav",
+    "helix/ui/whoosh2.wav",
+    "helix/ui/whoosh3.wav",
+    "helix/ui/whoosh4.wav",
+    "helix/ui/whoosh5.wav",
+    "helix/ui/whoosh6.wav"
+}
 
 DEFINE_BASECLASS("ixSubpanelParent")
 local PANEL = {}
@@ -87,8 +95,8 @@ function PANEL:Init()
     self.statBars = self:Add("DPanel")
     self.statBars:SetSize(self.previewmodel:GetWide() * 0.7, ScreenScale(40))
     self.statBars:SetPos(
-        self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.statBars:GetWide()) / 2,
-        ScrH() - self.statBars:GetTall() - ScreenScale(96)
+        self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.statBars:GetWide()) / 2 + ScreenScale(15),
+        ScrH() - self.statBars:GetTall() - ScreenScale(56)
     )
     self.statBars:SetMouseInputEnabled(false)
     self.statBars:MoveToFront()
@@ -155,7 +163,7 @@ function PANEL:Init()
             draw.SimpleTextOutlined(text, "BlackwatchGenericFont8", 0, y + barHeight / 2, Color(220, 220, 220, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 1, Color(0, 0, 0, 200))
 
             // Background track (rounded)
-            draw.RoundedBox(cornerRadius, barX, y, barWidth, barHeight, Color(30, 30, 30, 200))
+            draw.RoundedBox(cornerRadius, barX, y, barWidth, barHeight, Color(100, 100, 100, 200))
 
             // Fill (rounded)
             local fillWidth = math.max(barHeight, barWidth * (value / 100))
@@ -167,25 +175,31 @@ function PANEL:Init()
     local quickSlotsInv = ix.char.GetQuickSlots(ply:GetCharacter())
 
     if (quickSlotsInv) then
-        self.quickSlots = self:Add("ixInventory")
+        self.quickSlots = vgui.Create("ixInventory")
+        self.quickSlots.bIsQuickSlots = true
+        self:AddManuallyPaintedChild(self.quickSlots)
         self.quickSlots:SetDraggable(false)
         self.quickSlots:SetSizable(false)
         self.quickSlots:SetTitle(nil)
         self.quickSlots.bNoBackgroundBlur = true
         self.quickSlots:SetInventory(quickSlotsInv)
         self.quickSlots:SetPos(
-            self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.quickSlots:GetWide()) / 2 + ScreenScale(220),
-            self.statBars:GetY() + self.statBars:GetTall() + ScreenScale(56)
+            self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.quickSlots:GetWide()) / 2 + ScreenScale(15),
+            self.statBars:GetY() + self.statBars:GetTall() + ScreenScale(16)
         )
 
-        // only show in inventory tab
-        local oldPaint = self.quickSlots.Paint
-        self.quickSlots.Paint = function(this, width, height)
-            if (!IsValid(ix.gui.menu) or ix.gui.menu:GetActiveTab() != "inventory") then
-                return
+        local invID = quickSlotsInv:GetID()
+        ix.gui["inv" .. invID] = self.quickSlots
+
+        local oldOnRemove = self.quickSlots.OnRemove
+        self.quickSlots.OnRemove = function(pnl)
+            if (ix.gui["inv" .. invID] == pnl) then
+                ix.gui["inv" .. invID] = nil
             end
 
-            oldPaint(this, width, height)
+            if (oldOnRemove) then
+                oldOnRemove(pnl)
+            end
         end
     end
 
@@ -207,10 +221,17 @@ function PANEL:Init()
     self.characterFaction:SetTextColor(faction and faction.color or color_white)
     self.characterFaction:SizeToContents()
 
+    // character level
+    self.characterLevel = self:Add("DLabel")
+    self.characterLevel:SetFont("BlackwatchGenericFont10")
+    self.characterLevel:SetText("Level 0")
+    self.characterLevel:SetTextColor(Color(200, 200, 200))
+    self.characterLevel:SizeToContents()
+
     local iconSize = ScreenScale(32)
     local textGap = ScreenScale(8)
-    local textBlockW = math.max(self.characterName:GetWide(), self.characterFaction:GetWide())
-    local textBlockH = self.characterName:GetTall() + self.characterFaction:GetTall()
+    local textBlockW = math.max(self.characterName:GetWide(), self.characterFaction:GetWide(), self.characterLevel:GetWide())
+    local textBlockH = self.characterName:GetTall() + self.characterFaction:GetTall() + self.characterLevel:GetTall()
     local totalW = iconSize + textGap + textBlockW
 
     local centerX = self.previewmodel:GetX() + self.previewmodel:GetWide() / 2
@@ -233,6 +254,7 @@ function PANEL:Init()
 
     self.characterName:SetPos(textX, textY)
     self.characterFaction:SetPos(textX, textY + self.characterName:GetTall())
+    self.characterLevel:SetPos(textX, textY + self.characterName:GetTall() + self.characterFaction:GetTall())
 
     // watermark
     local watermarkW = ScreenScale(140)
@@ -266,8 +288,6 @@ function PANEL:Init()
 end
 
 function PANEL:OnOpened()
-    LocalPlayer():EmitSound("Helix.Whoosh")
-
     self:SetAlpha(0)
 
     self:CreateAnimation(animationTime, {
@@ -316,7 +336,7 @@ function PANEL:TransitionSubpanel(id)
 
         // only play whoosh sound only when the menu was already open
         if (IsValid(lastSubpanel)) then
-            LocalPlayer():EmitSound("Helix.Whoosh")
+            LocalPlayer():EmitSound(whooshSounds[math.random(#whooshSounds)])
         end
 
         // hide other subpanels
@@ -576,6 +596,13 @@ function PANEL:OnKeyCodePressed(key)
 end
 
 function PANEL:Think()
+    if (IsValid(self.quickSlots)) then
+        local shouldShow = (self:GetActiveTab() == "inventory")
+        if (self.quickSlots:IsVisible() != shouldShow) then
+            self.quickSlots:SetVisible(shouldShow)
+        end
+    end
+
     if (IsValid(self.projectedTexture)) then
         local forward = LocalPlayer():GetForward()
         forward.z = 0
@@ -625,7 +652,11 @@ function PANEL:Paint(width, height)
     self.buttons:PaintManual()
 
     for i = 1, #self.manualChildren do
-        self.manualChildren[i]:PaintManual()
+        local panel = self.manualChildren[i]
+
+        if (IsValid(panel) and panel:IsVisible()) then
+            panel:PaintManual()
+        end
     end
 
     if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels) then
@@ -648,8 +679,6 @@ function PANEL:Remove()
     self:SetMouseInputEnabled(false)
     self:SetKeyboardInputEnabled(false)
     self:SetCharacterOverview(false, animationTime * 0.5)
-
-    LocalPlayer():EmitSound("Helix.Whoosh")
 
     if ( IsValid(self.previewmodel) ) then
         self.previewmodel:Remove()
