@@ -319,7 +319,7 @@ function PANEL:PaintOver(width, height)
     if (outlineMat and !outlineMat:IsError()) then
         surface.SetMaterial(outlineMat)
         if (isEquipped) then
-            surface.SetDrawColor(46, 204, 113, 120) -- Faded green
+            surface.SetDrawColor(34, 112, 63, 130) -- Faded darker green
         else
             surface.SetDrawColor(80, 80, 80, 150)
         end
