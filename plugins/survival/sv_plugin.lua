@@ -1,6 +1,6 @@
 local PLUGIN = PLUGIN
 
-function PLUGIN:PlayerPostOnCharacterLoaded(ply, char)
+function PLUGIN:PlayerLoadedCharacter(ply, char, lastChar)
 	ply.ixNextSurvivalTick = CurTime() + 30
 	ply.ixNextWarningTick = CurTime() + math.random(60, 120)
 	ply.ixStarveTicks = 0
