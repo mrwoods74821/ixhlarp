@@ -111,3 +111,42 @@ function ITEM:RemoveOutfit(client)
     client:SetupHands()
     self:OnUnequipped()
 end
+
+ITEM.functions.EquipUn = {
+    name = "unequip",
+    tip = "unequipTip",
+    icon = "icon16/cross.png",
+    OnRun = function(item)
+        local client = item.player
+        local char = client:GetCharacter()
+        local mainInv = char:GetInventory()
+
+        local fitX, fitY = mainInv:FindEmptySlot(item.originalWidth or item.width, item.originalHeight or item.height)
+        if (fitX and fitY) then
+            item:Transfer(mainInv:GetID(), fitX, fitY, client)
+        else
+            client:NotifyLocalized("noSpace")
+        end
+        return false
+    end,
+    OnCanRun = function(item)
+        local client = item.player or (CLIENT and LocalPlayer()) or item:GetOwner()
+        if (IsValid(client)) then
+            local character = client:GetCharacter()
+            if (character) then
+                local factionTable = ix.faction.indices[character:GetFaction()]
+                local isCPF = (factionTable and factionTable.uniqueID == "3_civilprotection") or (FACTION_CPF and character:GetFaction() == FACTION_CPF)
+                if (isCPF) then
+                    local isCPItem = item.uniqueID == "cp_uniform" or item.uniqueID == "cp_gas_mask" or 
+                                     string.find(string.lower(item.uniqueID), "cp_") or 
+                                     string.find(string.lower(item.name or ""), "cp") or 
+                                     string.find(string.lower(item.name or ""), "civil protection")
+                    if (isCPItem) then
+                        return false
+                    end
+                end
+            end
+        end
+        return !IsValid(item.entity) and IsValid(client) and item:GetData("equip") == true
+    end
+}

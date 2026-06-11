@@ -822,8 +822,8 @@ hook.Add("CreateMenuButtons", "ixAttributesTab", function(tabs)
                 ["Citizen"] = "Civic Points",
                 ["Vortigaunt"] = "Loyality Points",
                 ["Civil Protection"] = "Rank Points",
-                ["Infestation Response Team"] = "Rank Points",
-                ["Security Council"] = "Loyalty Points"
+                --["Infestation Response Team"] = "Rank Points",
+                --["Security Council"] = "Loyalty Points"
             }
 
             for _, faction in ipairs(ix.faction.indices) do
