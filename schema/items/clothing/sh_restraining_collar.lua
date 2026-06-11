@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Restraining Collar"
+ITEM.description = "A standard piece of Restraining Collar clothing."
+ITEM.model = "models/willardnetworks/clothingitems/vortigaunt_collar.mdl"
+ITEM.slot = "torso"

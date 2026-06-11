@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Dark Denim Pants"
+ITEM.description = "A standard piece of Dark Denim Pants clothing."
+ITEM.model = "models/willardnetworks/clothingitems/legs_citizen4.mdl"
+ITEM.slot = "legs"

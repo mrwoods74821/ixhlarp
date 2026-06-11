@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Restraining Hooks"
+ITEM.description = "A standard piece of Restraining Hooks clothing."
+ITEM.model = "models/willardnetworks/clothingitems/vortigaunt_hooks.mdl"
+ITEM.slot = "hands"

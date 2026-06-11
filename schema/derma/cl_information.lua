@@ -1,9 +1,4 @@
 
-if (!paint and Schema and Schema.folder) then
-    ix.util.Include(Schema.folder .. "/schema/libs/thirdparty/paint/cl_main.lua")
-    ix.util.Include(Schema.folder .. "/schema/libs/thirdparty/paint/cl_circles.lua")
-end
-
 local statuses = {
     {
         text = "Health",
@@ -194,8 +189,6 @@ function PANEL:Init()
     local size = self:GetWide() / 4 - 6
 
     for k, v in SortedPairs(statuses) do
-        local targetValue = 0
-
         local circle = layout:Add("DPanel")
         circle:SetSize(size, size)
         circle.Paint = function(this, width, height)
@@ -203,44 +196,11 @@ function PANEL:Init()
             surface.DrawRect(0, 0, width, height)
 
             local callback = v.callback
-            local value, text, color = callback(info, ply, char)
-            value = value or 0
+            local _, text = callback(info, ply, char)
             text = text or "Unknown"
-            color = color or Color(255, 255, 255)
-
-            // If we are close to the value, use the math.Approach algorithm to make it look smooth
-            if ( targetValue > value / 1.05 ) then
-                targetValue = math.Approach(targetValue, value, FrameTime() * 10)
-            else
-                targetValue = Lerp(FrameTime() * 5, targetValue, value)
-            end
 
             draw.SimpleText(v.text, "BlackwatchGenericFont8", width / 2, height / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             draw.SimpleText(text, "BlackwatchGenericFont6", width / 2, height / 2 + ScreenScale(6), color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-            local x, y = this:LocalToScreen(0, 0)
-            x = x + width / 2
-            y = y + height / 2
-
-            local maximum = 100
-
-            local startAngle = 0
-            local endAngle = 360 * (targetValue / maximum)
-
-            startAngle = startAngle - 90
-            endAngle = endAngle - 90
-
-            local alpha = 255
-            if ( IsValid(ix.gui.menu) ) then
-                alpha = ix.gui.menu:GetAlpha()
-            end
-
-            color = Color(color.r, color.g, color.b, alpha)
-
-            // x, y, w, h, colors, outlineWidth, vertexCount, startAngle, endAngle, material, startU, endU, curviness
-            if (paint and paint.circles) then
-                paint.circles.drawOutline(x, y, width / 2 - ScreenScale(4), height / 2 - ScreenScale(4), {color, color}, ScreenScale(8), 360, startAngle, endAngle, nil, nil, nil, 2)
-            end
         end
     end
 
@@ -384,17 +344,12 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             // 1. Clothing row
             local clothingY = panel:GetTall() + rowSpacing
 
-            local clothingBg = inventoryGroup:Add("DPanel")
-            clothingBg:SetSize(6 * iconSize + 8, bgHeight)
+            local clothingBg = inventoryGroup:Add("ixInventory")
+            clothingBg:SetDraggable(false)
+            clothingBg:SetSizable(false)
+            clothingBg:SetTitle(nil)
+            clothingBg.bNoBackgroundBlur = true
             clothingBg:SetPos(0, clothingY)
-            clothingBg.Paint = function(pnl, w, h)
-                surface.SetDrawColor(50, 50, 50, 200)
-                surface.DrawRect(0, 0, w, h)
-
-                surface.SetDrawColor(0, 0, 0, 100)
-                surface.SetMaterial(gradient)
-                surface.DrawTexturedRect(0, 0, w, h)
-            end
 
             local clothingSlots = {
                 { name = "Head", icon = "icons/icon_headgear.png" },
@@ -405,59 +360,64 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                 { name = "Feet", icon = "icons/icon_feet.png" }
             }
 
-            for i, slotInfo in ipairs(clothingSlots) do
-                local slot = clothingBg:Add("DPanel")
-                slot:SetSize(iconSize, iconSize)
-                slot:SetPos((i - 1) * iconSize + 4, 4)
+            local clothingInv = ix.char.GetClothing()
+            if (clothingInv) then
+                clothingBg:SetInventory(clothingInv)
+                clothingBg:SetIconSize(iconSize)
+                clothingBg:SetGridSize(6, 1)
 
-                local iconMat = ix.util.GetMaterial(slotInfo.icon, "smooth mips")
-                slot.Paint = function(pnl, w, h)
-                    // Background
-                    surface.SetDrawColor(35, 35, 35, 85)
-                    surface.DrawRect(1, 1, w - 2, h - 2)
+                ix.gui["inv" .. clothingInv:GetID()] = clothingBg
 
-                    // Gradient
-                    surface.SetDrawColor(0, 0, 0, 150)
-                    surface.SetMaterial(gradient)
-                    surface.DrawTexturedRect(1, 1, w - 2, h - 2)
+                for x = 1, 6 do
+                    local slotPnl = clothingBg.slots[x][1]
+                    if (IsValid(slotPnl)) then
+                        local slotInfo = clothingSlots[x]
+                        local iconMat = ix.util.GetMaterial(slotInfo.icon, "smooth mips")
+                        slotPnl.Paint = function(pnl, w, h)
+                            // Background
+                            surface.SetDrawColor(35, 35, 35, 85)
+                            surface.DrawRect(1, 1, w - 2, h - 2)
 
-                    // Outline
-                    surface.SetDrawColor(0, 0, 0, 150)
-                    surface.DrawOutlinedRect(1, 1, w - 2, h - 2)
+                            // Gradient
+                            surface.SetDrawColor(0, 0, 0, 150)
+                            surface.SetMaterial(gradient)
+                            surface.DrawTexturedRect(1, 1, w - 2, h - 2)
 
-                    // Silhouette Icon
-                    if (iconMat and not iconMat:IsError()) then
-                        local iconSize = math.min(w, h) * 0.6
-                        local iconX = (w - iconSize) / 2
-                        local iconY = (h - iconSize) / 2
-                        surface.SetDrawColor(0, 0, 0, 180)
-                        surface.SetMaterial(iconMat)
-                        surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                            // Outline
+                            surface.SetDrawColor(0, 0, 0, 150)
+                            surface.DrawOutlinedRect(1, 1, w - 2, h - 2)
+
+                            // Silhouette Icon (only if empty)
+                            if (!IsValid(pnl.item) and iconMat and not iconMat:IsError()) then
+                                local sizePercent = 0.6
+                                local iconSize = math.min(w, h) * sizePercent
+                                local iconX = (w - iconSize) / 2
+                                local iconY = (h - iconSize) / 2
+                                surface.SetDrawColor(0, 0, 0, 180)
+                                surface.SetMaterial(iconMat)
+                                surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                            end
+                        end
+
+                        slotPnl:SetHelixTooltip(function(tooltip)
+                            local title = tooltip:AddRow("name")
+                            title:SetText(slotInfo.name)
+                            title:SetFont("BlackwatchGenericFont10")
+                            title:SizeToContents()
+                        end)
                     end
                 end
-
-                slot:SetHelixTooltip(function(tooltip)
-                    local title = tooltip:AddRow("name")
-                    title:SetText(slotInfo.name)
-                    title:SetFont("BlackwatchGenericFont10")
-                    title:SizeToContents()
-                end)
             end
 
             // 2. Equipment row
             local equipmentY = clothingY + bgHeight + rowSpacing
 
-            local equipmentBg = inventoryGroup:Add("DPanel")
-            equipmentBg:SetSize(5 * iconSize + 8, bgHeight)
+            local equipmentBg = inventoryGroup:Add("ixInventory")
+            equipmentBg:SetDraggable(false)
+            equipmentBg:SetSizable(false)
+            equipmentBg:SetTitle(nil)
+            equipmentBg.bNoBackgroundBlur = true
             equipmentBg:SetPos(0, equipmentY)
-            equipmentBg.Paint = function(pnl, w, h)
-                surface.SetDrawColor(50, 50, 50, 200)
-                surface.DrawRect(0, 0, w, h)
-
-                surface.SetDrawColor(0, 0, 0, 100)
-                surface.SetMaterial(gradient)
-                surface.DrawTexturedRect(0, 0, w, h)
-            end
 
             local equipmentSlots = {
                 { name = "Key", icon = "mrp/icons/key.png" },
@@ -467,43 +427,53 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                 { name = "Primary", icon = "mrp/icons/rifle.png" }
             }
 
-            for i, slotInfo in ipairs(equipmentSlots) do
-                local slot = equipmentBg:Add("DPanel")
-                slot:SetSize(iconSize, iconSize)
-                slot:SetPos((i - 1) * iconSize + 4, 4)
+            local equipmentInv = ix.char.GetEquipment()
+            if (equipmentInv) then
+                equipmentBg:SetInventory(equipmentInv)
+                equipmentBg:SetIconSize(iconSize)
+                equipmentBg:SetGridSize(5, 1)
 
-                local iconMat = ix.util.GetMaterial(slotInfo.icon, "smooth mips")
-                slot.Paint = function(pnl, w, h)
-                    // Background
-                    surface.SetDrawColor(35, 35, 35, 85)
-                    surface.DrawRect(1, 1, w - 2, h - 2)
+                ix.gui["inv" .. equipmentInv:GetID()] = equipmentBg
 
-                    // Gradient
-                    surface.SetDrawColor(0, 0, 0, 150)
-                    surface.SetMaterial(gradient)
-                    surface.DrawTexturedRect(1, 1, w - 2, h - 2)
+                for x = 1, 5 do
+                    local slotPnl = equipmentBg.slots[x][1]
+                    if (IsValid(slotPnl)) then
+                        local slotInfo = equipmentSlots[x]
+                        local iconMat = ix.util.GetMaterial(slotInfo.icon, "smooth mips")
+                        slotPnl.Paint = function(pnl, w, h)
+                            // Background
+                            surface.SetDrawColor(35, 35, 35, 85)
+                            surface.DrawRect(1, 1, w - 2, h - 2)
 
-                    // Outline
-                    surface.SetDrawColor(0, 0, 0, 150)
-                    surface.DrawOutlinedRect(1, 1, w - 2, h - 2)
+                            // Gradient
+                            surface.SetDrawColor(0, 0, 0, 150)
+                            surface.SetMaterial(gradient)
+                            surface.DrawTexturedRect(1, 1, w - 2, h - 2)
 
-                    // Silhouette Icon
-                    if (iconMat and not iconMat:IsError()) then
-                        local iconSize = math.min(w, h) * 0.6
-                        local iconX = (w - iconSize) / 2
-                        local iconY = (h - iconSize) / 2
-                        surface.SetDrawColor(0, 0, 0, 180)
-                        surface.SetMaterial(iconMat)
-                        surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                            // Outline
+                            surface.SetDrawColor(0, 0, 0, 150)
+                            surface.DrawOutlinedRect(1, 1, w - 2, h - 2)
+
+                            // Silhouette Icon (only if empty)
+                            if (!IsValid(pnl.item) and iconMat and not iconMat:IsError()) then
+                                local sizePercent = 0.6
+                                local iconSize = math.min(w, h) * sizePercent
+                                local iconX = (w - iconSize) / 2
+                                local iconY = (h - iconSize) / 2
+                                surface.SetDrawColor(0, 0, 0, 180)
+                                surface.SetMaterial(iconMat)
+                                surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+                            end
+                        end
+
+                        slotPnl:SetHelixTooltip(function(tooltip)
+                            local title = tooltip:AddRow("name")
+                            title:SetText(slotInfo.name)
+                            title:SetFont("BlackwatchGenericFont10")
+                            title:SizeToContents()
+                        end)
                     end
                 end
-
-                slot:SetHelixTooltip(function(tooltip)
-                    local title = tooltip:AddRow("name")
-                    title:SetText(slotInfo.name)
-                    title:SetFont("BlackwatchGenericFont10")
-                    title:SizeToContents()
-                end)
             end
 
             // Set the size of the entire group panel

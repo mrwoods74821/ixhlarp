@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Black Trench Coat"
+ITEM.description = "A standard piece of Black Trench Coat clothing."
+ITEM.model = "models/willardnetworks/clothingitems/torso_ca_8.mdl"
+ITEM.slot = "torso"

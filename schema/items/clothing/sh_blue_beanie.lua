@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Blue Beanie"
+ITEM.description = "A standard piece of Blue Beanie clothing."
+ITEM.model = "models/willardnetworks/clothingitems/head_beanie_blue.mdl"
+ITEM.slot = "head"

@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Leather Gloves"
+ITEM.description = "A standard piece of Leather Gloves clothing."
+ITEM.model = "models/willardnetworks/clothingitems/hands_glove.mdl"
+ITEM.slot = "hands"

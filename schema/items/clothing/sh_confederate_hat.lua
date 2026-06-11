@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Confederate Hat"
+ITEM.description = "A standard piece of Confederate Hat clothing."
+ITEM.model = "models/willardnetworks/clothingitems/head_confederatehat.mdl"
+ITEM.slot = "head"

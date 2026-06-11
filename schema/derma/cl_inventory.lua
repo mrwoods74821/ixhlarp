@@ -290,11 +290,6 @@ function PANEL:Paint(width, height)
 
     local itemTable = self.itemTable
     if (itemTable) then
-        if (itemTable:GetData("equip")) then
-            surface.SetDrawColor(derma.GetColor("Success", self))
-            surface.DrawOutlinedRect(2, 2, width - 4, height - 4, 2)
-        end
-        
         /*
         if (itemTable:GetData("illegal")) then
             surface.SetDrawColor(ColorAlpha(derma.GetColor("Error", self), 25))
@@ -316,10 +311,18 @@ end
 DEFINE_BASECLASS("SpawnIcon")
 
 function PANEL:PaintOver(width, height)
-    local outlineMat = ix.util.GetMaterial("icons/inventory/cmb_poly.png", "smooth mips")
+    local itemTable = self.itemTable
+    local isEquipped = itemTable and itemTable:GetData("equip") == true
+    local outlineMatPath = isEquipped and "icons/inventory/cmb_item.png" or "icons/inventory/cmb_poly.png"
+    local outlineMat = ix.util.GetMaterial(outlineMatPath, "smooth mips")
+
     if (outlineMat and !outlineMat:IsError()) then
         surface.SetMaterial(outlineMat)
-        surface.SetDrawColor(80, 80, 80, 150)
+        if (isEquipped) then
+            surface.SetDrawColor(46, 204, 113, 120) -- Faded green
+        else
+            surface.SetDrawColor(80, 80, 80, 150)
+        end
         surface.DrawTexturedRect(0, 0, width, height)
     end
 

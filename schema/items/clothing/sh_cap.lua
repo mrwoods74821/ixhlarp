@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Cap"
+ITEM.description = "A standard piece of Cap clothing."
+ITEM.model = "models/resonance/items/headcap_citizen.mdl"
+ITEM.slot = "head"

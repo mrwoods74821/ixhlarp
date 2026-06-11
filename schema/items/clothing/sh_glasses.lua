@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Glasses"
+ITEM.description = "A standard piece of Glasses clothing."
+ITEM.model = "models/willardnetworks/clothingitems/glasses.mdl"
+ITEM.slot = "face"

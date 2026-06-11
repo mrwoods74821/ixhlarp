@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Beige Jacket"
+ITEM.description = "A standard piece of Beige Jacket clothing."
+ITEM.model = "models/willardnetworks/clothingitems/torso_alyxcoat8.mdl"
+ITEM.slot = "torso"

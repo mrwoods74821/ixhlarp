@@ -659,11 +659,11 @@ function PANEL:Paint(width, height)
         end
     end
 
-    if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels) then
+    if (self:GetActiveTab() == "inventory" and IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels) then
         for i = 1, #ix.gui.inv1.childPanels do
             local panel = ix.gui.inv1.childPanels[i]
 
-            if (IsValid(panel)) then
+            if (IsValid(panel) and panel:IsVisible()) then
                 panel:PaintManual()
             end
         end

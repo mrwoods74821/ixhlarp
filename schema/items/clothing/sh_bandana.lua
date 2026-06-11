@@ -1,0 +1,5 @@
+ITEM.base = "base_clothing"
+ITEM.name = "Bandana"
+ITEM.description = "A standard piece of Bandana clothing."
+ITEM.model = "models/willardnetworks/clothingitems/head_facewrap.mdl"
+ITEM.slot = "face"

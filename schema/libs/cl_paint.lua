@@ -1,8 +1,0 @@
-ix.util.Include("thirdparty/paint/cl_main.lua")
-ix.util.Include("thirdparty/paint/cl_batch.lua")
-ix.util.Include("thirdparty/paint/cl_lines.lua")
-ix.util.Include("thirdparty/paint/cl_rects.lua")
-ix.util.Include("thirdparty/paint/cl_rounded_boxes.lua")
-ix.util.Include("thirdparty/paint/cl_outlines.lua")
-ix.util.Include("thirdparty/paint/cl_blur.lua")
-ix.util.Include("thirdparty/paint/cl_circles.lua")

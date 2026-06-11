@@ -118,7 +118,7 @@ function PANEL:Rebuild()
 
 	-- Traits
 	local traits = character:GetTraits()
-	local traitList = character:GetTraitsDisplayValue and character:GetTraitsDisplayValue() or {}
+	local traitList = character.GetTraitsDisplayValue and character:GetTraitsDisplayValue() or {}
 	if (#traitList > 0) then
 		local tHeader = scroll:Add("DLabel")
 		tHeader:Dock(TOP)
@@ -166,7 +166,7 @@ function PANEL:Rebuild()
 		sHeader:SizeToContents()
 		sHeader:DockMargin(4, 16, 4, 4)
 
-		local skillData = character:GetSkills and character:GetSkills() or ""
+		local skillData = character.GetSkills and character:GetSkills() or ""
 		local skillMap = {}
 		for id in string.gmatch(skillData, "[^,]+") do
 			id = string.Trim(id)

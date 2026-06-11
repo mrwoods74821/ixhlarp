@@ -822,108 +822,110 @@ end
 vgui.Register("ixSettings", PANEL, "Panel")
 
 hook.Add("CreateMenuButtons", "ixSettings", function(tabs)
-	tabs["settings"] = {
-		PopulateTabButton = function(info, button)
-			button:SetIcon("mrp/icons/settings.png")
-			button:SetText("")
-			button:SetTall(ScreenScale(48))
-		end,
+	tabs["settings"] = tabs["settings"] or {}
+	local settings = tabs["settings"]
 
-		Create = function(info, container)
-			local panel = container:Add("ixSettings")
-			panel:SetSearchEnabled(true)
+	settings.PopulateTabButton = function(info, button)
+		button:SetIcon("mrp/icons/settings.png")
+		button:SetText("")
+		button:SetTall(ScreenScale(48))
+	end
 
-			for category, options in SortedPairs(ix.option.GetAllByCategories(true)) do
-				category = L(category)
-				panel:AddCategory(category)
+	settings.Create = function(info, container)
+		local panel = container:Add("ixSettings")
+		panel:SetSearchEnabled(true)
 
-				table.sort(options, function(a, b)
-					return L(a.phrase) < L(b.phrase)
-				end)
+		for category, options in SortedPairs(ix.option.GetAllByCategories(true)) do
+			category = L(category)
+			panel:AddCategory(category)
 
-				for _, data in pairs(options) do
-					local key = data.key
-					local row = panel:AddRow(data.type, category)
-					local value = ix.util.SanitizeType(data.type, ix.option.Get(key))
+			table.sort(options, function(a, b)
+				return L(a.phrase) < L(b.phrase)
+			end)
 
-					row:SetText(L(data.phrase))
-					row:Populate(key, data)
+			for _, data in pairs(options) do
+				local key = data.key
+				local row = panel:AddRow(data.type, category)
+				local value = ix.util.SanitizeType(data.type, ix.option.Get(key))
 
-					if (data.type == ix.type.number) then
-						row:SetMin(data.min or 0)
-						row:SetMax(data.max or 10)
-						row:SetDecimals(data.decimals or 0)
-					end
+				row:SetText(L(data.phrase))
+				row:Populate(key, data)
 
-					row:SetValue(value, true)
-					row:SetShowReset(value != data.default, key, data.default)
-					row.OnValueChanged = function()
-						local newValue = row:GetValue()
-
-						row:SetShowReset(newValue != data.default, key, data.default)
-						ix.option.Set(key, newValue)
-					end
-
-					row.OnResetClicked = function()
-						row:SetShowReset(false)
-						row:SetValue(data.default, true)
-
-						ix.option.Set(key, data.default)
-					end
-
-					row:GetLabel():SetHelixTooltip(function(tooltip)
-						local title = tooltip:AddRow("name")
-						title:SetImportant()
-						title:SetText(key)
-						title:SizeToContents()
-						title:SetMaxWidth(math.max(title:GetMaxWidth(), ScrW() * 0.5))
-
-						local description = tooltip:AddRow("description")
-						description:SetText(L(data.description))
-						description:SizeToContents()
-					end)
+				if (data.type == ix.type.number) then
+					row:SetMin(data.min or 0)
+					row:SetMax(data.max or 10)
+					row:SetDecimals(data.decimals or 0)
 				end
-			end
 
-			panel:SizeToContents()
-			container.panel = panel
+				row:SetValue(value, true)
+				row:SetShowReset(value != data.default, key, data.default)
+				row.OnValueChanged = function()
+					local newValue = row:GetValue()
+
+					row:SetShowReset(newValue != data.default, key, data.default)
+					ix.option.Set(key, newValue)
+				end
+
+				row.OnResetClicked = function()
+					row:SetShowReset(false)
+					row:SetValue(data.default, true)
+
+					ix.option.Set(key, data.default)
+				end
+
+				row:GetLabel():SetHelixTooltip(function(tooltip)
+					local title = tooltip:AddRow("name")
+					title:SetImportant()
+					title:SetText(key)
+					title:SizeToContents()
+					title:SetMaxWidth(math.max(title:GetMaxWidth(), ScrW() * 0.5))
+
+					local description = tooltip:AddRow("description")
+					description:SetText(L(data.description))
+					description:SizeToContents()
+				end)
+			end
+		end
+
+		panel:SizeToContents()
+		container.panel = panel
+	end
+
+	settings.OnSelected = function(info, container)
+		container.panel.searchEntry:RequestFocus()
+	end
+
+	settings.Sections = settings.Sections or {}
+
+	settings.Sections["config"] = {
+		Create = function(info, container)
+			container:Add("ixConfigManager")
 		end,
 
 		OnSelected = function(info, container)
-			container.panel.searchEntry:RequestFocus()
+			if (IsValid(container.panel) and container.panel.searchEntry) then
+				container.panel.searchEntry:RequestFocus()
+			end
 		end,
 
 		Sections = {
-			["config"] = {
+			["plugins"] = {
 				Create = function(info, container)
-					container:Add("ixConfigManager")
+					ix.gui.pluginManager = container:Add("ixPluginManager")
 				end,
 
 				OnSelected = function(info, container)
-					if (IsValid(container.panel) and container.panel.searchEntry) then
-						container.panel.searchEntry:RequestFocus()
+					if (IsValid(ix.gui.pluginManager) and ix.gui.pluginManager.searchEntry) then
+						ix.gui.pluginManager.searchEntry:RequestFocus()
 					end
-				end,
-
-				Sections = {
-					["plugins"] = {
-						Create = function(info, container)
-							ix.gui.pluginManager = container:Add("ixPluginManager")
-						end,
-
-						OnSelected = function(info, container)
-							if (IsValid(ix.gui.pluginManager) and ix.gui.pluginManager.searchEntry) then
-								ix.gui.pluginManager.searchEntry:RequestFocus()
-							end
-						end
-					}
-				}
-			},
-			["help"] = {
-				Create = function(info, container)
-					container:Add("ixHelpMenu")
 				end
 			}
 		}
+	}
+
+	settings.Sections["help"] = {
+		Create = function(info, container)
+			container:Add("ixHelpMenu")
+		end
 	}
 end)
