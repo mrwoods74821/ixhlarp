@@ -91,86 +91,6 @@ function PANEL:Init()
         this:RunAnimation()
     end
 
-    // stat bars overlay (shown when inventory tab is active)
-    self.statBars = self:Add("DPanel")
-    self.statBars:SetSize(self.previewmodel:GetWide() * 0.7, ScreenScale(40))
-    self.statBars:SetPos(
-        self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.statBars:GetWide()) / 2 + ScreenScale(15),
-        ScrH() - self.statBars:GetTall() - ScreenScale(56)
-    )
-    self.statBars:SetMouseInputEnabled(false)
-    self.statBars:MoveToFront()
-    self.statBars.Paint = function(this, width, height)
-        if (!IsValid(ix.gui.menu)) then return end
-        local activeTab = ix.gui.menu:GetActiveTab()
-        if (activeTab != "inventory") then return end
-
-        local ply = LocalPlayer()
-        local char = ply:GetCharacter()
-        if (!char) then return end
-
-        local barHeight = ScreenScale(3)
-        local rowHeight = height / 4
-        local labelWidth = width * 0.3
-        local barWidth = width - labelWidth - ScreenScale(4)
-        local barX = labelWidth + ScreenScale(2)
-        local cornerRadius = math.max(1, barHeight * 0.5)
-
-        local stats = {
-            {
-                getValue = function() return math.Clamp(ply:Health(), 0, 100) end,
-                getText = function()
-                    local text, col = hook.Run("GetInjuredText", ply)
-                    return text or "Healthy", col or Color(200, 100, 100)
-                end
-            },
-            {
-                getValue = function()
-                    return (char.GetHunger and char:GetHunger()) or 0
-                end,
-                getText = function()
-                    local text, col = hook.Run("GetHungerText", ply)
-                    return text or "Satisfied", col or Color(200, 180, 100)
-                end
-            },
-            {
-                getValue = function()
-                    return (char.GetThirst and char:GetThirst()) or 0
-                end,
-                getText = function()
-                    local text, col = hook.Run("GetThirstText", ply)
-                    return text or "Dry", col or Color(140, 180, 200)
-                end
-            },
-            {
-                getValue = function()
-                    return (char.GetSleep and char:GetSleep()) or 0
-                end,
-                getText = function()
-                    local text, col = hook.Run("GetSleepText", ply)
-                    return text or "Alert", col or Color(120, 100, 180)
-                end
-            }
-        }
-
-        for i, stat in ipairs(stats) do
-            local y = (i - 1) * rowHeight + (rowHeight - barHeight) / 2
-
-            local value = math.Clamp(stat.getValue(), 0, 100)
-            local text, color = stat.getText()
-
-            // Label with outline for visibility
-            draw.SimpleTextOutlined(text, "BlackwatchGenericFont8", 0, y + barHeight / 2, Color(220, 220, 220, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 1, Color(0, 0, 0, 200))
-
-            // Background track (rounded)
-            draw.RoundedBox(cornerRadius, barX, y, barWidth, barHeight, Color(100, 100, 100, 200))
-
-            // Fill (rounded)
-            local fillWidth = math.max(barHeight, barWidth * (value / 100))
-            draw.RoundedBox(cornerRadius, barX, y, fillWidth, barHeight, ColorAlpha(color, 240))
-        end
-    end
-
     // 5 quick inventory slots under the bars (real ixInventory panel)
     local quickSlotsInv = ix.char.GetQuickSlots(ply:GetCharacter())
 
@@ -184,8 +104,8 @@ function PANEL:Init()
         self.quickSlots.bNoBackgroundBlur = true
         self.quickSlots:SetInventory(quickSlotsInv)
         self.quickSlots:SetPos(
-            self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.quickSlots:GetWide()) / 2 + ScreenScale(15),
-            self.statBars:GetY() + self.statBars:GetTall() + ScreenScale(16)
+            self.previewmodel:GetX() + (self.previewmodel:GetWide() - self.quickSlots:GetWide()) / 2,
+            ScrH() - ScreenScale(40)
         )
 
         local invID = quickSlotsInv:GetID()

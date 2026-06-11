@@ -314,8 +314,13 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             // Group container for main inventory + custom equip slots
             local inventoryGroup = canvas:Add("Panel")
 
+            local barWidth = ScreenScale(4)
+            local barGap = ScreenScale(3)
+            local totalBarsWidth = 4 * barWidth + 3 * barGap
+            local barsSpacing = ScreenScale(6)
+
             local panel = inventoryGroup:Add("ixInventory")
-            panel:SetPos(0, 0)
+            panel:SetPos(totalBarsWidth + barsSpacing, 0)
             panel:SetDraggable(false)
             panel:SetSizable(false)
             panel:SetTitle(nil)
@@ -329,6 +334,96 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             end
 
             ix.gui.inv1 = panel
+
+            // Create vertical stat bars beside the inventory
+            local statBarsPanel = inventoryGroup:Add("DPanel")
+            statBarsPanel:SetSize(totalBarsWidth, panel:GetTall())
+            statBarsPanel:SetPos(0, 0)
+            statBarsPanel.Paint = nil
+
+            local stats = {
+                {
+                    name = "Health",
+                    getValue = function() return math.Clamp(LocalPlayer():Health(), 0, 100) end,
+                    getText = function()
+                        local text, col = hook.Run("GetInjuredText", LocalPlayer())
+                        return text or "Healthy", col or Color(200, 100, 100)
+                    end
+                },
+                {
+                    name = "Hunger",
+                    getValue = function()
+                        local char = LocalPlayer():GetCharacter()
+                        return (char and char.GetHunger and char:GetHunger()) or 0
+                    end,
+                    getText = function()
+                        local text, col = hook.Run("GetHungerText", LocalPlayer())
+                        return text or "Satisfied", col or Color(200, 180, 100)
+                    end
+                },
+                {
+                    name = "Thirst",
+                    getValue = function()
+                        local char = LocalPlayer():GetCharacter()
+                        return (char and char.GetThirst and char:GetThirst()) or 0
+                    end,
+                    getText = function()
+                        local text, col = hook.Run("GetThirstText", LocalPlayer())
+                        return text or "Dry", col or Color(140, 180, 200)
+                    end
+                },
+                {
+                    name = "Sleep",
+                    getValue = function()
+                        local char = LocalPlayer():GetCharacter()
+                        return (char and char.GetSleep and char:GetSleep()) or 0
+                    end,
+                    getText = function()
+                        local text, col = hook.Run("GetSleepText", LocalPlayer())
+                        return text or "Alert", col or Color(120, 100, 180)
+                    end
+                }
+            }
+
+            for i, stat in ipairs(stats) do
+                local barPnl = statBarsPanel:Add("DPanel")
+                barPnl:SetSize(barWidth, panel:GetTall())
+                barPnl:SetPos((i - 1) * (barWidth + barGap), 0)
+                
+                barPnl.Paint = function(this, w, h)
+                    local value = math.Clamp(stat.getValue(), 0, 100)
+                    local text, color = stat.getText()
+                    
+                    local cornerRadius = math.max(1, w * 0.5)
+                    
+                    -- Background track (rounded)
+                    draw.RoundedBox(cornerRadius, 0, 0, w, h, Color(30, 30, 30, 100))
+                    
+                    -- Fill (rounded from bottom up)
+                    local fillHeight = h * (value / 100)
+                    if (fillHeight > 0) then
+                        local fillY = h - fillHeight
+                        draw.RoundedBox(cornerRadius, 0, fillY, w, fillHeight, ColorAlpha(color, 150))
+                    end
+                end
+
+                barPnl:SetHelixTooltip(function(tooltip)
+                    local value = math.Clamp(stat.getValue(), 0, 100)
+                    local text, color = stat.getText()
+
+                    local title = tooltip:AddRow("name")
+                    title:SetText(stat.name .. " (" .. math.Round(value) .. "%)")
+                    title:SetFont("BlackwatchGenericFont10")
+                    title:SetTextColor(color)
+                    title:SizeToContents()
+                    
+                    local desc = tooltip:AddRow("desc")
+                    desc:SetText("Status: " .. text)
+                    desc:SetFont("BlackwatchGenericFont8")
+                    desc:SetTextColor(Color(180, 180, 180))
+                    desc:SizeToContents()
+                end)
+            end
 
             // Sync quickslots icon size to match main inventory
             if (IsValid(ix.gui.menu) and IsValid(ix.gui.menu.quickSlots)) then
@@ -349,7 +444,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             clothingBg:SetSizable(false)
             clothingBg:SetTitle(nil)
             clothingBg.bNoBackgroundBlur = true
-            clothingBg:SetPos(0, clothingY)
+            clothingBg:SetPos(totalBarsWidth + barsSpacing, clothingY)
 
             local clothingSlots = {
                 { name = "Head", icon = "icons/icon_headgear.png" },
@@ -417,7 +512,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             equipmentBg:SetSizable(false)
             equipmentBg:SetTitle(nil)
             equipmentBg.bNoBackgroundBlur = true
-            equipmentBg:SetPos(0, equipmentY)
+            equipmentBg:SetPos(totalBarsWidth + barsSpacing, equipmentY)
 
             local equipmentSlots = {
                 { name = "Key", icon = "mrp/icons/key.png" },
@@ -478,7 +573,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
 
             // Set the size of the entire group panel
             local totalHeight = equipmentY + bgHeight + rowSpacing
-            local totalWidth = math.max(panel:GetWide(), 6 * iconSize + 8)
+            local totalWidth = math.max(panel:GetWide(), 6 * iconSize + 8) + totalBarsWidth + barsSpacing
             inventoryGroup:SetSize(totalWidth, totalHeight)
 
             if (ix.option.Get("openBags", true)) then

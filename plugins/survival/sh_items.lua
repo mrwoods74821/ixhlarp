@@ -1,0 +1,664 @@
+local eatSounds = {
+	"needs/hunger_eat_01.wav",
+	"needs/hunger_eat_02.wav",
+	"needs/hunger_eat_03.wav",
+	"needs/hunger_eat_04.wav",
+	"needs/hunger_eat_05.wav"
+}
+
+local drinkSounds = {
+	"needs/thrist_drink_01.wav",
+	"needs/thrist_drink_02.wav",
+	"needs/thrist_drink_03.wav",
+	"needs/thrist_drink_04.wav",
+	"needs/thrist_drink_05.wav"
+}
+
+-- Helper function to generate Consume action
+local function CreateConsumeFunction(isDrink)
+	return {
+		name = isDrink and "Drink" or "Eat",
+		tip = isDrink and "Drink this beverage." or "Eat this food.",
+		icon = isDrink and "icon16/cup.png" or "icon16/apple.png",
+		OnRun = function(item)
+			local client = item.player
+			local char = client:GetCharacter()
+			if (!char) then return false end
+
+			local useSound = item.useSound
+			if (istable(useSound)) then
+				useSound = useSound[math.random(1, #useSound)]
+			end
+			if (useSound) then
+				client:EmitSound(useSound, 60, 100)
+			end
+
+			if (item.hungerRestore and item.hungerRestore != 0) then
+				local current = char:GetHunger() or 100
+				char:SetHunger(math.Clamp(current + item.hungerRestore, 0, 100))
+			end
+
+			if (item.thirstRestore and item.thirstRestore != 0) then
+				local current = char:GetThirst() or 100
+				char:SetThirst(math.Clamp(current + item.thirstRestore, 0, 100))
+			end
+
+			if (item.sleepRestore and item.sleepRestore != 0) then
+				local current = char:GetSleep() or 100
+				char:SetSleep(math.Clamp(current + item.sleepRestore, 0, 100))
+			end
+
+			if (item.OnConsumed) then
+				item:OnConsumed(client)
+			end
+
+			return true
+		end,
+		OnCanRun = function(item)
+			local client = item.player
+			return !IsValid(item.entity) and IsValid(client)
+		end
+	}
+end
+
+local consumables = {
+	-- DRINKS
+	["coga_soda"] = {
+		name = "Coga Soda",
+		description = "A can of sweet, bubbly caramel-flavored Coga soda. Surprisingly refreshing, though very sugary.",
+		model = "models/hls/can_1.mdl",
+		skin = 0,
+		isDrink = true,
+		thirstRestore = 30,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["lemon_lime_soda"] = {
+		name = "Lemon Lime Soda",
+		description = "A can of fizzy lemon-lime soda. Sweet and citrusy.",
+		model = "models/hls/can_1.mdl",
+		skin = 1,
+		isDrink = true,
+		thirstRestore = 30,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["orange_soda"] = {
+		name = "Orange Soda",
+		description = "A sweet, carbonated orange soda. Very sugary.",
+		model = "models/hls/can_1.mdl",
+		skin = 2,
+		isDrink = true,
+		thirstRestore = 30,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["beer"] = {
+		name = "Beer",
+		description = "A brown bottle of local lager. Best enjoyed cold. Dehydrates you slightly but calms the nerves.",
+		model = "models/hls/alyxports/beer_bottle_1.mdl",
+		isDrink = true,
+		thirstRestore = 15,
+		hungerRestore = 5,
+		sleepRestore = -10,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["breens_water"] = {
+		name = "Breen's Water",
+		description = "A canned beverage of purified water, brought to you by the Consul. They put something in it... to make you forget.",
+		model = "models/hls/alyxports/popcan01a_hls.mdl",
+		skin = 0,
+		isDrink = true,
+		thirstRestore = 40,
+		sleepRestore = -5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["breens_strawberry_water"] = {
+		name = "Breen's Strawberry Water",
+		description = "A strawberry-flavored version of the Consul's canned water. Don't think about the memory loss.",
+		model = "models/hls/alyxports/popcan01a_hls.mdl",
+		skin = 1,
+		isDrink = true,
+		thirstRestore = 40,
+		sleepRestore = -5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["breens_sparkling_water"] = {
+		name = "Breen's Sparkling Water",
+		description = "A sparkling, carbonated edition of the Consul's canned water. Carbonation hides the chemical taste.",
+		model = "models/hls/alyxports/popcan01a_hls.mdl",
+		skin = 2,
+		isDrink = true,
+		thirstRestore = 40,
+		sleepRestore = -5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["dirty_water"] = {
+		name = "Dirty Water",
+		description = "A cloudy, suspect container of unpurified water. Drink at your own risk.",
+		model = "models/mosi/fallout4/props/drink/dirtywater.mdl",
+		isDrink = true,
+		thirstRestore = 25,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["lemonade"] = {
+		name = "Lemonade",
+		description = "A bottle of sweet and sour lemonade. Made from reconstituted juices.",
+		model = "models/mosi/fallout4/props/drink/lemonade.mdl",
+		isDrink = true,
+		thirstRestore = 35,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["milk"] = {
+		name = "Milk",
+		description = "A glass bottle of whole milk. Surprisingly rich and creamy.",
+		model = "models/mosi/fallout4/props/drink/milkbottle.mdl",
+		isDrink = true,
+		thirstRestore = 25,
+		hungerRestore = 15,
+		sleepRestore = -10,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["purified_water"] = {
+		name = "Purified Water",
+		description = "A standard bottle of clean, purified drinking water.",
+		model = "models/mosi/fallout4/props/drink/water.mdl",
+		isDrink = true,
+		thirstRestore = 50,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["water_ration_bar"] = {
+		name = "Water Flavored Ration Bar",
+		description = "A synthetic, gelatinous ration bar designed to hydrate the body. Tastes like stale rain.",
+		model = "models/hls/alyxports/ration_bar.mdl",
+		skin = 0,
+		isDrink = true,
+		thirstRestore = 25,
+		hungerRestore = 10,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["milk_ration_bar"] = {
+		name = "Milk Flavored Ration Bar",
+		description = "A chalky ration bar designed to emulate milk. Highly concentrated nutrients.",
+		model = "models/hls/alyxports/ration_bar.mdl",
+		skin = 1,
+		isDrink = true,
+		thirstRestore = 15,
+		hungerRestore = 20,
+		sleepRestore = -5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["citrus_ration_bar"] = {
+		name = "Citrus Flavored Ration Bar",
+		description = "A tangy, yellowish ration bar meant to combat scurvy. Has a strong chemical citrus kick.",
+		model = "models/hls/alyxports/ration_bar.mdl",
+		skin = 2,
+		isDrink = true,
+		thirstRestore = 20,
+		hungerRestore = 15,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["wine_ration_bar"] = {
+		name = "Wine Flavored Ration Bar",
+		description = "A purple, semi-sweet ration bar that tastes vaguely of fermented grapes.",
+		model = "models/hls/alyxports/ration_bar.mdl",
+		skin = 3,
+		isDrink = true,
+		thirstRestore = 10,
+		hungerRestore = 15,
+		sleepRestore = -10,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["vanilla_ration_bar"] = {
+		name = "Vanilla Flavored Ration Bar",
+		description = "A standard-issue, off-white ration bar with a faint aroma of synthetic vanilla.",
+		model = "models/hls/alyxports/ration_bar.mdl",
+		skin = 4,
+		isDrink = true,
+		thirstRestore = 15,
+		hungerRestore = 20,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["red_wine"] = {
+		name = "Red Wine",
+		description = "A fine bottle of dry red wine. Tastes of dark grapes and oak. Dehydrating, but relaxes the mind.",
+		model = "models/willardnetworks/food/red_wine.mdl",
+		isDrink = true,
+		thirstRestore = 15,
+		hungerRestore = 5,
+		sleepRestore = -15,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["whiskey"] = {
+		name = "Whiskey",
+		description = "A strong bottle of amber whiskey. Burns the throat and warms the chest.",
+		model = "models/willardnetworks/food/whiskey.mdl",
+		isDrink = true,
+		thirstRestore = 10,
+		hungerRestore = 2,
+		sleepRestore = -20,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["vodka"] = {
+		name = "Vodka",
+		description = "A bottle of clear, high-proof vodka. Raw and powerful.",
+		model = "models/willardnetworks/food/vodka.mdl",
+		isDrink = true,
+		thirstRestore = 8,
+		hungerRestore = 1,
+		sleepRestore = -25,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["white_wine"] = {
+		name = "White Wine",
+		description = "A bottle of chilled white wine. Crisp, light, and slightly sweet.",
+		model = "models/willardnetworks/food/white_wine.mdl",
+		isDrink = true,
+		thirstRestore = 15,
+		hungerRestore = 5,
+		sleepRestore = -15,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["bourbon"] = {
+		name = "Bourbon",
+		description = "A bottle of rich bourbon whiskey. Deep, sweet, and smoky notes.",
+		model = "models/willardnetworks/food/bourbon.mdl",
+		isDrink = true,
+		thirstRestore = 10,
+		hungerRestore = 2,
+		sleepRestore = -20,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+
+	-- FOOD
+	["canned_tuna"] = {
+		name = "Canned Tuna",
+		description = "A flat metal can containing tuna in oil. High in protein.",
+		model = "models/hls/alyxports/can_square.mdl",
+		hungerRestore = 35,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["crackers"] = {
+		name = "Crackers",
+		description = "A cardboard box of dry, salted crackers.",
+		model = "models/hls/alyxports/crackers_box.mdl",
+		hungerRestore = 20,
+		thirstRestore = -15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["egg_ration_box"] = {
+		name = "Egg Flavored Ration Box",
+		description = "A cardboard ration box filled with powdered, egg-flavored paste.",
+		model = "models/hls/alyxports/ration_box.mdl",
+		skin = 0,
+		hungerRestore = 30,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["tuna_ration_box"] = {
+		name = "Tuna Flavored Ration Box",
+		description = "A cardboard ration box containing synthetic, fishy protein.",
+		model = "models/hls/alyxports/ration_box.mdl",
+		skin = 1,
+		hungerRestore = 30,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["poultry_ration_box"] = {
+		name = "Poultry Flavored Ration Box",
+		description = "A cardboard ration box holding poultry-flavored protein blocks.",
+		model = "models/hls/alyxports/ration_box.mdl",
+		skin = 2,
+		hungerRestore = 35,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["beef_ration_box"] = {
+		name = "Beef Flavored Ration Box",
+		description = "A cardboard ration box with dense, beefy-flavored nutrient blocks.",
+		model = "models/hls/alyxports/ration_box.mdl",
+		skin = 3,
+		hungerRestore = 40,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["salmon_ration_box"] = {
+		name = "Salmon Flavored Ration Box",
+		description = "A cardboard ration box containing salmon-flavored nutrient paste.",
+		model = "models/hls/alyxports/ration_box.mdl",
+		skin = 4,
+		hungerRestore = 35,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["cheap_spam"] = {
+		name = "Cheap Spam",
+		description = "A generic can of mystery meat. High in sodium and fat, low in dignity.",
+		model = "models/hls/alyxports/spam_3.mdl",
+		skin = 0,
+		hungerRestore = 25,
+		thirstRestore = -10,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["well_off_spam"] = {
+		name = "Well-Off Spam",
+		description = "A slightly better quality spam, containing actual pork and ham.",
+		model = "models/hls/alyxports/spam_3.mdl",
+		skin = 1,
+		hungerRestore = 35,
+		thirstRestore = -8,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["organic_spam"] = {
+		name = "Organic Spam",
+		description = "The finest canned ham available. Pure, organic, and surprisingly tender.",
+		model = "models/hls/alyxports/spam_3.mdl",
+		skin = 2,
+		hungerRestore = 45,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["omelet_slices"] = {
+		name = "Omelet Slices",
+		description = "Slices of a massive, fluffy omelet seasoned with wild herbs.",
+		model = "models/mosi/fallout4/props/food/deathclawomelette.mdl",
+		hungerRestore = 40,
+		thirstRestore = -2,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["souffle"] = {
+		name = "Souffle",
+		description = "A baked, fluffy dessert egg dish. Rich, delicate, and deeply satisfying.",
+		model = "models/mosi/fallout4/props/food/deathclawsouffle.mdl",
+		hungerRestore = 50,
+		thirstRestore = -2,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["gourd"] = {
+		name = "Gourd",
+		description = "A large, thick-skinned green vegetable. Very watery and tough to chew.",
+		model = "models/mosi/fallout4/props/food/gourd.mdl",
+		hungerRestore = 20,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["human_jerky"] = {
+		name = "Human Jerky",
+		description = "A dried strip of questionable, stringy meat. You try not to think about the donor.",
+		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
+		skin = 0,
+		hungerRestore = 30,
+		thirstRestore = -15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["human_bacon"] = {
+		name = "Human Bacon",
+		description = "A strip of cured, highly fatty meat of extremely suspect origin.",
+		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
+		skin = 1,
+		hungerRestore = 35,
+		thirstRestore = -12,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["rat_skewer"] = {
+		name = "Rat Skewer",
+		description = "A small rat skewered on a stick and roasted over a fire.",
+		model = "models/mosi/fallout4/props/food/squirrelonastick.mdl",
+		hungerRestore = 25,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["rat_soup"] = {
+		name = "Rat Soup",
+		description = "A warm, greasy broth with bits of boiled rat floating in it.",
+		model = "models/mosi/fallout4/props/food/squirrelsoup.mdl",
+		hungerRestore = 35,
+		thirstRestore = 25,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["rat_steak"] = {
+		name = "Rat Steak",
+		description = "A thick, juicy cut of mutated rat meat. Chewy but filling.",
+		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
+		hungerRestore = 40,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["rat_stew"] = {
+		name = "Rat Stew",
+		description = "A hearty, thick stew made of rat meat, wild roots, and murky broth.",
+		model = "models/mosi/fallout4/props/food/moleratstew.mdl",
+		hungerRestore = 45,
+		thirstRestore = 20,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["rat_crispy_bits"] = {
+		name = "Rat Crispy Bits",
+		description = "Dehydrated, fried crunchy bits of rat meat. Salty and crispy.",
+		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
+		hungerRestore = 15,
+		thirstRestore = -10,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["mutfruit"] = {
+		name = "Mutfruit",
+		description = "A dark, wrinkled, sweet fruit. Provides a decent burst of vitamins and moisture.",
+		model = "models/mosi/fallout4/props/food/mutfruit.mdl",
+		hungerRestore = 15,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["noodles"] = {
+		name = "Noodles",
+		description = "A cup of instant, warm noodles in a savory broth.",
+		model = "models/mosi/fallout4/props/food/noodles.mdl",
+		hungerRestore = 35,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["leach"] = {
+		name = "Leach",
+		description = "A raw, slimy leach. Rubber-like texture and a metallic, bloody taste.",
+		model = "models/mosi/fallout4/props/food/prawn.mdl",
+		hungerRestore = 10,
+		thirstRestore = 2,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["omelet"] = {
+		name = "Omelet",
+		description = "A giant omelet made from local crustacean eggs. Light and buttery.",
+		model = "models/mosi/fallout4/props/food/mirelurkomelette.mdl",
+		hungerRestore = 45,
+		thirstRestore = -2,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["cat_skewer"] = {
+		name = "Cat Skewer",
+		description = "A tender, charred skewer of alley cat meat.",
+		model = "models/mosi/fallout4/props/food/iguanaonastick.mdl",
+		hungerRestore = 25,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["cat_soup"] = {
+		name = "Cat Soup",
+		description = "A thin broth with pieces of cat meat and boiled dandelion greens.",
+		model = "models/mosi/fallout4/props/food/iguanasoup.mdl",
+		hungerRestore = 35,
+		thirstRestore = 25,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["tarberry"] = {
+		name = "Tarberry",
+		description = "A bitter, cranberry-like water-grown berry. Very tart.",
+		model = "models/mosi/fallout4/props/food/tarberry.mdl",
+		hungerRestore = 10,
+		thirstRestore = 10,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["tomato"] = {
+		name = "Tomato",
+		description = "A thick, skin-bruised tomato. Juicy but a bit dirty.",
+		model = "models/mosi/fallout4/props/food/tato.mdl",
+		hungerRestore = 15,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["vegetable_soup"] = {
+		name = "Vegetable Soup",
+		description = "A nourishing, warm soup brewed from whatever vegetables could be scavenged.",
+		model = "models/mosi/fallout4/props/food/vegetablesoup.mdl",
+		hungerRestore = 35,
+		thirstRestore = 30,
+		useSound = "npc/barnacle/barnacle_gulp2.wav"
+	},
+	["savory_pie"] = {
+		name = "Savory Pie",
+		description = "A rich, flaky pie filled with a savory, highly mystery meat and rich gravy.",
+		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
+		hungerRestore = 50,
+		thirstRestore = -8,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["sweet_pie"] = {
+		name = "Sweet Pie",
+		description = "A delicious, sugar-dusted slice of fruit pie. A true luxury.",
+		model = "models/mosi/fnv/props/food/pie.mdl",
+		hungerRestore = 45,
+		thirstRestore = -5,
+		sleepRestore = 10,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["sweet_roll"] = {
+		name = "Sweet Roll",
+		description = "A beautifully sweet, glazed pastry roll. Let's hope nobody steals it.",
+		model = "models/mosi/fnv/props/food/sweetroll.mdl",
+		hungerRestore = 35,
+		thirstRestore = -5,
+		sleepRestore = 8,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["hot_dog"] = {
+		name = "Hot Dog",
+		description = "A questionable sausage in a dry bun. Best not to ask what animal this was.",
+		model = "models/mosi/fnv/props/food/wastelandhotdog.mdl",
+		hungerRestore = 30,
+		thirstRestore = -8,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["apple"] = {
+		name = "Apple",
+		description = "A crisp, fresh-looking apple. Sweet and juicy.",
+		model = "models/mosi/fnv/props/food/crops/apple01.mdl",
+		hungerRestore = 15,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["carrot"] = {
+		name = "Carrot",
+		description = "An orange, earthy carrot. Crisp and high in vitamins.",
+		model = "models/mosi/fnv/props/food/crops/carrot.mdl",
+		hungerRestore = 12,
+		thirstRestore = 8,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["jalapeno"] = {
+		name = "Jalapeno",
+		description = "A small, fiery green pepper. Packs a massive, burning spicy kick!",
+		model = "models/mosi/fnv/props/food/crops/jalapeno.mdl",
+		hungerRestore = 5,
+		thirstRestore = -10,
+		sleepRestore = 5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["pear"] = {
+		name = "Pear",
+		description = "A sweet, soft pear. Very moist and delicious.",
+		model = "models/mosi/fnv/props/food/crops/pear.mdl",
+		hungerRestore = 15,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["potato"] = {
+		name = "Potato",
+		description = "A raw, dirty potato. Very starchy and hard, but highly nutritious.",
+		model = "models/mosi/fnv/props/food/crops/potato.mdl",
+		hungerRestore = 15,
+		thirstRestore = -2,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["orange"] = {
+		name = "Orange",
+		description = "A sweet, juicy orange. Provides excellent hydration and a burst of Vitamin C.",
+		model = "models/willardnetworks/food/orange.mdl",
+		hungerRestore = 15,
+		thirstRestore = 15,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["pineapple"] = {
+		name = "Pineapple",
+		description = "A whole, spiky pineapple. Extremely sweet, tangy, and refreshing.",
+		model = "models/willardnetworks/food/pineapple.mdl",
+		hungerRestore = 25,
+		thirstRestore = 20,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["watermelon"] = {
+		name = "Watermelon",
+		description = "A fresh, juicy slice of red watermelon. Perfect for hydration.",
+		model = "models/willardnetworks/food/watermelon_slice.mdl",
+		hungerRestore = 15,
+		thirstRestore = 35,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["sandwich"] = {
+		name = "Sandwich",
+		description = "A fresh sandwich made with soft bread, fresh greens, and sliced cold cuts. Highly filling.",
+		model = "models/willardnetworks/food/sandwich.mdl",
+		hungerRestore = 50,
+		thirstRestore = -10,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["alien_meat"] = {
+		name = "Alien Meat",
+		description = "A dense, roasted cake of raw crustacean and alien tissues. Hard to chew, but very nutritious.",
+		model = "models/mosi/fallout4/props/food/mirelurkcake.mdl",
+		hungerRestore = 45,
+		thirstRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["rotten_food"] = {
+		name = "Rotten Food",
+		description = "A foul, decaying piece of food. Consuming this will make you extremely sick.",
+		model = "models/synapse/misc_props/synapse_misc_rotten_apple.mdl",
+		hungerRestore = 5,
+		thirstRestore = -5,
+		sleepRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	}
+}
+
+-- Programmatically register all survival items
+for uniqueID, data in pairs(consumables) do
+	local itemTable = ix.item.Register(uniqueID, "base_consumable", false, nil, true)
+	if (itemTable) then
+		itemTable.name = data.name
+		itemTable.description = data.description
+		itemTable.model = data.model
+		itemTable.width = 1
+		itemTable.height = 1
+		itemTable.skin = data.skin or 0
+		itemTable.category = data.isDrink and "Drinks" or "Food"
+		itemTable.hungerRestore = data.hungerRestore or 0
+		itemTable.thirstRestore = data.thirstRestore or 0
+		itemTable.sleepRestore = data.sleepRestore or 0
+		itemTable.useSound = data.isDrink and drinkSounds or eatSounds
+		itemTable.functions = {
+			Consume = CreateConsumeFunction(data.isDrink)
+		}
+	end
+end
