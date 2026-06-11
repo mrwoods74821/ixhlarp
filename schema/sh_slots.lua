@@ -603,6 +603,56 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
     end
 end)
 
+hook.Add("InitializedSchema", "ixSlotsFactionSafetyNet", function()
+	for _, faction in ipairs(ix.faction.indices) do
+		if (faction.uniqueID != "3_civilprotection") then
+			local oldOnTransferred = faction.OnTransferred
+			faction.OnTransferred = function(self, character)
+				if (oldOnTransferred) then
+					oldOnTransferred(self, character)
+				end
+
+				-- Force strip CP items upon transferring to non-CP faction
+				local client = character:GetPlayer()
+				local clInv = ix.char.GetClothing(character)
+				local mainInv = character:GetInventory()
+
+				if (clInv) then
+					local torsoItem = clInv:GetItemAt(3, 1)
+					if (torsoItem and (torsoItem.uniqueID == "cp_uniform" or torsoItem.uniqueID == "cp_gas_mask")) then
+						if (IsValid(client)) then
+							torsoItem.player = client
+							if (isfunction(torsoItem.RemoveOutfit)) then
+								torsoItem:RemoveOutfit(client)
+							end
+						end
+						torsoItem:Remove()
+					end
+
+					local faceItem = clInv:GetItemAt(2, 1)
+					if (faceItem and (faceItem.uniqueID == "cp_uniform" or faceItem.uniqueID == "cp_gas_mask")) then
+						if (IsValid(client)) then
+							faceItem.player = client
+							if (isfunction(faceItem.RemoveOutfit)) then
+								faceItem:RemoveOutfit(client)
+							end
+						end
+						faceItem:Remove()
+					end
+				end
+
+				if (mainInv) then
+					for _, item in pairs(mainInv:GetItems()) do
+						if (item.uniqueID == "cp_uniform" or item.uniqueID == "cp_gas_mask") then
+							item:Remove()
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
 if (SERVER) then
 	function ix.slots.EquipCPClothing(character)
 		if (!character) then return end
@@ -681,9 +731,15 @@ if (SERVER) then
 
 	hook.Add("CharacterVarChanged", "ixCPFClothingFactionTransfer", function(character, key, oldValue, newValue)
 		if (key == "faction") then
-			if (FACTION_CPF and newValue == FACTION_CPF) then
+			local oldFaction = ix.faction.indices[oldValue] or ix.faction.teams[oldValue]
+			local newFaction = ix.faction.indices[newValue] or ix.faction.teams[newValue]
+
+			local oldFactionID = oldFaction and oldFaction.uniqueID or tostring(oldValue)
+			local newFactionID = newFaction and newFaction.uniqueID or tostring(newValue)
+
+			if (newFactionID == "3_civilprotection") then
 				ix.slots.EquipCPClothing(character)
-			elseif (FACTION_CPF and oldValue == FACTION_CPF and newValue != FACTION_CPF) then
+			elseif (oldFactionID == "3_civilprotection" and newFactionID != "3_civilprotection") then
 				-- Stripping CP items upon leaving the CP faction
 				local client = character:GetPlayer()
 				local clInv = ix.char.GetClothing(character)
