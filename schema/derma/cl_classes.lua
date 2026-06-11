@@ -151,23 +151,7 @@ end
 
 vgui.Register("ixClasses", PANEL, "EditablePanel")
 
-hook.Add("CreateMenuButtons", "ixClasses", function(tabs)
-	local cnt = table.Count(ix.class.list)
-
-	if (cnt <= 1) then return end
-
-	for k, _ in ipairs(ix.class.list) do
-		if (!ix.class.CanSwitchTo(LocalPlayer(), k)) then
-			continue
-		else
-			tabs["classes"] = function(container)
-				container:Add("ixClasses")
-			end
-
-			return
-		end
-	end
-end)
+hook.Remove("CreateMenuButtons", "ixClasses")
 
 net.Receive("ixClassUpdate", function()
 	local client = net.ReadEntity()

@@ -246,16 +246,4 @@ end
 
 vgui.Register("ixStatsMenu", PANEL, "Panel")
 
-hook.Add("CreateMenuButtons", "ixStats", function(tabs)
-	tabs["stats"] = {
-		buttonColor = Color(140, 140, 140, 255),
-		PopulateTabButton = function(info, button)
-			button:SetIcon("icons/skills_icon.png")
-			button:SetText("")
-			button:SetTall(ScreenScale(48))
-		end,
-		Create = function(info, container)
-			container:Add("ixStatsMenu")
-		end
-	}
-end)
+hook.Remove("CreateMenuButtons", "ixStats")

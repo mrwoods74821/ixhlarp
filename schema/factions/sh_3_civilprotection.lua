@@ -10,6 +10,21 @@ FACTION.models = {
 function FACTION:OnCharacterCreated(client, character)
 end
 
+if (SERVER) then
+	function FACTION:OnSpawn(client)
+		local character = client:GetCharacter()
+		if (character and ix.slots and ix.slots.EquipCPClothing) then
+			ix.slots.EquipCPClothing(character)
+		end
+	end
+
+	function FACTION:OnTransferred(character)
+		if (ix.slots and ix.slots.EquipCPClothing) then
+			ix.slots.EquipCPClothing(character)
+		end
+	end
+end
+
 FACTION_CPF = FACTION.index
 
 -- CPF ranks, lowest to highest: 00 -> 25 -> 50 -> 75 -> RL. The rank code is

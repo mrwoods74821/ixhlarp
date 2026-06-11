@@ -27,7 +27,7 @@ ix.slots.clothingSlots = clothingSlots
 ix.slots.equipmentSlots = equipmentSlots
 
 -- Helper function to check if a character has a suit restricting a specific slot
-function ix.slots.IsSlotRestricted(character, slotName)
+function ix.slots.IsSlotRestricted(character, slotName, item)
     if (!character) then return false end
     local clInv = ix.char.GetClothing(character)
     if (!clInv) then return false end
@@ -35,6 +35,9 @@ function ix.slots.IsSlotRestricted(character, slotName)
     -- Suit always occupies column 3 (torso)
     local torsoItem = clInv:GetItemAt(3, 1)
     if (torsoItem and torsoItem.restrictedSlots) then
+        if (torsoItem.uniqueID == "cp_uniform" and item and item.uniqueID == "cp_gas_mask") then
+            return false
+        end
         if (torsoItem.restrictedSlots[slotName:lower()]) then
             return true, torsoItem:GetName()
         end
@@ -210,7 +213,7 @@ hook.Add("CanTransferItem", "ixSlotsTransfer", function(item, curInv, targetInv)
         -- Suit restriction checks for clothing
         if (bagType == "clothing") then
             if (itemSlot != "torso") then
-                local bRestricted, suitName = ix.slots.IsSlotRestricted(targetInv:GetOwner() and targetInv:GetOwner():GetCharacter(), itemSlot)
+                local bRestricted, suitName = ix.slots.IsSlotRestricted(targetInv:GetOwner() and targetInv:GetOwner():GetCharacter(), itemSlot, item)
                 if (bRestricted) then
                     local client = targetInv:GetOwner()
                     if (SERVER and IsValid(client)) then
@@ -224,6 +227,10 @@ hook.Add("CanTransferItem", "ixSlotsTransfer", function(item, curInv, targetInv)
                     if (item.restrictedSlots[info.name:lower()]) then
                         local occupant = targetInv:GetItemAt(slotX, 1)
                         if (occupant) then
+                            if (item.uniqueID == "cp_uniform" and occupant.uniqueID == "cp_gas_mask") then
+                                continue
+                            end
+
                             local char = targetInv:GetOwner():GetCharacter()
                             local mainInv = char:GetInventory()
                             local fitX, fitY = mainInv:FindEmptySlot(occupant.originalWidth or occupant.width, occupant.originalHeight or occupant.height)
@@ -494,4 +501,96 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
             }
         end
     end
+end)
+
+if (SERVER) then
+	function ix.slots.EquipCPClothing(character)
+		if (!character) then return end
+
+		timer.Simple(0.5, function()
+			if (!character) then return end
+			local client = character:GetPlayer()
+			if (!IsValid(client)) then return end
+
+			local clInv = ix.char.GetClothing(character)
+			if (!clInv) then return end
+
+			-- 1. Equip CP Uniform (torso = slot 3)
+			local torsoItem = clInv:GetItemAt(3, 1)
+			if (!torsoItem or torsoItem.uniqueID != "cp_uniform") then
+				local mainInv = character:GetInventory()
+				local foundItem = mainInv:HasItem("cp_uniform")
+				if (foundItem) then
+					foundItem:Transfer(clInv:GetID(), 3, 1)
+				else
+					ix.item.Spawn("cp_uniform", nil, function(item, position)
+						if (character) then
+							local activeClInv = ix.char.GetClothing(character)
+							if (activeClInv) then
+								item:Transfer(activeClInv:GetID(), 3, 1)
+							end
+						end
+					end)
+				end
+			end
+
+			-- 2. Equip CP Gas Mask (face = slot 2)
+			local faceItem = clInv:GetItemAt(2, 1)
+			if (!faceItem or faceItem.uniqueID != "cp_gas_mask") then
+				local mainInv = character:GetInventory()
+				local foundItem = mainInv:HasItem("cp_gas_mask")
+				if (foundItem) then
+					foundItem:Transfer(clInv:GetID(), 2, 1)
+				else
+					ix.item.Spawn("cp_gas_mask", nil, function(item, position)
+						if (character) then
+							local activeClInv = ix.char.GetClothing(character)
+							if (activeClInv) then
+								item:Transfer(activeClInv:GetID(), 2, 1)
+							end
+						end
+					end)
+				end
+			end
+		end)
+	end
+
+	hook.Add("CharacterVarChanged", "ixCPFClothingFactionTransfer", function(character, key, oldValue, newValue)
+		if (key == "faction" and FACTION_CPF and newValue == FACTION_CPF) then
+			ix.slots.EquipCPClothing(character)
+		end
+	end)
+end
+
+hook.Add("CanTransferItem", "ixCPFClothingRestrictions", function(item, curInv, targetInv)
+	local itemID = item.uniqueID
+	if (itemID != "cp_uniform" and itemID != "cp_gas_mask") then return end
+
+	-- 1. Check if only CPF can wear CP clothing items
+	if (targetInv and targetInv.vars and targetInv.vars.isBag == "clothing") then
+		local client = targetInv:GetOwner()
+		if (IsValid(client)) then
+			local character = client:GetCharacter()
+			if (character and FACTION_CPF and character:GetFaction() != FACTION_CPF) then
+				if (SERVER) then
+					client:Notify("Only Civil Protection units can wear this gear!")
+				end
+				return false
+			end
+		end
+	end
+
+	-- 2. Check if CPF players cannot unequip CP clothing items
+	if (curInv and curInv.vars and curInv.vars.isBag == "clothing") then
+		local client = curInv:GetOwner()
+		if (IsValid(client)) then
+			local character = client:GetCharacter()
+			if (character and FACTION_CPF and character:GetFaction() == FACTION_CPF) then
+				if (SERVER) then
+					client:Notify("As a Civil Protection unit, you cannot unequip your gear!")
+				end
+				return false
+			end
+		end
+	end
 end)
