@@ -14,6 +14,7 @@ ix.util.Include("derma/cl_charcreate.lua")
 ix.util.Include("derma/cl_charload.lua")
 ix.util.Include("derma/cl_character.lua")
 ix.util.Include("derma/cl_title.lua")
+ix.util.Include("derma/cl_tooltip.lua")
 
 -- Remove Helix core's default "you" tab so it doesn't conflict with our custom layout
 hook.Remove("CreateMenuButtons", "ixCharInfo")

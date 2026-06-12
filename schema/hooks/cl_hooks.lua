@@ -250,3 +250,13 @@ function Schema:LoadFonts()
 		})
 	end
 end
+
+function Schema:ShouldPopulateEntityInfo(entity)
+	if (IsValid(entity)) then
+		local class = entity:GetClass()
+
+		if (class == "ix_bed" or class == "ix_factionterminal" or class == "ix_vendor") then
+			return false
+		end
+	end
+end
