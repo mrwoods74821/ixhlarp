@@ -91,7 +91,8 @@ else
 		fuelRow:SizeToContents()
 
 		local useTip = container:AddRow("useTip")
-		useTip:SetText("Press [USE] to manage the campfire.")
+		local useKey = input.LookupBinding("+use") or "E"
+		useTip:SetText(string.format("Press [%s] to manage the campfire.", useKey:upper()))
 		useTip:SizeToContents()
 	end
 

@@ -12,29 +12,42 @@ ix.util.Include("cl_plugin.lua")
 -- Recipes Database
 PLUGIN.recipes = {
 	{
-		uniqueID = "rat_soup",
-		name = "Rat Soup",
-		description = "A warm, greasy broth with bits of boiled rat floating in it.",
+		uniqueID = "headcrab_soup",
+		name = "Headcrab Soup",
+		description = "A warm, greasy broth with bits of boiled Headcrab floating in it.",
 		model = "models/mosi/fallout4/props/food/squirrelsoup.mdl",
 		cookTime = 20,
 		station = "both", -- stove, campfire, or both
 		ingredients = {
-			["rat_steak"] = 1,
+			["headcrab_gland"] = 1,
 			["cooking_bone"] = 1,
 			["dirty_water"] = 1
 		}
 	},
 	{
-		uniqueID = "rat_stew",
-		name = "Rat Stew",
-		description = "A hearty, thick stew made of rat meat, wild roots, and murky broth.",
+		uniqueID = "headcrab_stew",
+		name = "Headcrab Stew",
+		description = "A hearty, thick stew made of Headcrab meat, wild roots, and murky broth.",
 		model = "models/mosi/fallout4/props/food/moleratstew.mdl",
 		cookTime = 30,
 		station = "both",
 		ingredients = {
-			["rat_steak"] = 1,
+			["headcrab_gland"] = 1,
 			["potato"] = 1,
 			["carrot"] = 1
+		}
+	},
+	{
+		uniqueID = "salad",
+		name = "Salad",
+		description = "A bowl of wilted greens and vegetables. Freshness is questionable.",
+		model = "models/mosi/fnv/props/food/desertsalad.mdl",
+		cookTime = 10,
+		station = "campfire",
+		ingredients = {
+			["cabbage"] = 1,
+			["zucchini"] = 1,
+			["tomato"] = 1
 		}
 	},
 	{
@@ -109,19 +122,19 @@ PLUGIN.recipes = {
 		station = "stove", -- Stove only
 		ingredients = {
 			["cooking_flour"] = 1,
-			["rat_steak"] = 1,
+			["headcrab_steak"] = 1,
 			["cooking_yeast"] = 1
 		}
 	},
 	{
-		uniqueID = "rat_skewer",
-		name = "Rat Skewer",
-		description = "A small rat skewered on a stick and roasted over a fire.",
+		uniqueID = "headcrab_skewer",
+		name = "Headcrab Skewer",
+		description = "A small Headcrab skewered on a stick and roasted over a fire.",
 		model = "models/mosi/fallout4/props/food/squirrelonastick.mdl",
 		cookTime = 10,
 		station = "both",
 		ingredients = {
-			["rat_steak"] = 1
+			["headcrab_steak"] = 1
 		}
 	},
 	{
@@ -132,7 +145,7 @@ PLUGIN.recipes = {
 		cookTime = 10,
 		station = "both",
 		ingredients = {
-			["rat_steak"] = 1, -- fallback/placeholder raw ingredient
+			["headcrab_steak"] = 1, -- fallback/placeholder raw ingredient
 			["cooking_bone"] = 1
 		}
 	},
@@ -161,14 +174,14 @@ PLUGIN.recipes = {
 		}
 	},
 	{
-		uniqueID = "rat_crispy_bits",
-		name = "Rat Crispy Bits",
-		description = "Dehydrated, fried crunchy bits of rat meat. Salty and crispy.",
+		uniqueID = "headcrab_crispy_bits",
+		name = "Headcrab Crispy Bits",
+		description = "Dehydrated, fried crunchy bits of Headcrab meat. Salty and crispy.",
 		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
 		cookTime = 15,
 		station = "campfire",
 		ingredients = {
-			["rat_steak"] = 1,
+			["headcrab_steak"] = 1,
 			["cooking_bone"] = 1
 		}
 	},
@@ -193,7 +206,7 @@ PLUGIN.recipes = {
 		cookTime = 15,
 		station = "both",
 		ingredients = {
-			["rat_steak"] = 1,
+			["headcrab_steak"] = 1,
 			["cooking_flour"] = 1
 		}
 	},
@@ -220,14 +233,14 @@ PLUGIN.recipes = {
 		}
 	},
 	{
-		uniqueID = "rat_steak",
-		name = "Cooked Rat Steak",
-		description = "A thick, juicy cut of mutated rat meat. Cooked to perfection over an open flame.",
+		uniqueID = "headcrab_steak",
+		name = "Cooked Headcrab Steak",
+		description = "A thick, juicy cut of mutated Headcrab meat. Cooked to perfection over an open flame.",
 		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
 		cookTime = 20,
 		station = "both",
 		ingredients = {
-			["rat_steak"] = 1
+			["headcrab_steak"] = 1
 		}
 	},
 	{
@@ -238,8 +251,59 @@ PLUGIN.recipes = {
 		cookTime = 15,
 		station = "both",
 		ingredients = {
-			["chicken_egg"] = 1,
+			["egg_ration_box"] = 1,
 			["milk"] = 1
+		}
+	},
+	{
+		uniqueID = "baguette",
+		name = "Baguette",
+		description = "A long, crusty French baguette. Perfect for tearing and dipping.",
+		model = "models/synapse/alyxports/bread01a.mdl",
+		cookTime = 25,
+		station = "stove",
+		ingredients = {
+			["cooking_flour"] = 1,
+			["cooking_yeast"] = 1,
+			["purified_water"] = 1
+		}
+	},
+	{
+		uniqueID = "oval_bread",
+		name = "Oval Bread",
+		description = "A round, oval-shaped loaf of bread with a soft crust.",
+		model = "models/synapse/alyxports/bread03a.mdl",
+		cookTime = 25,
+		station = "stove",
+		ingredients = {
+			["cooking_flour"] = 1,
+			["cooking_yeast"] = 1,
+			["milk"] = 1
+		}
+	},
+	{
+		uniqueID = "bread_loaf",
+		name = "Bread Loaf",
+		description = "A thick, hearty loaf of bread. Dense and filling.",
+		model = "models/willardnetworks/food/bread_loaf.mdl",
+		cookTime = 30,
+		station = "stove",
+		ingredients = {
+			["cooking_flour"] = 2,
+			["cooking_yeast"] = 1,
+			["purified_water"] = 1
+		}
+	},
+	{
+		uniqueID = "toast_bread",
+		name = "Toast Bread",
+		description = "A pre-sliced loaf of white bread. Ideal for toasting or sandwiches.",
+		model = "models/willardnetworks/food/bread_loaf.mdl",
+		cookTime = 20,
+		station = "stove",
+		ingredients = {
+			["cooking_flour"] = 1,
+			["cooking_yeast"] = 1
 		}
 	}
 }

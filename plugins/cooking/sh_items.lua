@@ -23,16 +23,16 @@ local items = {
 		model = "models/mosi/fnv/props/food/crops/honeymesquite.mdl",
 		category = "Ingredients"
 	},
-	["chicken_egg"] = {
-		name = "Chicken Egg",
-		description = "A fresh, oval chicken egg. Essential for baking, omelets, and doughs.",
-		model = "models/willardnetworks/food/egg1.mdl",
-		category = "Ingredients"
-	},
 	["dough"] = {
 		name = "Dough",
 		description = "A ball of soft, uncooked bread dough. Ready to be shaped and baked.",
 		model = "models/willardnetworks/food/dough.mdl",
+		category = "Ingredients"
+	},
+	["headcrab_gland"] = {
+		name = "Headcrab Gland",
+		description = "A raw, rubbery gland extracted from a headcrab. Prized by some for its potent flavor and used in stews and soups.",
+		model = "models/hlvr/food/headcrab_gland.mdl",
 		category = "Ingredients"
 	},
 	["propane_tank"] = {

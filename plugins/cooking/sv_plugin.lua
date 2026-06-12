@@ -299,12 +299,13 @@ net.Receive("ixCookingCookRecipe", function(len, client)
 
 	-- Spawn the output item
 	local itemData = {}
-	local itemTable = ix.item.list[recipe.uniqueID]
+	local outputID = recipe.output or recipe.uniqueID
+	local itemTable = ix.item.list[outputID]
 	if (itemTable and itemTable.isMeat) then
 		itemData.raw = false
 	end
 
-	local bSuccess, error = inv:Add(recipe.uniqueID, 1, itemData)
+	local bSuccess, error = inv:Add(outputID, 1, itemData)
 	if (!bSuccess) then
 		client:Notify("Failed to add the cooked item to your inventory!")
 		return

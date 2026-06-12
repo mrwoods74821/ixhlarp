@@ -422,41 +422,41 @@ local consumables = {
 		thirstRestore = -10,
 		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
-	["rat_skewer"] = {
-		name = "Rat Skewer",
-		description = "A small rat skewered on a stick and roasted over a fire.",
+	["headcrab_skewer"] = {
+		name = "Headcrab Skewer",
+		description = "A small Headcrab skewered on a stick and roasted over a fire.",
 		model = "models/mosi/fallout4/props/food/squirrelonastick.mdl",
 		hungerRestore = 15,
 		thirstRestore = -5,
 		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
-	["rat_soup"] = {
-		name = "Rat Soup",
-		description = "A warm, greasy broth with bits of boiled rat floating in it.",
+	["headcrab_soup"] = {
+		name = "Headcrab Soup",
+		description = "A warm, greasy broth with bits of boiled Headcrab floating in it.",
 		model = "models/mosi/fallout4/props/food/squirrelsoup.mdl",
 		hungerRestore = 20,
 		thirstRestore = 12,
 		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
-	["rat_steak"] = {
-		name = "Rat Steak",
-		description = "A thick, juicy cut of mutated rat meat. Chewy but filling.",
+	["headcrab_steak"] = {
+		name = "Headcrab Steak",
+		description = "A thick, juicy cut of mutated Headcrab meat. Chewy but filling.",
 		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
 		hungerRestore = 25,
 		thirstRestore = -5,
 		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
-	["rat_stew"] = {
-		name = "Rat Stew",
-		description = "A hearty, thick stew made of rat meat, wild roots, and murky broth.",
+	["headcrab_stew"] = {
+		name = "Headcrab Stew",
+		description = "A hearty, thick stew made of Headcrab meat, wild roots, and murky broth.",
 		model = "models/mosi/fallout4/props/food/moleratstew.mdl",
 		hungerRestore = 25,
 		thirstRestore = 15,
 		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
-	["rat_crispy_bits"] = {
-		name = "Rat Crispy Bits",
-		description = "Dehydrated, fried crunchy bits of rat meat. Salty and crispy.",
+	["headcrab_crispy_bits"] = {
+		name = "Headcrab Crispy Bits",
+		description = "Dehydrated, fried crunchy bits of Headcrab meat. Salty and crispy.",
 		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
 		hungerRestore = 8,
 		thirstRestore = -8,
@@ -636,7 +636,7 @@ local consumables = {
 	["watermelon"] = {
 		name = "Watermelon",
 		description = "A fresh, juicy slice of red watermelon. Perfect for hydration.",
-		model = "models/willardnetworks/food/watermelon_slice.mdl",
+		model = "models/hlvr/food/watermelon01.mdl",
 		hungerRestore = 6,
 		thirstRestore = 20,
 		useSound = "npc/barnacle/barnacle_crunch2.wav"
@@ -697,6 +697,47 @@ local consumables = {
 		hungerRestore = 10,
 		thirstRestore = -8,
 		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["cabbage"] = {
+		name = "Cabbage",
+		description = "A dense, leafy head of cabbage. Sturdy and slightly bitter, but nutritious.",
+		model = "models/hlvr/food/cabbage01a.mdl",
+		hungerRestore = 8,
+		thirstRestore = 4,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["zucchini"] = {
+		name = "Zucchini",
+		description = "A long, dark green zucchini. Soft and watery when cooked, crisp when raw.",
+		model = "models/hlvr/food/zucchini01a.mdl",
+		hungerRestore = 6,
+		thirstRestore = 3,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["biscuits"] = {
+		name = "Biscuits",
+		description = "A box of dry, crumbly biscuits. Long shelf life, but not very satisfying.",
+		model = "models/hlvr/food/biscuits_box_1.mdl",
+		hungerRestore = 8,
+		thirstRestore = -10,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["salad"] = {
+		name = "Salad",
+		description = "A bowl of wilted greens and vegetables. Freshness is questionable.",
+		model = "models/mosi/fnv/props/food/desertsalad.mdl",
+		hungerRestore = 12,
+		thirstRestore = 6,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
+	},
+	["headcrab_gland"] = {
+		name = "Headcrab Gland",
+		description = "A raw, slimy gland extracted from a headcrab. Pungent and rubbery. Only the truly desperate would eat this.",
+		model = "models/hlvr/food/headcrab_gland.mdl",
+		hungerRestore = 10,
+		thirstRestore = -5,
+		sleepRestore = -5,
+		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	}
 }
 
@@ -704,18 +745,20 @@ local rotDurations = {
 	["leach"] = 1800, -- 30 minutes (raw leach)
 
 	-- Fast Rotting (1.5 hours)
-	["rat_skewer"] = 5400,
-	["rat_steak"] = 5400,
+	["headcrab_skewer"] = 5400,
+	["headcrab_steak"] = 5400,
 	["cat_skewer"] = 5400,
 	["hot_dog"] = 5400,
 	["sandwich"] = 5400,
 	["alien_meat"] = 5400,
 	["noodles"] = 5400, -- Prepared noodles
+	["salad"] = 5400, -- Fresh greens wilt quickly
+	["headcrab_gland"] = 5400, -- Raw organ meat
 
 	-- Medium-Fast Rotting (2 hours)
 	["milk"] = 7200, -- Milk spoils fairly quickly
-	["rat_soup"] = 7200,
-	["rat_stew"] = 7200,
+	["headcrab_soup"] = 7200,
+	["headcrab_stew"] = 7200,
 	["cat_soup"] = 7200,
 	["vegetable_soup"] = 7200,
 
@@ -740,10 +783,12 @@ local rotDurations = {
 	["orange"] = 10800,
 	["pineapple"] = 10800,
 	["watermelon"] = 10800,
+	["cabbage"] = 10800,
+	["zucchini"] = 10800,
 
 	-- Slow Rotting (12 hours / 24 hours)
 	["human_bacon"] = 43200, -- Cured bacon (12h)
-	["rat_crispy_bits"] = 43200, -- Fried bits (12h)
+	["headcrab_crispy_bits"] = 43200, -- Fried bits (12h)
 	["human_jerky"] = 86400, -- Salted/Dried Jerky (24h)
 
 	-- Bread items (medium-fast, 1.5h)
@@ -755,8 +800,8 @@ local rotDurations = {
 
 -- Programmatically register all survival items
 local liquids = {
-	["rat_soup"] = true,
-	["rat_stew"] = true,
+	["headcrab_soup"] = true,
+	["headcrab_stew"] = true,
 	["cat_soup"] = true,
 	["vegetable_soup"] = true,
 	["noodles"] = true
@@ -764,15 +809,16 @@ local liquids = {
 
 local meatItems = {
 	["leach"] = {defaultRaw = true},
-	["rat_steak"] = {defaultRaw = true},
+	["headcrab_steak"] = {defaultRaw = true},
 	["human_bacon"] = {defaultRaw = false},
 	["human_jerky"] = {defaultRaw = false},
 	["human_meat"] = {defaultRaw = true},
-	["rat_crispy_bits"] = {defaultRaw = false},
-	["rat_skewer"] = {defaultRaw = false},
+	["headcrab_crispy_bits"] = {defaultRaw = false},
+	["headcrab_skewer"] = {defaultRaw = false},
 	["cat_skewer"] = {defaultRaw = false},
 	["alien_meat"] = {defaultRaw = true},
 	["cat_meat"] = {defaultRaw = true},
+	["headcrab_gland"] = {defaultRaw = true},
 }
 
 for uniqueID, data in pairs(consumables) do

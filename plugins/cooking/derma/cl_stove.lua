@@ -1,150 +1,126 @@
-local COLOR_PANEL = Color(24, 28, 34, 245)
-local COLOR_BORDER = Color(60, 68, 80, 120)
-local COLOR_TEXT = Color(226, 230, 234)
-local COLOR_TEXT_DIM = Color(140, 150, 165)
-local COLOR_ACCENT = Color(80, 140, 220)
-
-local function DrawDarkPanel(x, y, w, h, accent)
-	surface.SetDrawColor(COLOR_PANEL)
-	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(COLOR_BORDER)
-	surface.DrawOutlinedRect(x, y, w, h, 1)
-
-	if (accent) then
-		surface.SetDrawColor(ColorAlpha(COLOR_ACCENT, 180))
-		surface.DrawRect(x, y, 2, h)
-	end
-end
-
 local PANEL = {}
 
 function PANEL:Init()
-	self:SetSize(900, 550)
+	self:SetSize(ScrW() * 0.75, ScrH() * 0.65)
 	self:Center()
 	self:MakePopup()
 
-	-- Header Panel
 	self.header = self:Add("Panel")
 	self.header:Dock(TOP)
-	self.header:SetTall(50)
+	self.header:SetTall(48)
+	self.header:DockPadding(16, 0, 16, 0)
 	self.header.Paint = function(this, w, h)
-		surface.SetDrawColor(0, 0, 0, 100)
+		surface.SetDrawColor(30, 20, 5, 245)
 		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(COLOR_BORDER)
+		surface.SetDrawColor(255, 210, 50, 80)
 		surface.DrawLine(0, h - 1, w, h - 1)
+		surface.SetDrawColor(233, 184, 81, 120)
+		surface.DrawRect(0, h - 2, 120, 2)
 
-		draw.SimpleText("GAS STOVE CONTROLS & RECIPES", "BlackwatchTitleFont16", 15, h / 2, COLOR_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		draw.SimpleText("GAS STOVE CONTROLS & RECIPES", "BlackwatchTitleFont16", 16, h / 2, Color(255, 230, 150), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
 
-	-- Close Button
 	self.closeButton = self.header:Add("DButton")
-	self.closeButton:SetText("✕")
-	self.closeButton:SetFont("BlackwatchGenericFont12")
-	self.closeButton:SetTextColor(COLOR_TEXT_DIM)
-	self.closeButton:SetSize(40, 40)
+	self.closeButton:SetText("×")
+	self.closeButton:SetFont("BlackwatchTitleFont16")
+	self.closeButton:SetTextColor(Color(220, 170, 74))
+	self.closeButton:SetSize(32, 32)
 	self.closeButton:Dock(RIGHT)
-	self.closeButton:DockMargin(0, 5, 10, 5)
-	self.closeButton.Paint = function(this, w, h)
-		if (this:IsHovered()) then
-			this:SetTextColor(Color(255, 100, 100))
-		else
-			this:SetTextColor(COLOR_TEXT_DIM)
-		end
-	end
+	self.closeButton:DockMargin(0, 8, 0, 8)
+	self.closeButton.Paint = nil
 	self.closeButton.DoClick = function()
 		self:Remove()
 	end
 
-	-- Left Sidebar for Stove Controls
 	self.sidebar = self:Add("Panel")
 	self.sidebar:Dock(LEFT)
 	self.sidebar:SetWide(240)
-	self.sidebar:DockPadding(15, 15, 15, 15)
+	self.sidebar:DockPadding(16, 16, 16, 16)
 	self.sidebar.Paint = function(this, w, h)
-		surface.SetDrawColor(COLOR_PANEL)
+		surface.SetDrawColor(25, 18, 6, 245)
 		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(COLOR_BORDER)
+		surface.SetDrawColor(255, 210, 50, 60)
 		surface.DrawLine(w - 1, 0, w - 1, h)
 	end
 
-	-- State label
-	self.stateLabel = self.sidebar:Add("DLabel")
-	self.stateLabel:SetFont("BlackwatchTitleFont14")
-	self.stateLabel:SetTextColor(COLOR_TEXT)
-	self.stateLabel:SetText("STOVE STATUS")
-	self.stateLabel:SizeToContents()
-	self.stateLabel:Dock(TOP)
+	self.statusLabel = self.sidebar:Add("DLabel")
+	self.statusLabel:SetFont("BlackwatchTitleFont14")
+	self.statusLabel:SetTextColor(Color(255, 230, 150))
+	self.statusLabel:SetText("STOVE STATUS")
+	self.statusLabel:SizeToContents()
+	self.statusLabel:Dock(TOP)
+	self.statusLabel:DockMargin(0, 0, 0, 8)
 
-	-- Active status display
 	self.statusIndicator = self.sidebar:Add("Panel")
 	self.statusIndicator:Dock(TOP)
-	self.statusIndicator:SetTall(40)
-	self.statusIndicator:DockMargin(0, 10, 0, 15)
+	self.statusIndicator:SetTall(36)
+	self.statusIndicator:DockMargin(0, 0, 0, 16)
 	self.statusIndicator.Paint = function(this, w, h)
 		if (!IsValid(self.entity)) then return end
 		local active = self.entity:GetNetVar("active", false)
 
-		surface.SetDrawColor(active and Color(15, 40, 20) or Color(40, 15, 15))
+		surface.SetDrawColor(active and Color(60, 40, 10, 220) or Color(35, 25, 8, 220))
 		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(active and Color(100, 220, 100, 50) or Color(220, 100, 100, 50))
+		surface.SetDrawColor(active and Color(249, 222, 98, 100) or Color(120, 100, 60, 60))
 		surface.DrawOutlinedRect(0, 0, w, h, 1)
+		surface.SetDrawColor(active and Color(249, 222, 98, 80) or Color(120, 100, 60, 40))
+		surface.DrawRect(0, 0, 2, h)
 
 		local txt = active and "ACTIVE / IGNITED" or "INACTIVE / COLD"
-		local clr = active and Color(100, 220, 100) or Color(220, 100, 100)
+		local clr = active and Color(249, 222, 98) or Color(150, 130, 80)
 		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	-- Fuel label
 	self.fuelLabel = self.sidebar:Add("DLabel")
 	self.fuelLabel:SetFont("BlackwatchTitleFont14")
-	self.fuelLabel:SetTextColor(COLOR_TEXT)
+	self.fuelLabel:SetTextColor(Color(255, 230, 150))
 	self.fuelLabel:SetText("GAS RESERVOIR")
 	self.fuelLabel:SizeToContents()
 	self.fuelLabel:Dock(TOP)
+	self.fuelLabel:DockMargin(0, 0, 0, 8)
 
-	-- Fuel progress bar
 	self.fuelBar = self.sidebar:Add("Panel")
 	self.fuelBar:Dock(TOP)
-	self.fuelBar:SetTall(30)
-	self.fuelBar:DockMargin(0, 10, 0, 20)
+	self.fuelBar:SetTall(28)
+	self.fuelBar:DockMargin(0, 0, 0, 16)
 	self.fuelBar.Paint = function(this, w, h)
 		if (!IsValid(self.entity)) then return end
 		local fuel = self.entity:GetNetVar("fuel", 0)
 
-		-- background
-		surface.SetDrawColor(30, 30, 30, 200)
+		surface.SetDrawColor(25, 18, 6, 220)
 		surface.DrawRect(0, 0, w, h)
 
-		-- progress
 		local fillW = (fuel / 100) * w
-		surface.SetDrawColor(80, 140, 220, 180)
+		surface.SetDrawColor(233, 184, 81, 180)
 		surface.DrawRect(0, 0, fillW, h)
 
-		surface.SetDrawColor(COLOR_BORDER)
+		surface.SetDrawColor(255, 210, 50, 80)
 		surface.DrawOutlinedRect(0, 0, w, h, 1)
+		surface.SetDrawColor(249, 222, 98, 60)
+		surface.DrawRect(0, 0, 2, h)
 
-		draw.SimpleText(string.format("%d%% PROPANE", fuel), "BlackwatchGenericFont10", w / 2, h / 2, COLOR_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(string.format("%d%% PROPANE", fuel), "BlackwatchGenericFont10", w / 2, h / 2, Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	-- Toggle active button
 	self.toggleBtn = self.sidebar:Add("DButton")
 	self.toggleBtn:SetText("")
-	self.toggleBtn:SetFont("BlackwatchGenericFont12")
-	self.toggleBtn:SetTextColor(COLOR_TEXT)
-	self.toggleBtn:SetTall(40)
+	self.toggleBtn:SetTall(36)
 	self.toggleBtn:Dock(TOP)
-	self.toggleBtn:DockMargin(0, 0, 0, 10)
+	self.toggleBtn:DockMargin(0, 0, 0, 8)
 	self.toggleBtn.Paint = function(this, w, h)
 		if (!IsValid(self.entity)) then return end
 		local active = self.entity:GetNetVar("active", false)
+		local hover = this:IsHovered()
 
-		surface.SetDrawColor(this:IsHovered() and Color(60, 68, 80) or Color(40, 48, 56))
+		surface.SetDrawColor(hover and Color(60, 45, 15, 220) or Color(40, 30, 10, 200))
 		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(COLOR_BORDER)
+		surface.SetDrawColor(hover and Color(233, 184, 81, 120) or Color(255, 210, 50, 80))
 		surface.DrawOutlinedRect(0, 0, w, h, 1)
+		surface.SetDrawColor(hover and Color(233, 184, 81, 80) or Color(255, 210, 50, 40))
+		surface.DrawRect(0, 0, 2, h)
 
 		local txt = active and "TURN OFF STOVE" or "IGNITE BURNER"
-		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, COLOR_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	self.toggleBtn.DoClick = function()
 		if (IsValid(self.entity)) then
@@ -154,20 +130,21 @@ function PANEL:Init()
 		end
 	end
 
-	-- Refuel button
 	self.refuelBtn = self.sidebar:Add("DButton")
 	self.refuelBtn:SetText("")
-	self.refuelBtn:SetFont("BlackwatchGenericFont12")
-	self.refuelBtn:SetTextColor(COLOR_TEXT)
-	self.refuelBtn:SetTall(40)
+	self.refuelBtn:SetTall(36)
 	self.refuelBtn:Dock(TOP)
+	self.refuelBtn:DockMargin(0, 0, 0, 8)
 	self.refuelBtn.Paint = function(this, w, h)
-		surface.SetDrawColor(this:IsHovered() and Color(60, 68, 80) or Color(40, 48, 56))
+		local hover = this:IsHovered()
+		surface.SetDrawColor(hover and Color(60, 45, 15, 220) or Color(40, 30, 10, 200))
 		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(COLOR_BORDER)
+		surface.SetDrawColor(hover and Color(233, 184, 81, 120) or Color(255, 210, 50, 80))
 		surface.DrawOutlinedRect(0, 0, w, h, 1)
+		surface.SetDrawColor(hover and Color(233, 184, 81, 80) or Color(255, 210, 50, 40))
+		surface.DrawRect(0, 0, 2, h)
 
-		draw.SimpleText("REFUEL STOVE", "BlackwatchGenericFont10", w / 2, h / 2, COLOR_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText("REFUEL STOVE", "BlackwatchGenericFont10", w / 2, h / 2, Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	self.refuelBtn.DoClick = function()
 		if (IsValid(self.entity)) then
@@ -177,27 +154,35 @@ function PANEL:Init()
 		end
 	end
 
-	-- Right Panel for Recipes
 	self.content = self:Add("Panel")
 	self.content:Dock(FILL)
-	self.content:DockPadding(15, 15, 15, 15)
+	self.content:DockPadding(16, 16, 16, 16)
 	self.content.Paint = function(this, w, h)
-		surface.SetDrawColor(20, 24, 28, 250)
+		surface.SetDrawColor(20, 14, 5, 245)
 		surface.DrawRect(0, 0, w, h)
 	end
 
 	self.recipesLabel = self.content:Add("DLabel")
 	self.recipesLabel:SetFont("BlackwatchTitleFont14")
-	self.recipesLabel:SetTextColor(COLOR_TEXT)
+	self.recipesLabel:SetTextColor(Color(255, 230, 150))
 	self.recipesLabel:SetText("AVAILABLE STOVE RECIPES")
 	self.recipesLabel:SizeToContents()
 	self.recipesLabel:Dock(TOP)
-	self.recipesLabel:DockMargin(0, 0, 0, 15)
+	self.recipesLabel:DockMargin(0, 0, 0, 12)
 
 	self.scroll = self.content:Add("DScrollPanel")
 	self.scroll:Dock(FILL)
 
-	-- Populate recipes list on load
+	local bar = self.scroll:GetVBar()
+	bar:SetWide(6)
+	bar.Paint = function(_, w, h) end
+	bar.btnUp.Paint = function(_, w, h) end
+	bar.btnDown.Paint = function(_, w, h) end
+	bar.btnGrip.Paint = function(_, w, h)
+		surface.SetDrawColor(233, 184, 81, 120)
+		surface.DrawRect(0, 0, w, h)
+	end
+
 	self:PopulateRecipes()
 end
 
@@ -211,7 +196,6 @@ function PANEL:PopulateRecipes()
 	local PLUGIN = ix.plugin.Get("cooking")
 	if (!PLUGIN or !PLUGIN.recipes) then return end
 
-	-- Get player's inventory items to count ingredients
 	local inventoryItems = {}
 	local char = LocalPlayer():GetCharacter()
 	if (char) then
@@ -224,8 +208,7 @@ function PANEL:PopulateRecipes()
 	end
 
 	for _, recipe in ipairs(PLUGIN.recipes) do
-		local recipe = recipe -- capture for closure
-		-- Only show recipes compatible with the stove
+		local recipe = recipe
 		if (recipe.station != "stove" and recipe.station != "both") then
 			continue
 		end
@@ -233,53 +216,63 @@ function PANEL:PopulateRecipes()
 		local itemCard = self.scroll:Add("Panel")
 		itemCard:Dock(TOP)
 		itemCard:SetTall(140)
-		itemCard:DockMargin(0, 0, 10, 12)
+		itemCard:DockMargin(0, 0, 10, 10)
 		itemCard.Paint = function(this, w, h)
-			DrawDarkPanel(0, 0, w, h, true)
+			surface.SetDrawColor(35, 25, 8, 220)
+			surface.DrawRect(0, 0, w, h)
+			surface.SetDrawColor(255, 210, 50, 60)
+			surface.DrawOutlinedRect(0, 0, w, h, 1)
+			surface.SetDrawColor(249, 222, 98, 80)
+			surface.DrawRect(0, 0, 2, h)
 		end
 
-		-- Spawnicon / Icon
 		local spawnIcon = itemCard:Add("SpawnIcon")
 		spawnIcon:SetSize(72, 72)
-		spawnIcon:SetPos(15, 24)
+		spawnIcon:SetPos(14, 24)
 		spawnIcon:SetModel(recipe.model)
-		spawnIcon:SetToolTip(recipe.name)
+		spawnIcon:SetToolTip(nil)
+		spawnIcon:SetDisabled(true)
+		spawnIcon.PaintOver = function(this, w, h)
+			local x, y = this:LocalToScreen(0, 0)
+			local mx, my = gui.MousePos()
+			if (mx >= x and mx <= x + w and my >= y and my <= y + h) then
+				return true
+			end
+		end
 
-		-- Info Panel (Name + description + time)
 		local infoPanel = itemCard:Add("Panel")
 		infoPanel:SetPos(100, 10)
-		infoPanel:SetSize(250, 115)
+		infoPanel:SetSize(280, 115)
 
 		local nameLbl = infoPanel:Add("DLabel")
 		nameLbl:SetFont("BlackwatchTitleFont14")
-		nameLbl:SetTextColor(COLOR_ACCENT)
+		nameLbl:SetTextColor(Color(249, 222, 98))
 		nameLbl:SetText(recipe.name)
 		nameLbl:SetPos(0, 0)
 		nameLbl:SizeToContents()
 
 		local descLbl = infoPanel:Add("DLabel")
 		descLbl:SetFont("BlackwatchGenericFont8")
-		descLbl:SetTextColor(COLOR_TEXT_DIM)
+		descLbl:SetTextColor(Color(180, 160, 120))
 		descLbl:SetText(recipe.description)
 		descLbl:SetPos(0, 32)
-		descLbl:SetSize(250, 55)
+		descLbl:SetSize(280, 55)
 		descLbl:SetWrap(true)
 
 		local timeLbl = infoPanel:Add("DLabel")
 		timeLbl:SetFont("BlackwatchGenericFont10")
-		timeLbl:SetTextColor(Color(255, 180, 80))
+		timeLbl:SetTextColor(Color(233, 184, 81))
 		timeLbl:SetText(string.format("Cook Time: %ds", recipe.cookTime))
 		timeLbl:SetPos(0, 92)
 		timeLbl:SizeToContents()
 
-		-- Ingredients Required
 		local ingPanel = itemCard:Add("Panel")
-		ingPanel:SetPos(365, 10)
+		ingPanel:SetPos(395, 10)
 		ingPanel:SetSize(140, 115)
 
 		local ingTitle = ingPanel:Add("DLabel")
 		ingTitle:SetFont("BlackwatchGenericFont10")
-		ingTitle:SetTextColor(COLOR_TEXT)
+		ingTitle:SetTextColor(Color(255, 230, 150))
 		ingTitle:SetText("Ingredients:")
 		ingTitle:SizeToContents()
 		ingTitle:Dock(TOP)
@@ -288,20 +281,15 @@ function PANEL:PopulateRecipes()
 
 		for ingID, amount in pairs(recipe.ingredients) do
 			local count = inventoryItems[ingID] or 0
-			if (count < amount) then
-				canCook = false
-			end
+			if (count < amount) then canCook = false end
 
-			-- Look up ingredient's friendly name
 			local name = ingID
 			local itemTable = ix.item.list[ingID]
-			if (itemTable) then
-				name = itemTable.name
-			end
+			if (itemTable) then name = itemTable.name end
 
 			local ingRow = ingPanel:Add("DLabel")
 			ingRow:SetFont("BlackwatchGenericFont8")
-			ingRow:SetTextColor(count >= amount and Color(100, 220, 100) or Color(220, 100, 100))
+			ingRow:SetTextColor(count >= amount and Color(180, 220, 140) or Color(220, 120, 80))
 			ingRow:SetText(string.format("• %s (%d/%d)", name, count, amount))
 			ingRow:SetWrap(true)
 			ingRow:SetAutoStretchVertical(true)
@@ -309,25 +297,27 @@ function PANEL:PopulateRecipes()
 			ingRow:DockMargin(0, 2, 0, 2)
 		end
 
-		-- Cook Button (Disabled / Prototyping)
 		local cookBtn = itemCard:Add("DButton")
-		cookBtn:SetSize(80, 36)
-		cookBtn:SetPos(515, 42)
+		cookBtn:SetSize(80, 32)
+		cookBtn:SetPos(545, 46)
 		cookBtn:SetText("")
-		cookBtn:SetFont("BlackwatchGenericFont10")
-		cookBtn:SetTextColor(COLOR_TEXT)
 		cookBtn.Paint = function(this, w, h)
 			local hover = this:IsHovered()
 			if (!canCook) then
-				surface.SetDrawColor(30, 30, 30, 100)
+				surface.SetDrawColor(25, 18, 6, 100)
+				surface.DrawRect(0, 0, w, h)
+				surface.SetDrawColor(120, 100, 60, 60)
+				surface.DrawOutlinedRect(0, 0, w, h, 1)
 			else
-				surface.SetDrawColor(hover and Color(50, 110, 180) or Color(35, 80, 130))
+				surface.SetDrawColor(hover and Color(80, 60, 20, 220) or Color(50, 35, 12, 200))
+				surface.DrawRect(0, 0, w, h)
+				surface.SetDrawColor(hover and Color(249, 222, 98, 120) or Color(233, 184, 81, 80))
+				surface.DrawOutlinedRect(0, 0, w, h, 1)
 			end
-			surface.DrawRect(0, 0, w, h)
-			surface.SetDrawColor(COLOR_BORDER)
-			surface.DrawOutlinedRect(0, 0, w, h, 1)
+			surface.SetDrawColor(canCook and Color(249, 222, 98, 60) or Color(120, 100, 60, 30))
+			surface.DrawRect(0, 0, 2, h)
 
-			draw.SimpleText("COOK", "BlackwatchGenericFont10", w / 2, h / 2, COLOR_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText("COOK", "BlackwatchGenericFont10", w / 2, h / 2, Color(255, 230, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 		cookBtn.DoClick = function()
 			if (!canCook) then
@@ -349,7 +339,17 @@ end
 
 function PANEL:Paint(width, height)
 	ix.util.DrawBlurAt(0, 0, width, height)
-	DrawDarkPanel(0, 0, width, height, false)
+
+	surface.SetDrawColor(20, 14, 5, 245)
+	surface.DrawRect(0, 0, width, height)
+
+	surface.SetDrawColor(255, 210, 50, 40)
+	surface.DrawOutlinedRect(0, 0, width, height, 1)
+
+	surface.SetDrawColor(80, 60, 20, 30)
+	for i = 0, height, 4 do
+		surface.DrawLine(0, i, width, i)
+	end
 end
 
 vgui.Register("ixCookingStoveMenu", PANEL, "EditablePanel")
