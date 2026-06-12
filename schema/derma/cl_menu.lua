@@ -18,6 +18,11 @@ local PANEL = {}
 AccessorFunc(PANEL, "bCharacterOverview", "CharacterOverview", FORCE_BOOL)
 
 function PANEL:Init()
+    if (IsValid(LocalPlayer()) and LocalPlayer():GetNetVar("isSleeping")) then
+        self:Remove()
+        return
+    end
+
     if (IsValid(ix.gui.menu)) then
         ix.gui.menu:Remove()
     end

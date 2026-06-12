@@ -78,7 +78,7 @@ function PLUGIN:Think()
 				ply:TakeDamageInfo(dmgInfo)
 				
 				ply:EmitSound("physics/flesh/flesh_bloody_impact_hard1.wav", 60, 95)
-				ply:Notify("You are starving to death!")
+				-- ply:Notify("You are starving to death!")
 				
 				-- Delay between damages gets smaller: 10, 9, 8, 7, 6, 5, 5, 4, 3, 2, 1
 				local intervals = {10, 9, 8, 7, 6, 5, 5, 4, 3, 2, 1}
@@ -108,7 +108,7 @@ function PLUGIN:Think()
 				ply:TakeDamageInfo(dmgInfo)
 				
 				ply:EmitSound("physics/flesh/flesh_bloody_impact_hard1.wav", 60, 85)
-				ply:Notify("You are severely dehydrated!")
+				-- ply:Notify("You are severely dehydrated!")
 				
 				local intervals = {10, 9, 8, 7, 6, 5, 5, 4, 3, 2, 1}
 				local delay = intervals[math.min(#intervals, ply.ixDehydrateTicks + 1)] or 1
@@ -203,7 +203,7 @@ function PLUGIN:PlayerStartSleeping(ply, bed)
 	end
 	
 	playLoop()
-	ply:Notify("You are now resting. Press SPACE to get up.")
+	-- ply:Notify("You are now resting. Press SPACE to get up.")
 end
 
 function PLUGIN:PlayerStopSleeping(ply)
@@ -225,7 +225,7 @@ function PLUGIN:PlayerStopSleeping(ply)
 	ply:SetCollisionGroup(COLLISION_GROUP_PLAYER)
 	ply:LeaveSequence()
 	
-	ply:Notify("You stood up.")
+	-- ply:Notify("You stood up.")
 end
 
 function PLUGIN:KeyPress(ply, key)

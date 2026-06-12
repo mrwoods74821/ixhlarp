@@ -3,6 +3,11 @@ local PANEL = {}
 DEFINE_BASECLASS("ixSubpanelParent")
 
 function PANEL:Init()
+    if (IsValid(LocalPlayer()) and LocalPlayer():GetNetVar("isSleeping")) then
+        self:Remove()
+        return
+    end
+
     if ( IsValid(ix.gui.scoreboard) ) then
         ix.gui.scoreboard:Remove()
     end

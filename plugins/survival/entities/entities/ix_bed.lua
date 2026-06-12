@@ -53,7 +53,7 @@ if (SERVER) then
 		end
 
 		if (character:GetFaction() != FACTION_CITIZEN) then
-			activator:Notify("Only Citizens can use the bed!")
+			-- activator:Notify("Only Citizens can use the bed!")
 			return
 		end
 
@@ -64,7 +64,7 @@ if (SERVER) then
 		-- Check if someone else is sleeping on this bed
 		for _, client in ipairs(player.GetAll()) do
 			if (client.ixIsSleeping and client.ixSleepBed == self) then
-				activator:Notify("This bed is already occupied!")
+				-- activator:Notify("This bed is already occupied!")
 				return
 			end
 		end
