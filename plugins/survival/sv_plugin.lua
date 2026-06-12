@@ -58,6 +58,10 @@ function PLUGIN:Think()
 			char:SetHunger(newHunger)
 			char:SetThirst(newThirst)
 			char:SetSleep(newSleep)
+
+			if (ply.ixIsSleeping and newSleep >= 100) then
+				self:PlayerStopSleeping(ply)
+			end
 		end
 
 		-- 2. Hunger Damage / Starvation (at zero hunger)
