@@ -1,0 +1,113 @@
+ENT.Type = "anim"
+ENT.PrintName = "Gas Stove"
+ENT.Category = "Helix"
+ENT.Spawnable = true
+ENT.AdminOnly = true
+
+function ENT:Initialize()
+	if (SERVER) then
+		self:SetModel("models/hls/hawke/stove_01_body.mdl")
+		self:SetUseType(SIMPLE_USE)
+		self:PhysicsInit(SOLID_VPHYSICS)
+		self:SetSolid(SOLID_VPHYSICS)
+		self:DrawShadow(true)
+
+		local phys = self:GetPhysicsObject()
+		if (IsValid(phys)) then
+			phys:EnableMotion(false)
+		end
+
+		self:SetNetVar("active", false)
+		self:SetNetVar("fuel", 0)
+	end
+end
+
+if (SERVER) then
+	local PLUGIN = ix.plugin.Get("cooking")
+
+	function ENT:SpawnFunction(client, trace)
+		local angles = (trace.HitPos - client:GetPos()):Angle()
+		angles.r = 0
+		angles.p = 0
+		angles.y = angles.y + 180
+
+		local entity = ents.Create("ix_stove")
+		entity:SetPos(trace.HitPos)
+		entity:SetAngles(angles)
+		entity:Spawn()
+
+		if (PLUGIN and PLUGIN.SaveData) then
+			PLUGIN:SaveData()
+		end
+
+		return entity
+	end
+
+	function ENT:Use(activator)
+		if (!IsValid(activator) or !activator:IsPlayer() or !activator:Alive()) then
+			return
+		end
+
+		local character = activator:GetCharacter()
+		if (!character) then
+			return
+		end
+
+		net.Start("ixCookingStoveOpen")
+			net.WriteEntity(self)
+		net.Send(activator)
+	end
+
+	function ENT:OnRemove()
+		local PLUGIN = ix.plugin.Get("cooking")
+		if (PLUGIN) then
+			timer.Simple(0, function()
+				if (PLUGIN.SaveData) then
+					PLUGIN:SaveData()
+				end
+			end)
+		end
+	end
+else
+	ENT.PopulateEntityInfo = true
+
+	function ENT:OnPopulateEntityInfo(container)
+		local name = container:AddRow("name")
+		name:SetImportant()
+		name:SetText("Gas Stove")
+		name:SizeToContents()
+
+		local active = self:GetNetVar("active", false)
+		local fuel = self:GetNetVar("fuel", 0)
+
+		local status = container:AddRow("status")
+		status:SetText(string.format("Status: %s", active and "ACTIVE" or "OFF"))
+		status:SetTextColor(active and Color(100, 220, 100) or Color(220, 100, 100))
+		status:SizeToContents()
+
+		local fuelRow = container:AddRow("fuel")
+		fuelRow:SetText(string.format("Gas Level: %d%%", fuel))
+		fuelRow:SetTextColor(fuel > 20 and Color(200, 200, 200) or Color(220, 150, 100))
+		fuelRow:SizeToContents()
+
+		local useTip = container:AddRow("useTip")
+		useTip:SetText("Press [USE] to open stove controls.")
+		useTip:SizeToContents()
+	end
+
+	function ENT:Think()
+		if (self:GetNetVar("active", false)) then
+			local dlight = DynamicLight(self:EntIndex())
+			if (dlight) then
+				dlight.pos = self:GetPos() + self:GetUp() * 32
+				dlight.r = 100
+				dlight.g = 150
+				dlight.b = 255 -- Blue propane flame light
+				dlight.brightness = 0.8
+				dlight.Decay = 1000
+				dlight.Size = 96
+				dlight.DieTime = CurTime() + 0.1
+			end
+		end
+	end
+end
