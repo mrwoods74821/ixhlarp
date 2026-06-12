@@ -5,6 +5,10 @@ function PLUGIN:PlayerLoadedCharacter(ply, char, lastChar)
 	ply.ixNextWarningTick = CurTime() + math.random(60, 120)
 	ply.ixStarveTicks = 0
 	ply.ixDehydrateTicks = 0
+
+	if (ply.ixIsSleeping) then
+		self:PlayerStopSleeping(ply)
+	end
 end
 
 function PLUGIN:Think()
@@ -38,9 +42,18 @@ function PLUGIN:Think()
 			local thirstLoss = ix.config.Get("thirstLossRate", 0.7) * rateMultiplier
 			local sleepLoss = ix.config.Get("sleepLossRate", 0.3) * rateMultiplier
 			
-			local newHunger = math.Clamp((char:GetHunger() or 100) - hungerLoss, 0, 100)
-			local newThirst = math.Clamp((char:GetThirst() or 100) - thirstLoss, 0, 100)
-			local newSleep = math.Clamp((char:GetSleep() or 100) - sleepLoss, 0, 100)
+			local newHunger, newThirst, newSleep
+			if (ply.ixIsSleeping) then
+				newHunger = math.Clamp((char:GetHunger() or 100) - (hungerLoss * 0.5), 0, 100)
+				newThirst = math.Clamp((char:GetThirst() or 100) - (thirstLoss * 0.5), 0, 100)
+				
+				local sleepRestore = ix.config.Get("sleepRestoreRate", 5.0)
+				newSleep = math.Clamp((char:GetSleep() or 100) + sleepRestore, 0, 100)
+			else
+				newHunger = math.Clamp((char:GetHunger() or 100) - hungerLoss, 0, 100)
+				newThirst = math.Clamp((char:GetThirst() or 100) - thirstLoss, 0, 100)
+				newSleep = math.Clamp((char:GetSleep() or 100) - sleepLoss, 0, 100)
+			end
 			
 			char:SetHunger(newHunger)
 			char:SetThirst(newThirst)
@@ -138,5 +151,124 @@ function PLUGIN:Think()
 				end
 			end
 		end
+	end
+end
+
+function PLUGIN:PlayerStartSleeping(ply, bed)
+	if (ply.ixIsSleeping) then return end
+
+	ply.ixIsSleeping = true
+	ply.ixSleepBed = bed
+	
+	-- Set NetVars so the client knows
+	ply:SetNetVar("isSleeping", true)
+	ply:SetNetVar("sleepBed", bed)
+	
+	-- Disable movement
+	ply:SetMoveType(MOVETYPE_NONE)
+	
+	-- Teleport to the middle of the bed, elevated more
+	local pos = bed:GetPos() + bed:GetUp() * 12
+	ply:SetPos(pos)
+	
+	local angles = bed:GetAngles()
+	local model = string.lower(bed:GetModel() or "")
+	if (string.find(model, "survival_mattress")) then
+		angles.y = angles.y - 90
+	end
+	ply:SetAngles(angles)
+	
+	-- Set collision to debris so they don't get stuck/prop-killed
+	ply:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
+	
+	-- Disable collision between player and bed
+	local nocollide = constraint.NoCollide(ply, bed, 0, 0)
+	ply.ixSleepNoCollide = nocollide
+	
+	local anims = {
+		"resonance_male_male_down01",
+		"resonance_male_male_down02",
+		"resonance_male_male_down03"
+	}
+	local anim = table.Random(anims)
+	ply.ixSleepAnim = anim
+	
+	local function playLoop()
+		if (!IsValid(ply) or !ply.ixIsSleeping or ply.ixSleepBed != bed) then return end
+		ply:ForceSequence(anim, function()
+			if (ply.ixIsSleeping and ply.ixSleepBed == bed) then
+				playLoop()
+			end
+		end)
+	end
+	
+	playLoop()
+	ply:Notify("You are now resting. Press SPACE to get up.")
+end
+
+function PLUGIN:PlayerStopSleeping(ply)
+	if (!ply.ixIsSleeping) then return end
+
+	ply.ixIsSleeping = false
+	ply.ixSleepBed = nil
+	ply.ixSleepAnim = nil
+	
+	-- Clear NetVars
+	ply:SetNetVar("isSleeping", nil)
+	ply:SetNetVar("sleepBed", nil)
+	
+	if (IsValid(ply.ixSleepNoCollide)) then
+		ply.ixSleepNoCollide:Remove()
+		ply.ixSleepNoCollide = nil
+	end
+	
+	ply:SetCollisionGroup(COLLISION_GROUP_PLAYER)
+	ply:LeaveSequence()
+	
+	ply:Notify("You stood up.")
+end
+
+function PLUGIN:KeyPress(ply, key)
+	if (key == IN_JUMP) then
+		if (ply.ixIsSleeping) then
+			self:PlayerStopSleeping(ply)
+		end
+	end
+end
+
+function PLUGIN:PlayerDeath(ply)
+	if (ply.ixIsSleeping) then
+		self:PlayerStopSleeping(ply)
+	end
+end
+
+function PLUGIN:PlayerDisconnected(ply)
+	if (ply.ixIsSleeping) then
+		self:PlayerStopSleeping(ply)
+	end
+end
+
+-- Persist placed beds across server restarts
+function PLUGIN:SaveData()
+	local data = {}
+
+	for _, entity in ipairs(ents.FindByClass("ix_bed")) do
+		data[#data + 1] = {
+			pos = entity:GetPos(),
+			angles = entity:GetAngles(),
+			model = entity:GetModel()
+		}
+	end
+
+	self:SetData(data)
+end
+
+function PLUGIN:LoadData()
+	for _, v in ipairs(self:GetData() or {}) do
+		local entity = ents.Create("ix_bed")
+		entity:SetPos(v.pos)
+		entity:SetAngles(v.angles)
+		entity:SetModel(v.model or "models/props/gg_vietnam/dirty_mattress03.mdl")
+		entity:Spawn()
 	end
 end

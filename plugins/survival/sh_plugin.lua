@@ -42,6 +42,11 @@ ix.config.Add("sleepLossRate", 0.3, "How much sleep is lost per survival tick (e
 	category = "Survival"
 })
 
+ix.config.Add("sleepRestoreRate", 5.0, "How much sleep is restored per survival tick (every 30 seconds) while resting in bed.", nil, {
+	data = {min = 0, max = 50, decimals = 1},
+	category = "Survival"
+})
+
 -- Status hooks for UI status labels mapping values to descriptive labels
 function PLUGIN:GetHungerText(ply)
 	local char = ply:GetCharacter()
@@ -100,3 +105,23 @@ end
 ix.util.Include("sv_plugin.lua")
 ix.util.Include("cl_plugin.lua")
 ix.util.Include("sh_items.lua")
+
+function PLUGIN:UpdateAnimation(ply, velocity, maxseqgroundspeed)
+	if (ply:GetNetVar("isSleeping") and IsValid(ply:GetNetVar("sleepBed"))) then
+		local bed = ply:GetNetVar("sleepBed")
+		local angles = bed:GetAngles()
+		local model = string.lower(bed:GetModel() or "")
+		if (string.find(model, "survival_mattress")) then
+			angles.y = angles.y + 90
+		end
+		ply:SetRenderAngles(angles)
+		
+		-- Reset pose parameters so the body/head doesn't twist when looking around
+		ply:SetPoseParameter("aim_yaw", 0)
+		ply:SetPoseParameter("aim_pitch", 0)
+		ply:SetPoseParameter("head_yaw", 0)
+		ply:SetPoseParameter("head_pitch", 0)
+		ply:SetPoseParameter("move_yaw", 0)
+		return true
+	end
+end
