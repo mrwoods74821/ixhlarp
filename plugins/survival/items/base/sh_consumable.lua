@@ -8,6 +8,63 @@ ITEM.thirstRestore = 0
 ITEM.sleepRestore = 0
 ITEM.useSound = "items/medshot4.wav"
 
+function ITEM:OnInstanced(invID, x, y)
+	if (self.rotDuration) then
+		self:SetData("spawnTime", os.time())
+	end
+end
+
+function ITEM:GetCondition()
+	if (!self.rotDuration) then return 100 end
+	local start = self:GetData("spawnTime")
+	if (!start) then
+		if (SERVER) then
+			start = os.time()
+			self:SetData("spawnTime", start)
+		else
+			return 100
+		end
+	end
+	local elapsed = os.time() - start
+	return math.Clamp((1 - (elapsed / self.rotDuration)) * 100, 0, 100)
+end
+
+if (CLIENT) then
+	local conditionLabels = {
+		{90, "Fresh", Color(100, 255, 100)},
+		{70, "Good", Color(175, 255, 100)},
+		{40, "Stale", Color(255, 255, 100)},
+		{15, "Spoiling", Color(255, 150, 50)},
+		{0, "Rotting", Color(255, 50, 50)}
+	}
+
+	function ITEM:PopulateTooltip(tooltip)
+		if (!self.rotDuration) then return end
+
+		local condition = self:GetCondition()
+		local statusText, statusColor = "Fresh", Color(100, 255, 100)
+
+		for _, v in ipairs(conditionLabels) do
+			if (condition >= v[1]) then
+				statusText = v[2]
+				statusColor = v[3]
+				break
+			end
+		end
+
+		if (self.isLiquid and condition <= 0) then
+			statusText = "Rotten"
+		end
+
+		local panel = tooltip:AddRowAfter("name", "condition")
+		if (IsValid(panel)) then
+			panel:SetTextColor(statusColor)
+			panel:SetText(string.format("Condition: %s (%d%%)", statusText, math.Round(condition)))
+			panel:SizeToContents()
+		end
+	end
+end
+
 ITEM.functions.Consume = {
 	name = "Consume",
 	tip = "Consume this item.",
@@ -18,7 +75,7 @@ ITEM.functions.Consume = {
 		if (!char) then return false end
 
 		-- Play the consuming sound
-		local useSound = item.useSound or "items/medshot4.wav"
+		local useSound = item.useSound
 		if (istable(useSound)) then
 			useSound = useSound[math.random(1, #useSound)]
 		end

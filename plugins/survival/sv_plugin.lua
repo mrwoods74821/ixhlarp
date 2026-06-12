@@ -13,6 +13,56 @@ end
 
 function PLUGIN:Think()
 	local curTime = CurTime()
+
+	-- Food Rotting System (runs every 15 seconds)
+	if (!self.nextRotCheck or curTime >= self.nextRotCheck) then
+		self.nextRotCheck = curTime + 15
+
+		local currentTime = os.time()
+		local itemsToRot = {}
+
+		for id, item in pairs(ix.item.instances) do
+			if (item.rotDuration and item.uniqueID != "rotten_food") then
+				local start = item:GetData("spawnTime")
+				if (!start) then
+					-- Initialize spawnTime on the fly if not set yet
+					item:SetData("spawnTime", currentTime)
+					continue
+				end
+
+				if (!item.isLiquid and currentTime - start >= item.rotDuration) then
+					table.insert(itemsToRot, item)
+				end
+			end
+		end
+
+		for _, item in ipairs(itemsToRot) do
+			local invID = item.invID
+			if (invID and invID > 0) then
+				local inventory = ix.item.inventories[invID]
+				if (inventory) then
+					local x, y = item.gridX, item.gridY
+					inventory:Remove(item.id)
+					inventory:Add("rotten_food", 1, {spawnTime = currentTime}, x, y)
+				end
+			else
+				local entity = item:GetEntity()
+				if (IsValid(entity)) then
+					local pos = entity:GetPos()
+					local ang = entity:GetAngles()
+
+					item:Remove()
+
+					ix.item.Instance(0, "rotten_food", {spawnTime = currentTime}, 0, 0, function(newItem)
+						if (newItem) then
+							newItem:Spawn(pos, ang)
+						end
+					end)
+				end
+			end
+		end
+	end
+
 	for _, ply in ipairs(player.GetAll()) do
 		if (!IsValid(ply) or !ply:Alive() or !ply:GetCharacter()) then continue end
 		

@@ -33,19 +33,29 @@ local function CreateConsumeFunction(isDrink)
 				client:EmitSound(useSound, 60, 100)
 			end
 
-			if (item.hungerRestore and item.hungerRestore != 0) then
+			local hungerRestore = item.hungerRestore or 0
+			local thirstRestore = item.thirstRestore or 0
+			local sleepRestore = item.sleepRestore or 0
+
+			if (item.isLiquid and item:GetCondition() <= 0) then
+				hungerRestore = 5
+				thirstRestore = -5
+				sleepRestore = -5
+			end
+
+			if (hungerRestore != 0) then
 				local current = char:GetHunger() or 100
-				char:SetHunger(math.Clamp(current + item.hungerRestore, 0, 100))
+				char:SetHunger(math.Clamp(current + hungerRestore, 0, 100))
 			end
 
-			if (item.thirstRestore and item.thirstRestore != 0) then
+			if (thirstRestore != 0) then
 				local current = char:GetThirst() or 100
-				char:SetThirst(math.Clamp(current + item.thirstRestore, 0, 100))
+				char:SetThirst(math.Clamp(current + thirstRestore, 0, 100))
 			end
 
-			if (item.sleepRestore and item.sleepRestore != 0) then
+			if (sleepRestore != 0) then
 				local current = char:GetSleep() or 100
-				char:SetSleep(math.Clamp(current + item.sleepRestore, 0, 100))
+				char:SetSleep(math.Clamp(current + sleepRestore, 0, 100))
 			end
 
 			if (item.OnConsumed) then
@@ -642,10 +652,71 @@ local consumables = {
 	}
 }
 
+local rotDurations = {
+	["leach"] = 1800, -- 30 minutes (raw leach)
+
+	-- Fast Rotting (1.5 hours)
+	["rat_skewer"] = 5400,
+	["rat_steak"] = 5400,
+	["cat_skewer"] = 5400,
+	["hot_dog"] = 5400,
+	["sandwich"] = 5400,
+	["alien_meat"] = 5400,
+	["noodles"] = 5400, -- Prepared noodles
+
+	-- Medium-Fast Rotting (2 hours)
+	["milk"] = 7200, -- Milk spoils fairly quickly
+	["rat_soup"] = 7200,
+	["rat_stew"] = 7200,
+	["cat_soup"] = 7200,
+	["vegetable_soup"] = 7200,
+
+	-- Medium Rotting (2.5 hours)
+	["omelet_slices"] = 9000,
+	["souffle"] = 9000,
+	["omelet"] = 9000,
+	["savory_pie"] = 9000,
+	["sweet_pie"] = 9000,
+	["sweet_roll"] = 9000,
+
+	-- Medium-Slow Rotting (3 hours)
+	["gourd"] = 10800,
+	["mutfruit"] = 10800,
+	["tarberry"] = 10800,
+	["tomato"] = 10800,
+	["apple"] = 10800,
+	["carrot"] = 10800,
+	["jalapeno"] = 10800,
+	["pear"] = 10800,
+	["potato"] = 10800,
+	["orange"] = 10800,
+	["pineapple"] = 10800,
+	["watermelon"] = 10800,
+
+	-- Slow Rotting (12 hours / 24 hours)
+	["human_bacon"] = 43200, -- Cured bacon (12h)
+	["rat_crispy_bits"] = 43200, -- Fried bits (12h)
+	["human_jerky"] = 86400, -- Salted/Dried Jerky (24h)
+}
+
 -- Programmatically register all survival items
+local liquids = {
+	["rat_soup"] = true,
+	["rat_stew"] = true,
+	["cat_soup"] = true,
+	["vegetable_soup"] = true,
+	["noodles"] = true
+}
+
 for uniqueID, data in pairs(consumables) do
 	local itemTable = ix.item.Register(uniqueID, "base_consumable", false, nil, true)
 	if (itemTable) then
+		if (rotDurations[uniqueID]) then
+			itemTable.rotDuration = rotDurations[uniqueID]
+		end
+
+		itemTable.isLiquid = (data.isDrink or liquids[uniqueID]) and true or false
+
 		itemTable.name = data.name
 		itemTable.description = data.description
 		itemTable.model = data.model

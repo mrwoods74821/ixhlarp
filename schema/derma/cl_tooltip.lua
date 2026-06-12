@@ -77,16 +77,3 @@ if (TOOLTIP_MINIMAL) then
 		-- Paint absolutely nothing for the background/container
 	end
 end
-
--- Prevent item tooltips from appearing when hovering over items in the inventory
-local ixChangeTooltip = ChangeTooltip
-
-function ChangeTooltip(panel, ...)
-	if (IsValid(panel) and panel.ClassName == "ixItemIcon") then
-		return
-	end
-
-	if (ixChangeTooltip) then
-		return ixChangeTooltip(panel, ...)
-	end
-end
