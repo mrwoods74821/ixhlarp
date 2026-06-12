@@ -23,14 +23,33 @@ function PLUGIN:Think()
 
 		for id, item in pairs(ix.item.instances) do
 			if (item.rotDuration and item.uniqueID != "rotten_food") then
-				local start = item:GetData("spawnTime")
-				if (!start) then
-					-- Initialize spawnTime on the fly if not set yet
-					item:SetData("spawnTime", currentTime)
-					continue
+				local progress = item:GetData("rotProgress")
+				if (!progress) then
+					local start = item:GetData("spawnTime")
+					if (start) then
+						progress = currentTime - start
+					else
+						progress = 0
+					end
+					item:SetData("rotProgress", progress)
 				end
 
-				if (!item.isLiquid and currentTime - start >= item.rotDuration) then
+				-- Calculate dynamic multiplier
+				local multiplier = 1.0
+				if (item.isMeat and item:GetData("raw", item.defaultRaw)) then
+					multiplier = multiplier * 2.0 -- raw meat rots 2x faster
+				end
+
+				local invID = item.invID
+				if (!invID or invID <= 0) then
+					multiplier = multiplier * 2.0 -- ground items rot 2x faster
+				end
+
+				-- Accumulate progress
+				local newProgress = progress + (15 * multiplier)
+				item:SetData("rotProgress", newProgress)
+
+				if (!item.isLiquid and newProgress >= item.rotDuration) then
 					table.insert(itemsToRot, item)
 				end
 			end

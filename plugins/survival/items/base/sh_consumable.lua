@@ -10,23 +10,25 @@ ITEM.useSound = "items/medshot4.wav"
 
 function ITEM:OnInstanced(invID, x, y)
 	if (self.rotDuration) then
-		self:SetData("spawnTime", os.time())
+		self:SetData("rotProgress", 0)
 	end
 end
 
 function ITEM:GetCondition()
 	if (!self.rotDuration) then return 100 end
-	local start = self:GetData("spawnTime")
-	if (!start) then
-		if (SERVER) then
-			start = os.time()
-			self:SetData("spawnTime", start)
+	local progress = self:GetData("rotProgress")
+	if (!progress) then
+		local start = self:GetData("spawnTime")
+		if (start) then
+			progress = os.time() - start
 		else
-			return 100
+			progress = 0
+		end
+		if (SERVER) then
+			self:SetData("rotProgress", progress)
 		end
 	end
-	local elapsed = os.time() - start
-	return math.Clamp((1 - (elapsed / self.rotDuration)) * 100, 0, 100)
+	return math.Clamp((1 - (progress / self.rotDuration)) * 100, 0, 100)
 end
 
 if (CLIENT) then
@@ -61,6 +63,19 @@ if (CLIENT) then
 			panel:SetTextColor(statusColor)
 			panel:SetText(string.format("Condition: %s (%d%%)", statusText, math.Round(condition)))
 			panel:SizeToContents()
+		end
+
+		if (self.isMeat) then
+			local isRaw = self:GetData("raw", self.defaultRaw)
+			local meatText = isRaw and "Raw" or "Cooked"
+			local meatColor = isRaw and Color(200, 150, 150) or Color(220, 200, 100)
+
+			local meatPanel = tooltip:AddRowAfter("condition", "meatState")
+			if (IsValid(meatPanel)) then
+				meatPanel:SetTextColor(meatColor)
+				meatPanel:SetText(string.format("State: %s", meatText))
+				meatPanel:SizeToContents()
+			end
 		end
 	end
 end

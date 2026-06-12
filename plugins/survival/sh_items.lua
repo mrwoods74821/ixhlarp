@@ -708,6 +708,17 @@ local liquids = {
 	["noodles"] = true
 }
 
+local meatItems = {
+	["leach"] = {defaultRaw = true},
+	["rat_steak"] = {defaultRaw = true},
+	["human_bacon"] = {defaultRaw = false},
+	["human_jerky"] = {defaultRaw = false},
+	["rat_crispy_bits"] = {defaultRaw = false},
+	["rat_skewer"] = {defaultRaw = false},
+	["cat_skewer"] = {defaultRaw = false},
+	["alien_meat"] = {defaultRaw = true},
+}
+
 for uniqueID, data in pairs(consumables) do
 	local itemTable = ix.item.Register(uniqueID, "base_consumable", false, nil, true)
 	if (itemTable) then
@@ -716,6 +727,12 @@ for uniqueID, data in pairs(consumables) do
 		end
 
 		itemTable.isLiquid = (data.isDrink or liquids[uniqueID]) and true or false
+
+		local meatData = meatItems[uniqueID]
+		if (meatData) then
+			itemTable.isMeat = true
+			itemTable.defaultRaw = meatData.defaultRaw
+		end
 
 		itemTable.name = data.name
 		itemTable.description = data.description
