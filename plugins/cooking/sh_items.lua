@@ -5,12 +5,6 @@ local items = {
 		model = "models/hls/hawke/bag_flour_1.mdl",
 		category = "Ingredients"
 	},
-	["cooking_grain"] = {
-		name = "Grain",
-		description = "A bundle of razorgrain, useful for stews and baked goods.",
-		model = "models/mosi/fallout4/props/food/razorgrain.mdl",
-		category = "Ingredients"
-	},
 	["cooking_bone"] = {
 		name = "Bone",
 		description = "A sturdy bone, perfect for making broths and soups.",
@@ -23,34 +17,22 @@ local items = {
 		model = "models/mosi/fnv/props/food/yeast.mdl",
 		category = "Ingredients"
 	},
-	["cooking_broc_flower"] = {
-		name = "Broc Flower",
-		description = "A bright orange Broc Flower, known for its mild herbal and earthy properties.",
-		model = "models/mosi/fnv/props/food/crops/brocflower.mdl",
-		category = "Ingredients"
-	},
-	["cooking_cave_fungus"] = {
-		name = "Cave Fungus",
-		description = "A strange cave fungus, adds a distinct earthy and slightly bitter flavor to dishes.",
-		model = "models/mosi/fnv/props/food/crops/cavefungus.mdl",
-		category = "Ingredients"
-	},
-	["cooking_tobacco"] = {
-		name = "Tobacco",
-		description = "A wild tobacco leaf. Can be dried or used in special brews.",
-		model = "models/mosi/fnv/props/food/crops/coyotetobacco.mdl",
-		category = "Ingredients"
-	},
-	["cooking_glowing_mushrooms"] = {
-		name = "Glowing Mushrooms",
-		description = "A cluster of bioluminescent mushrooms. Radiates a faint, warm light and adds some tang to cooking.",
-		model = "models/mosi/fnv/props/food/crops/glowingmushrooms.mdl",
-		category = "Ingredients"
-	},
 	["cooking_honey_mesquite"] = {
 		name = "Honey Mesquite",
 		description = "A sweet honey mesquite pod, perfect for sweet rolls and sweet pastries.",
 		model = "models/mosi/fnv/props/food/crops/honeymesquite.mdl",
+		category = "Ingredients"
+	},
+	["chicken_egg"] = {
+		name = "Chicken Egg",
+		description = "A fresh, oval chicken egg. Essential for baking, omelets, and doughs.",
+		model = "models/willardnetworks/food/egg1.mdl",
+		category = "Ingredients"
+	},
+	["dough"] = {
+		name = "Dough",
+		description = "A ball of soft, uncooked bread dough. Ready to be shaped and baked.",
+		model = "models/willardnetworks/food/dough.mdl",
 		category = "Ingredients"
 	},
 	["propane_tank"] = {

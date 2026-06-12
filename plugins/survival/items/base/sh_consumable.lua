@@ -99,19 +99,31 @@ ITEM.functions.Consume = {
 		end
 
 		-- Restore survival attributes
-		if (item.hungerRestore and item.hungerRestore != 0) then
+		local hungerRestore = item.hungerRestore or 0
+		local thirstRestore = item.thirstRestore or 0
+		local sleepRestore = item.sleepRestore or 0
+
+		-- Raw meat penalty: 50% less hunger restore
+		if (item.isMeat) then
+			local isRaw = item:GetData("raw", item.defaultRaw)
+			if (isRaw) then
+				hungerRestore = math.floor(hungerRestore * 0.5)
+			end
+		end
+
+		if (hungerRestore and hungerRestore != 0) then
 			local current = char:GetHunger() or 100
-			char:SetHunger(math.Clamp(current + item.hungerRestore, 0, 100))
+			char:SetHunger(math.Clamp(current + hungerRestore, 0, 100))
 		end
 
-		if (item.thirstRestore and item.thirstRestore != 0) then
+		if (thirstRestore and thirstRestore != 0) then
 			local current = char:GetThirst() or 100
-			char:SetThirst(math.Clamp(current + item.thirstRestore, 0, 100))
+			char:SetThirst(math.Clamp(current + thirstRestore, 0, 100))
 		end
 
-		if (item.sleepRestore and item.sleepRestore != 0) then
+		if (sleepRestore and sleepRestore != 0) then
 			local current = char:GetSleep() or 100
-			char:SetSleep(math.Clamp(current + item.sleepRestore, 0, 100))
+			char:SetSleep(math.Clamp(current + sleepRestore, 0, 100))
 		end
 
 		-- Custom callback

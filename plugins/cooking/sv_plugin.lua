@@ -6,6 +6,7 @@ util.AddNetworkString("ixCookingStoveRefuel")
 util.AddNetworkString("ixCookingStoveToggle")
 util.AddNetworkString("ixCookingCampfireAddWood")
 util.AddNetworkString("ixCookingCampfireIgnite")
+util.AddNetworkString("ixCookingCookRecipe")
 
 -- Helper to find and consume an item from inventory
 local function ConsumeItem(client, uniqueID)
@@ -18,6 +19,34 @@ local function ConsumeItem(client, uniqueID)
 	if (item) then
 		item:Remove()
 		return true
+	end
+
+	return false
+end
+
+-- Helper to find and consume a specific raw item (for cook-in-place recipes)
+local function ConsumeSpecificItem(client, uniqueID, bRequireRaw)
+	local char = client:GetCharacter()
+	if (!char) then return false end
+	local inv = char:GetInventory()
+	if (!inv) then return false end
+
+	local itemTable = ix.item.list[uniqueID]
+	local defaultRaw = itemTable and itemTable.defaultRaw or false
+
+	for _, item in pairs(inv:GetItems()) do
+		if (item.uniqueID == uniqueID) then
+			if (bRequireRaw) then
+				local isRaw = item:GetData("raw", defaultRaw)
+				if (isRaw) then
+					item:Remove()
+					return true
+				end
+			else
+				item:Remove()
+				return true
+			end
+		end
 	end
 
 	return false
@@ -196,3 +225,91 @@ function PLUGIN:LoadData()
 		end
 	end
 end
+
+-- Cook Recipe
+net.Receive("ixCookingCookRecipe", function(len, client)
+	local ent = net.ReadEntity()
+	local recipeID = net.ReadString()
+
+	if (!IsValid(ent) or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	if (!ent:GetNetVar("active", false)) then
+		client:Notify("The cooking station is not active!")
+		return
+	end
+
+	local PLUGIN = ix.plugin.Get("cooking")
+	if (!PLUGIN or !PLUGIN.recipes) then
+		return
+	end
+
+	local recipe = nil
+	for _, r in ipairs(PLUGIN.recipes) do
+		if (r.uniqueID == recipeID) then
+			recipe = r
+			break
+		end
+	end
+
+	if (!recipe) then
+		client:Notify("Invalid recipe!")
+		return
+	end
+
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	-- Check if player has all ingredients
+	local inventoryItems = {}
+	for _, item in pairs(inv:GetItems()) do
+		inventoryItems[item.uniqueID] = (inventoryItems[item.uniqueID] or 0) + 1
+	end
+
+	for ingID, amount in pairs(recipe.ingredients) do
+		if ((inventoryItems[ingID] or 0) < amount) then
+			client:Notify("You don't have all the required ingredients!")
+			return
+		end
+	end
+
+	-- Determine if this is a cook-in-place recipe (output == one of the ingredients)
+	local bIsCookInPlace = false
+	for ingID, _ in pairs(recipe.ingredients) do
+		if (ingID == recipe.uniqueID) then
+			bIsCookInPlace = true
+			break
+		end
+	end
+
+	-- Consume ingredients
+	for ingID, amount in pairs(recipe.ingredients) do
+		for i = 1, amount do
+			local bRequireRaw = (bIsCookInPlace and ingID == recipe.uniqueID)
+			local consumed = ConsumeSpecificItem(client, ingID, bRequireRaw)
+			if (!consumed) then
+				client:Notify("Failed to consume ingredients!")
+				return
+			end
+		end
+	end
+
+	-- Spawn the output item
+	local itemData = {}
+	local itemTable = ix.item.list[recipe.uniqueID]
+	if (itemTable and itemTable.isMeat) then
+		itemData.raw = false
+	end
+
+	local bSuccess, error = inv:Add(recipe.uniqueID, 1, itemData)
+	if (!bSuccess) then
+		client:Notify("Failed to add the cooked item to your inventory!")
+		return
+	end
+
+	client:Notify("You cooked " .. recipe.name .. "!")
+	ent:EmitSound("ambient/fire/ignite.wav", 60)
+end)

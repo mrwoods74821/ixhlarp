@@ -224,6 +224,7 @@ function PANEL:PopulateRecipes()
 	end
 
 	for _, recipe in ipairs(PLUGIN.recipes) do
+		local recipe = recipe -- capture for closure
 		-- Only show recipes compatible with the campfire
 		if (recipe.station != "campfire" and recipe.station != "both") then
 			continue
@@ -231,7 +232,7 @@ function PANEL:PopulateRecipes()
 
 		local itemCard = self.scroll:Add("Panel")
 		itemCard:Dock(TOP)
-		itemCard:SetTall(120)
+		itemCard:SetTall(140)
 		itemCard:DockMargin(0, 0, 10, 12)
 		itemCard.Paint = function(this, w, h)
 			DrawDarkPanel(0, 0, w, h, true)
@@ -247,7 +248,7 @@ function PANEL:PopulateRecipes()
 		-- Info Panel (Name + description + time)
 		local infoPanel = itemCard:Add("Panel")
 		infoPanel:SetPos(100, 10)
-		infoPanel:SetSize(250, 100)
+		infoPanel:SetSize(250, 115)
 
 		local nameLbl = infoPanel:Add("DLabel")
 		nameLbl:SetFont("BlackwatchTitleFont14")
@@ -260,21 +261,21 @@ function PANEL:PopulateRecipes()
 		descLbl:SetFont("BlackwatchGenericFont8")
 		descLbl:SetTextColor(COLOR_TEXT_DIM)
 		descLbl:SetText(recipe.description)
-		descLbl:SetPos(0, 20)
-		descLbl:SetSize(250, 45)
+		descLbl:SetPos(0, 32)
+		descLbl:SetSize(250, 55)
 		descLbl:SetWrap(true)
 
 		local timeLbl = infoPanel:Add("DLabel")
 		timeLbl:SetFont("BlackwatchGenericFont10")
 		timeLbl:SetTextColor(Color(255, 180, 80))
 		timeLbl:SetText(string.format("Cook Time: %ds", recipe.cookTime))
-		timeLbl:SetPos(0, 72)
+		timeLbl:SetPos(0, 92)
 		timeLbl:SizeToContents()
 
 		-- Ingredients Required
 		local ingPanel = itemCard:Add("Panel")
 		ingPanel:SetPos(365, 10)
-		ingPanel:SetSize(140, 100)
+		ingPanel:SetSize(140, 115)
 
 		local ingTitle = ingPanel:Add("DLabel")
 		ingTitle:SetFont("BlackwatchGenericFont10")
@@ -302,9 +303,10 @@ function PANEL:PopulateRecipes()
 			ingRow:SetFont("BlackwatchGenericFont8")
 			ingRow:SetTextColor(count >= amount and Color(100, 220, 100) or Color(220, 100, 100))
 			ingRow:SetText(string.format("• %s (%d/%d)", name, count, amount))
-			ingRow:SizeToContents()
+			ingRow:SetWrap(true)
+			ingRow:SetAutoStretchVertical(true)
 			ingRow:Dock(TOP)
-			ingRow:DockMargin(0, 1, 0, 0)
+			ingRow:DockMargin(0, 2, 0, 2)
 		end
 
 		-- Cook Button (Disabled / Prototyping)
@@ -337,8 +339,10 @@ function PANEL:PopulateRecipes()
 				return
 			end
 
-			surface.PlaySound("ambient/fire/ignite.wav")
-			LocalPlayer():Notify("Cooking is currently a prototype. Keep an eye out for future updates!")
+			net.Start("ixCookingCookRecipe")
+				net.WriteEntity(self.entity)
+				net.WriteString(recipe.uniqueID)
+			net.SendToServer()
 		end
 	end
 end

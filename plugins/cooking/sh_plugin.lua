@@ -137,6 +137,100 @@ PLUGIN.recipes = {
 		}
 	},
 	{
+		uniqueID = "human_jerky",
+		name = "Human Jerky",
+		description = "A dried strip of questionable, stringy meat. You try not to think about the donor.",
+		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
+		cookTime = 25,
+		station = "campfire",
+		ingredients = {
+			["human_meat"] = 1,
+			["cooking_bone"] = 1
+		}
+	},
+	{
+		uniqueID = "human_bacon",
+		name = "Human Bacon",
+		description = "A strip of cured, highly fatty meat of extremely suspect origin.",
+		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
+		cookTime = 30,
+		station = "stove",
+		ingredients = {
+			["human_meat"] = 1,
+			["cooking_bone"] = 1
+		}
+	},
+	{
+		uniqueID = "rat_crispy_bits",
+		name = "Rat Crispy Bits",
+		description = "Dehydrated, fried crunchy bits of rat meat. Salty and crispy.",
+		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
+		cookTime = 15,
+		station = "campfire",
+		ingredients = {
+			["rat_steak"] = 1,
+			["cooking_bone"] = 1
+		}
+	},
+	{
+		uniqueID = "human_meat_pie",
+		name = "Human Meat Pie",
+		description = "A rich, flaky pie filled with savory human meat and rich gravy.",
+		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
+		cookTime = 40,
+		station = "stove",
+		ingredients = {
+			["cooking_flour"] = 1,
+			["human_meat"] = 1,
+			["cooking_yeast"] = 1
+		}
+	},
+	{
+		uniqueID = "hot_dog",
+		name = "Hot Dog",
+		description = "A questionable sausage in a dry bun. Best not to ask what animal this was.",
+		model = "models/mosi/fnv/props/food/wastelandhotdog.mdl",
+		cookTime = 15,
+		station = "both",
+		ingredients = {
+			["rat_steak"] = 1,
+			["cooking_flour"] = 1
+		}
+	},
+	{
+		uniqueID = "alien_meat",
+		name = "Grilled Alien Meat",
+		description = "A seared, grilled slab of alien crustacean meat. Tough but nutritious.",
+		model = "models/mosi/fallout4/props/food/mirelurkcake.mdl",
+		cookTime = 25,
+		station = "both",
+		ingredients = {
+			["alien_meat"] = 1
+		}
+	},
+	{
+		uniqueID = "leach",
+		name = "Grilled Leach",
+		description = "A charred, crispy leach. Surprisingly palatable when cooked.",
+		model = "models/mosi/fallout4/props/food/prawn.mdl",
+		cookTime = 15,
+		station = "both",
+		ingredients = {
+			["leach"] = 1
+		}
+	},
+	{
+		uniqueID = "rat_steak",
+		name = "Cooked Rat Steak",
+		description = "A thick, juicy cut of mutated rat meat. Cooked to perfection over an open flame.",
+		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
+		cookTime = 20,
+		station = "both",
+		ingredients = {
+			["rat_steak"] = 1
+		}
+	},
+	{
 		uniqueID = "omelet",
 		name = "Omelet",
 		description = "A giant omelet made from local crustacean eggs. Light and buttery.",
@@ -144,7 +238,7 @@ PLUGIN.recipes = {
 		cookTime = 15,
 		station = "both",
 		ingredients = {
-			["egg_ration_box"] = 1,
+			["chicken_egg"] = 1,
 			["milk"] = 1
 		}
 	}
