@@ -412,20 +412,45 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                 end
 
                 barPnl:SetHelixTooltip(function(tooltip)
-                    local value = math.Clamp(stat.getValue(), 0, 100)
-                    local text, color = stat.getText()
-
                     local title = tooltip:AddRow("name")
-                    title:SetText(stat.name .. " (" .. math.Round(value) .. "%)")
                     title:SetFont("BlackwatchGenericFont10")
                     title:SetTextColor(stat.color)
-                    title:SizeToContents()
-                    
+
                     local desc = tooltip:AddRow("desc")
-                    desc:SetText("Status: " .. text)
                     desc:SetFont("BlackwatchGenericFont8")
                     desc:SetTextColor(Color(180, 180, 180))
-                    desc:SizeToContents()
+
+                    local function updateTooltip()
+                        if (!IsValid(title) or !IsValid(desc) or !IsValid(tooltip)) then return end
+
+                        local value = math.Clamp(stat.getValue(), 0, 100)
+                        local text, color = stat.getText()
+
+                        local newTitleText = stat.name .. " (" .. math.Round(value) .. "%)"
+                        local newDescText = "Status: " .. text
+
+                        if (title:GetText() != newTitleText) then
+                            title:SetText(newTitleText)
+                            title:SizeToContents()
+                        end
+
+                        if (desc:GetText() != newDescText) then
+                            desc:SetText(newDescText)
+                            desc:SizeToContents()
+                        end
+
+                        tooltip:SizeToContents()
+                    end
+
+                    updateTooltip()
+
+                    local oldThink = tooltip.Think
+                    tooltip.Think = function(this)
+                        updateTooltip()
+                        if (oldThink) then
+                            oldThink(this)
+                        end
+                    end
                 end)
             end
 
