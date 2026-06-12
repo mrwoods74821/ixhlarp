@@ -348,7 +348,8 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     getText = function()
                         local text, col = hook.Run("GetInjuredText", LocalPlayer())
                         return text or "Healthy", col or Color(200, 100, 100)
-                    end
+                    end,
+                    color = Color(200, 100, 100)
                 },
                 {
                     name = "Hunger",
@@ -359,7 +360,8 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     getText = function()
                         local text, col = hook.Run("GetHungerText", LocalPlayer())
                         return text or "Satisfied", col or Color(200, 180, 100)
-                    end
+                    end,
+                    color = Color(200, 180, 100)
                 },
                 {
                     name = "Thirst",
@@ -370,7 +372,8 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     getText = function()
                         local text, col = hook.Run("GetThirstText", LocalPlayer())
                         return text or "Dry", col or Color(140, 180, 200)
-                    end
+                    end,
+                    color = Color(140, 180, 200)
                 },
                 {
                     name = "Sleep",
@@ -381,7 +384,8 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     getText = function()
                         local text, col = hook.Run("GetSleepText", LocalPlayer())
                         return text or "Alert", col or Color(120, 100, 180)
-                    end
+                    end,
+                    color = Color(120, 100, 180)
                 }
             }
 
@@ -403,7 +407,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     local fillHeight = h * (value / 100)
                     if (fillHeight > 0) then
                         local fillY = h - fillHeight
-                        draw.RoundedBox(cornerRadius, 0, fillY, w, fillHeight, ColorAlpha(color, 150))
+                        draw.RoundedBox(cornerRadius, 0, fillY, w, fillHeight, ColorAlpha(stat.color, 150))
                     end
                 end
 
@@ -414,7 +418,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     local title = tooltip:AddRow("name")
                     title:SetText(stat.name .. " (" .. math.Round(value) .. "%)")
                     title:SetFont("BlackwatchGenericFont10")
-                    title:SetTextColor(color)
+                    title:SetTextColor(stat.color)
                     title:SizeToContents()
                     
                     local desc = tooltip:AddRow("desc")

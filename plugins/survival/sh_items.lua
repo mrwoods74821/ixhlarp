@@ -657,8 +657,7 @@ for uniqueID, data in pairs(consumables) do
 		itemTable.thirstRestore = data.thirstRestore or 0
 		itemTable.sleepRestore = data.sleepRestore or 0
 		itemTable.useSound = data.isDrink and drinkSounds or eatSounds
-		itemTable.functions = {
-			Consume = CreateConsumeFunction(data.isDrink)
-		}
+		itemTable.functions = itemTable.functions or {}
+		itemTable.functions.Consume = CreateConsumeFunction(data.isDrink)
 	end
 end
