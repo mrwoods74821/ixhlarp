@@ -161,6 +161,12 @@ end
 function PLUGIN:PlayerStartSleeping(ply, bed)
 	if (ply.ixIsSleeping) then return end
 
+	local char = ply:GetCharacter()
+	if (char and (char:GetSleep() or 100) >= 100) then
+		ply:Notify("You are already fully rested.")
+		return
+	end
+
 	ply.ixIsSleeping = true
 	ply.ixSleepBed = bed
 	
@@ -249,6 +255,15 @@ end
 function PLUGIN:PlayerDisconnected(ply)
 	if (ply.ixIsSleeping) then
 		self:PlayerStopSleeping(ply)
+	end
+end
+
+function PLUGIN:CharacterVarChanged(char, varName, oldVar, newVar)
+	if (varName == "sleep" and newVar >= 100) then
+		local ply = char:GetPlayer()
+		if (IsValid(ply) and ply.ixIsSleeping) then
+			self:PlayerStopSleeping(ply)
+		end
 	end
 end
 
