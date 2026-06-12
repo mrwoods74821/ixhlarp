@@ -65,7 +65,7 @@ ix.anim.cremator = {
 -- class table must already exist when SetModelClass runs its validity check.
 -- SetModelClass lowercases the model and GetModelClass re-reads it on every
 -- PlayerModelChanged, so registering late is safe.
-ix.anim.SetModelClass("models/wn7new/combine_cremator/cremator.mdl", "cremator")
+
 
 -- Combine Grunt: transhuman infantry. Entirely custom sequences -- the idle/walk/sprint
 -- overrides below are layered on in sh_plugin.lua (TranslateActivity) so they can react
@@ -124,4 +124,4 @@ ix.anim.grunt = {
 	glide = ACT_GLIDE
 }
 
-ix.anim.SetModelClass("models/characters/combine/combine_grunt.mdl", "grunt")
+

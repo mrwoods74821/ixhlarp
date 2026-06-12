@@ -5,7 +5,7 @@ FACTION.isDefault = true
 FACTION.icon = "icons/npc_icon_vortigaunt.png"
 
 FACTION.models = {
-	"models/synapse/vortigaunt.mdl"
+	"models/c8reforged/aliens/vortigaunt.mdl"
 }
 
 function FACTION:OnCharacterCreated(client, character)
