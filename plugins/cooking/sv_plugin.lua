@@ -2,7 +2,7 @@ local PLUGIN = PLUGIN
 
 util.AddNetworkString("ixCookingStoveOpen")
 util.AddNetworkString("ixCookingCampfireOpen")
-util.AddNetworkString("ixCookingStoveRefuel")
+util.AddNetworkString("ixCookingStoveEjectPropane")
 util.AddNetworkString("ixCookingStoveToggle")
 util.AddNetworkString("ixCookingCampfireAddWood")
 util.AddNetworkString("ixCookingCampfireIgnite")
@@ -52,53 +52,34 @@ local function ConsumeSpecificItem(client, uniqueID, bRequireRaw)
 	return false
 end
 
--- Stow/Unstow Stove logic
-net.Receive("ixCookingStoveToggle", function(len, client)
-	local ent = net.ReadEntity()
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
-		return
-	end
-
-	local bActive = ent:GetNetVar("active", false)
-	if (bActive) then
-		ent:SetNetVar("active", false)
-		ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
-	else
-		local fuel = ent:GetNetVar("fuel", 0)
-		if (fuel <= 0) then
-			client:Notify("The stove has no gas fuel!")
-			return
-		end
-		ent:SetNetVar("active", true)
-		ent:EmitSound("ambient/fire/ignite.wav", 60)
-		ent:EmitSound("ambient/fire/fire_small_loop1.wav", 55, 100, 1, CHAN_WEAPON)
-	end
-end)
-
 -- Refuel Stove
-net.Receive("ixCookingStoveRefuel", function(len, client)
+net.Receive("ixCookingStoveEjectPropane", function(len, client)
 	local ent = net.ReadEntity()
 	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
-	local fuel = ent:GetNetVar("fuel", 0)
-	if (fuel >= 100) then
-		client:Notify("The stove's gas reservoir is already full!")
+	local propaneItem = ent:GetNetVar("propaneItem")
+	if (!propaneItem) then
+		client:Notify("There is no propane canister in this stove!")
 		return
 	end
 
-	if (ConsumeItem(client, "propane_tank")) then
-		ent:SetNetVar("fuel", math.min(100, fuel + 50))
-		ent:EmitSound("ambient/machines/gas_leak_loop1.wav", 60, 120)
-		timer.Simple(1.5, function()
-			if (IsValid(ent)) then
-				ent:StopSound("ambient/machines/gas_leak_loop1.wav")
-			end
-		end)
-		client:Notify("You refueled the stove with a Propane Canister.")
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	local item = ix.item.Instance(0, "propane", { fuel = propaneItem.fuel })
+	if (item) then
+		inv:Add(item.id)
+		ent:SetNetVar("propaneItem", nil)
+		ent:SetNetVar("active", false)
+		ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
+		client:Notify("You removed the propane canister from the stove.")
+		PLUGIN:InterruptCooking(ent, "The propane canister was removed.")
 	else
-		client:Notify("You need a Propane Canister in your inventory to refuel!")
+		client:Notify("Failed to eject propane canister!")
 	end
 end)
 
@@ -115,12 +96,12 @@ net.Receive("ixCookingCampfireAddWood", function(len, client)
 		return
 	end
 
-	if (ConsumeItem(client, "firewood")) then
+	if (ConsumeItem(client, "wood")) then
 		ent:SetNetVar("fuel", math.min(100, fuel + 25))
 		ent:EmitSound("physics/wood/wood_box_impact_bullet3.wav", 60)
-		client:Notify("You added firewood to the campfire.")
+		client:Notify("You added wood to the campfire.")
 	else
-		client:Notify("You need Firewood in your inventory!")
+		client:Notify("You need Wood in your inventory!")
 	end
 end)
 
@@ -152,38 +133,7 @@ net.Receive("ixCookingCampfireIgnite", function(len, client)
 	end
 end)
 
--- Entity Think: Consume fuel over time if active
-function PLUGIN:Think()
-	if ((self.nextFuelTick or 0) < CurTime()) then
-		self.nextFuelTick = CurTime() + 10 -- Tick every 10s
-
-		for _, ent in ipairs(ents.FindByClass("ix_stove")) do
-			if (ent:GetNetVar("active", false)) then
-				local fuel = ent:GetNetVar("fuel", 0)
-				local newFuel = math.max(0, fuel - 1)
-				ent:SetNetVar("fuel", newFuel)
-				if (newFuel <= 0) then
-					ent:SetNetVar("active", false)
-					ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
-				end
-			end
-		end
-
-		for _, ent in ipairs(ents.FindByClass("ix_campfire")) do
-			if (ent:GetNetVar("active", false)) then
-				local fuel = ent:GetNetVar("fuel", 0)
-				local newFuel = math.max(0, fuel - 2) -- Campfires burn faster
-				ent:SetNetVar("fuel", newFuel)
-				if (newFuel <= 0) then
-					ent:SetNetVar("active", false)
-					ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 65)
-				end
-			end
-		end
-	end
-end
-
--- Save/Restore Cookers Data
+-- Ignite/Extinguish Campfire
 function PLUGIN:SaveData()
 	local data = {}
 
@@ -192,7 +142,7 @@ function PLUGIN:SaveData()
 			class = "ix_stove",
 			pos = ent:GetPos(),
 			angles = ent:GetAngles(),
-			fuel = ent:GetNetVar("fuel", 0),
+			propaneItem = ent:GetNetVar("propaneItem"),
 			active = ent:GetNetVar("active", false)
 		}
 	end
@@ -220,7 +170,11 @@ function PLUGIN:LoadData()
 				ent:SetPos(info.pos)
 				ent:SetAngles(info.angles)
 				ent:Spawn()
-				ent:SetNetVar("fuel", info.fuel or 0)
+				if (info.class == "ix_stove") then
+					ent:SetNetVar("propaneItem", info.propaneItem)
+				else
+					ent:SetNetVar("fuel", info.fuel or 0)
+				end
 				ent:SetNetVar("active", info.active or false)
 			end
 		end
@@ -234,14 +188,21 @@ function PLUGIN:Think()
 
 		for _, ent in ipairs(ents.FindByClass("ix_stove")) do
 			if (ent:GetNetVar("active", false)) then
-				local fuel = ent:GetNetVar("fuel", 0)
-				local newFuel = math.max(0, fuel - 1)
-				ent:SetNetVar("fuel", newFuel)
-				if (newFuel <= 0) then
+				local propaneItem = ent:GetNetVar("propaneItem")
+				if (propaneItem) then
+					propaneItem.fuel = math.max(0, propaneItem.fuel - 1)
+					ent:SetNetVar("propaneItem", propaneItem)
+
+					if (propaneItem.fuel <= 0) then
+						ent:SetNetVar("active", false)
+						ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
+						-- Interrupt cooking if fuel runs out
+						self:InterruptCooking(ent, "The stove ran out of propane!")
+					end
+				else
 					ent:SetNetVar("active", false)
 					ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
-					-- Interrupt cooking if fuel runs out
-					self:InterruptCooking(ent, "The stove ran out of fuel!")
+					self:InterruptCooking(ent, "The stove has no fuel source!")
 				end
 			end
 		end
@@ -459,11 +420,17 @@ net.Receive("ixCookingStoveToggle", function(len, client)
 		ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
 		PLUGIN:InterruptCooking(ent, "The stove was turned off.")
 	else
-		local fuel = ent:GetNetVar("fuel", 0)
-		if (fuel <= 0) then
-			client:Notify("The stove has no gas fuel!")
+		local propaneItem = ent:GetNetVar("propaneItem")
+		if (!propaneItem) then
+			client:Notify("There is no propane canister in this stove!")
 			return
 		end
+
+		if (propaneItem.fuel <= 0) then
+			client:Notify("The propane canister is empty!")
+			return
+		end
+
 		ent:SetNetVar("active", true)
 		ent:EmitSound("ambient/fire/ignite.wav", 60)
 		ent:EmitSound("ambient/fire/fire_small_loop1.wav", 55, 100, 1, CHAN_WEAPON)

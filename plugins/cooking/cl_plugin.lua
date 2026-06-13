@@ -9,10 +9,12 @@ net.Receive("ixCookingStoveOpen", function()
 	if (IsValid(ent)) then
 		if (IsValid(ix.gui.stoveMenu)) then
 			ix.gui.stoveMenu:Remove()
-		end
-		ix.gui.stoveMenu = vgui.Create("ixCookingStoveMenu")
-		if (IsValid(ix.gui.stoveMenu)) then
-			ix.gui.stoveMenu:SetEntity(ent)
+			ix.gui.stoveMenu = nil
+		else
+			ix.gui.stoveMenu = vgui.Create("ixCookingStoveMenu")
+			if (IsValid(ix.gui.stoveMenu)) then
+				ix.gui.stoveMenu:SetEntity(ent)
+			end
 		end
 	end
 end)
@@ -22,10 +24,12 @@ net.Receive("ixCookingCampfireOpen", function()
 	if (IsValid(ent)) then
 		if (IsValid(ix.gui.campfireMenu)) then
 			ix.gui.campfireMenu:Remove()
-		end
-		ix.gui.campfireMenu = vgui.Create("ixCookingCampfireMenu")
-		if (IsValid(ix.gui.campfireMenu)) then
-			ix.gui.campfireMenu:SetEntity(ent)
+			ix.gui.campfireMenu = nil
+		else
+			ix.gui.campfireMenu = vgui.Create("ixCookingCampfireMenu")
+			if (IsValid(ix.gui.campfireMenu)) then
+				ix.gui.campfireMenu:SetEntity(ent)
+			end
 		end
 	end
 end)

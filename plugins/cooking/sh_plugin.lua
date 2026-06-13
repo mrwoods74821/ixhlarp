@@ -23,7 +23,7 @@ PLUGIN.recipes = {
 			["headcrab_gland"] = 1,
 			["headcrab_steak"] = 1,
 			["cooking_bone"] = 1,
-			["dirty_water"] = 1
+			["purified_water"] = 1
 		}
 	},
 	{
@@ -40,7 +40,7 @@ PLUGIN.recipes = {
 			["potato"] = 1,
 			["carrot"] = 1,
 			["cooking_bone"] = 1,
-			["dirty_water"] = 1
+			["purified_water"] = 1
 		}
 	},
 	{
@@ -69,7 +69,7 @@ PLUGIN.recipes = {
 		ingredients = {
 			["cat_meat"] = 1,
 			["cooking_bone"] = 1,
-			["dirty_water"] = 1
+			["purified_water"] = 1
 		}
 	},
 	{
@@ -85,7 +85,7 @@ PLUGIN.recipes = {
 			["carrot"] = 1,
 			["potato"] = 1,
 			["cooking_bone"] = 1,
-			["dirty_water"] = 1
+			["purified_water"] = 1
 		}
 	},
 	{

@@ -78,7 +78,7 @@ else
 		name:SizeToContents()
 
 		local active = self:GetNetVar("active", false)
-		local fuel = self:GetNetVar("fuel", 0)
+		local propaneItem = self:GetNetVar("propaneItem")
 
 		local status = container:AddRow("status")
 		status:SetText(string.format("Status: %s", active and "ACTIVE" or "OFF"))
@@ -86,8 +86,13 @@ else
 		status:SizeToContents()
 
 		local fuelRow = container:AddRow("fuel")
-		fuelRow:SetText(string.format("Gas Level: %d%%", fuel))
-		fuelRow:SetTextColor(fuel > 20 and Color(200, 200, 200) or Color(220, 150, 100))
+		if (propaneItem) then
+			fuelRow:SetText(string.format("Propane Gas Level: %d%%", propaneItem.fuel or 0))
+			fuelRow:SetTextColor((propaneItem.fuel or 0) > 20 and Color(200, 200, 200) or Color(220, 100, 100))
+		else
+			fuelRow:SetText("Propane Canister: NOT INSTALLED")
+			fuelRow:SetTextColor(Color(220, 100, 100))
+		end
 		fuelRow:SizeToContents()
 
 		local useTip = container:AddRow("useTip")

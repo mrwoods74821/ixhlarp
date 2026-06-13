@@ -2,6 +2,14 @@ local PLUGIN = PLUGIN
 
 local tools = {
 	{
+		uniqueID = "lighter",
+		name = "Lighter",
+		description = "A small handheld lighter. Useful for starting fires.",
+		model = "models/hls/alyxports/tabletop_lighter.mdl",
+		width = 1,
+		height = 1
+	},	
+	{
 		uniqueID = "flashlight",
 		name = "Flashlight",
 		description = "A handheld flashlight. Provides a beam of light to illuminate dark areas.",

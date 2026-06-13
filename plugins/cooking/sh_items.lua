@@ -34,24 +34,6 @@ local items = {
 		description = "A raw, rubbery gland extracted from a headcrab. Prized by some for its potent flavor and used in stews and soups.",
 		model = "models/hlvr/food/headcrab_gland.mdl",
 		category = "Ingredients"
-	},
-	["propane_tank"] = {
-		name = "Propane Canister",
-		description = "A small, pressurized canister of propane gas, used to fuel stoves.",
-		model = "models/props_junk/propane_tank001a.mdl",
-		category = "Utilities"
-	},
-	["firewood"] = {
-		name = "Firewood",
-		description = "A bundle of dry firewood, essential for lighting and maintaining campfires.",
-		model = "models/props_wasteland/wood_splinter01a.mdl",
-		category = "Utilities"
-	},
-	["matches"] = {
-		name = "Box of Matches",
-		description = "A small cardboard box filled with safety matches, perfect for starting fires.",
-		model = "models/props_lab/box01a.mdl",
-		category = "Utilities"
 	}
 }
 
