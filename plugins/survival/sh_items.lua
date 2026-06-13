@@ -81,7 +81,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 15,
 		sleepRestore = 3,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["lemon_lime_soda"] = {
 		name = "Lemon Lime Soda",
@@ -91,7 +90,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 15,
 		sleepRestore = 3,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["orange_soda"] = {
 		name = "Orange Soda",
@@ -101,7 +99,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 15,
 		sleepRestore = 3,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["beer"] = {
 		name = "Beer",
@@ -111,7 +108,6 @@ local consumables = {
 		thirstRestore = 10,
 		hungerRestore = 3,
 		sleepRestore = -8,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["breens_water"] = {
 		name = "Breen's Water",
@@ -121,7 +117,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 30,
 		sleepRestore = -5,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["breens_strawberry_water"] = {
 		name = "Breen's Strawberry Water",
@@ -131,7 +126,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 40,
 		sleepRestore = -5,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["breens_sparkling_water"] = {
 		name = "Breen's Sparkling Water",
@@ -141,7 +135,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 40,
 		sleepRestore = -5,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["dirty_water"] = {
 		name = "Dirty Water",
@@ -149,7 +142,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/drink/dirtywater.mdl",
 		isDrink = true,
 		thirstRestore = 10,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["lemonade"] = {
 		name = "Lemonade",
@@ -158,7 +150,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 20,
 		sleepRestore = 3,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["milk"] = {
 		name = "Milk",
@@ -168,7 +159,6 @@ local consumables = {
 		thirstRestore = 15,
 		hungerRestore = 8,
 		sleepRestore = -10,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["purified_water"] = {
 		name = "Purified Water",
@@ -176,7 +166,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/drink/water.mdl",
 		isDrink = true,
 		thirstRestore = 40,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["water_ration_bar"] = {
 		name = "Water Flavored Ration Bar",
@@ -186,7 +175,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 15,
 		hungerRestore = 10,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["milk_ration_bar"] = {
 		name = "Milk Flavored Ration Bar",
@@ -197,7 +185,6 @@ local consumables = {
 		thirstRestore = 12,
 		hungerRestore = 15,
 		sleepRestore = -3,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["citrus_ration_bar"] = {
 		name = "Citrus Flavored Ration Bar",
@@ -208,7 +195,6 @@ local consumables = {
 		thirstRestore = 15,
 		hungerRestore = 12,
 		sleepRestore = 3,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["wine_ration_bar"] = {
 		name = "Wine Flavored Ration Bar",
@@ -219,7 +205,6 @@ local consumables = {
 		thirstRestore = 8,
 		hungerRestore = 12,
 		sleepRestore = -8,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["vanilla_ration_bar"] = {
 		name = "Vanilla Flavored Ration Bar",
@@ -229,7 +214,6 @@ local consumables = {
 		isDrink = true,
 		thirstRestore = 12,
 		hungerRestore = 15,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["red_wine"] = {
 		name = "Red Wine",
@@ -239,7 +223,6 @@ local consumables = {
 		thirstRestore = 8,
 		hungerRestore = 3,
 		sleepRestore = -10,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["whiskey"] = {
 		name = "Whiskey",
@@ -249,7 +232,6 @@ local consumables = {
 		thirstRestore = 5,
 		hungerRestore = 1,
 		sleepRestore = -15,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["vodka"] = {
 		name = "Vodka",
@@ -259,7 +241,6 @@ local consumables = {
 		thirstRestore = 3,
 		hungerRestore = 1,
 		sleepRestore = -20,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["white_wine"] = {
 		name = "White Wine",
@@ -269,7 +250,6 @@ local consumables = {
 		thirstRestore = 8,
 		hungerRestore = 3,
 		sleepRestore = -10,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["bourbon"] = {
 		name = "Bourbon",
@@ -279,7 +259,6 @@ local consumables = {
 		thirstRestore = 5,
 		hungerRestore = 1,
 		sleepRestore = -15,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 
 	-- FOOD
@@ -289,7 +268,6 @@ local consumables = {
 		model = "models/hls/alyxports/can_square.mdl",
 		hungerRestore = 15,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["crackers"] = {
 		name = "Crackers",
@@ -297,7 +275,6 @@ local consumables = {
 		model = "models/hls/alyxports/crackers_box.mdl",
 		hungerRestore = 6,
 		thirstRestore = -12,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["egg_ration_box"] = {
 		name = "Egg Flavored Ration Box",
@@ -306,7 +283,6 @@ local consumables = {
 		skin = 0,
 		hungerRestore = 15,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["tuna_ration_box"] = {
 		name = "Tuna Flavored Ration Box",
@@ -315,7 +291,6 @@ local consumables = {
 		skin = 1,
 		hungerRestore = 15,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["poultry_ration_box"] = {
 		name = "Poultry Flavored Ration Box",
@@ -324,7 +299,6 @@ local consumables = {
 		skin = 2,
 		hungerRestore = 18,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["beef_ration_box"] = {
 		name = "Beef Flavored Ration Box",
@@ -333,7 +307,6 @@ local consumables = {
 		skin = 3,
 		hungerRestore = 20,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["salmon_ration_box"] = {
 		name = "Salmon Flavored Ration Box",
@@ -342,7 +315,6 @@ local consumables = {
 		skin = 4,
 		hungerRestore = 18,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["cheap_spam"] = {
 		name = "Cheap Spam",
@@ -351,7 +323,6 @@ local consumables = {
 		skin = 0,
 		hungerRestore = 25,
 		thirstRestore = -10,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["well_off_spam"] = {
 		name = "Well-Off Spam",
@@ -360,7 +331,6 @@ local consumables = {
 		skin = 1,
 		hungerRestore = 35,
 		thirstRestore = -8,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["organic_spam"] = {
 		name = "Organic Spam",
@@ -369,15 +339,6 @@ local consumables = {
 		skin = 2,
 		hungerRestore = 45,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
-	},
-	["omelet_slices"] = {
-		name = "Omelet Slices",
-		description = "Slices of a massive, fluffy omelet seasoned with wild herbs.",
-		model = "models/mosi/fallout4/props/food/deathclawomelette.mdl",
-		hungerRestore = 20,
-		thirstRestore = -2,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["souffle"] = {
 		name = "Souffle",
@@ -386,7 +347,6 @@ local consumables = {
 		hungerRestore = 25,
 		thirstRestore = -2,
 		sleepRestore = 3,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["gourd"] = {
 		name = "Gourd",
@@ -394,7 +354,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/gourd.mdl",
 		hungerRestore = 10,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["human_jerky"] = {
 		name = "Human Jerky",
@@ -403,7 +362,6 @@ local consumables = {
 		skin = 0,
 		hungerRestore = 12,
 		thirstRestore = -12,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["human_bacon"] = {
 		name = "Human Bacon",
@@ -412,7 +370,6 @@ local consumables = {
 		skin = 1,
 		hungerRestore = 15,
 		thirstRestore = -10,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["human_meat"] = {
 		name = "Human Meat",
@@ -420,7 +377,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/humanflesh.mdl",
 		hungerRestore = 20,
 		thirstRestore = -10,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["headcrab_skewer"] = {
 		name = "Headcrab Skewer",
@@ -428,7 +384,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/squirrelonastick.mdl",
 		hungerRestore = 15,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["headcrab_soup"] = {
 		name = "Headcrab Soup",
@@ -436,15 +391,13 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/squirrelsoup.mdl",
 		hungerRestore = 20,
 		thirstRestore = 12,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["headcrab_steak"] = {
 		name = "Headcrab Steak",
-		description = "A thick, juicy cut of mutated Headcrab meat. Chewy but filling.",
+		description = "A thick, juicy cut of Headcrab meat. Chewy but filling.",
 		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
 		hungerRestore = 25,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["headcrab_stew"] = {
 		name = "Headcrab Stew",
@@ -452,7 +405,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/moleratstew.mdl",
 		hungerRestore = 25,
 		thirstRestore = 15,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["headcrab_crispy_bits"] = {
 		name = "Headcrab Crispy Bits",
@@ -460,7 +412,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
 		hungerRestore = 8,
 		thirstRestore = -8,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["mutfruit"] = {
 		name = "Mutfruit",
@@ -468,7 +419,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/mutfruit.mdl",
 		hungerRestore = 6,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["noodles"] = {
 		name = "Noodles",
@@ -476,7 +426,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/noodles.mdl",
 		hungerRestore = 18,
 		thirstRestore = 8,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["leach"] = {
 		name = "Leach",
@@ -484,7 +433,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/prawn.mdl",
 		hungerRestore = 10,
 		thirstRestore = 2,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["omelet"] = {
 		name = "Omelet",
@@ -492,7 +440,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/mirelurkomelette.mdl",
 		hungerRestore = 22,
 		thirstRestore = -2,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["cat_meat"] = {
 		name = "Cat Meat",
@@ -500,7 +447,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/doggietreat.mdl",
 		hungerRestore = 20,
 		thirstRestore = -7,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["cat_skewer"] = {
 		name = "Cat Skewer",
@@ -508,7 +454,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/iguanaonastick.mdl",
 		hungerRestore = 15,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["cat_soup"] = {
 		name = "Cat Soup",
@@ -516,7 +461,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/iguanasoup.mdl",
 		hungerRestore = 20,
 		thirstRestore = 12,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["tarberry"] = {
 		name = "Tarberry",
@@ -524,7 +468,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/tarberry.mdl",
 		hungerRestore = 4,
 		thirstRestore = 4,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["tomato"] = {
 		name = "Tomato",
@@ -532,7 +475,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/tato.mdl",
 		hungerRestore = 6,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["vegetable_soup"] = {
 		name = "Vegetable Soup",
@@ -540,7 +482,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/vegetablesoup.mdl",
 		hungerRestore = 20,
 		thirstRestore = 18,
-		useSound = "npc/barnacle/barnacle_gulp2.wav"
 	},
 	["savory_pie"] = {
 		name = "Savory Pie",
@@ -548,7 +489,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
 		hungerRestore = 25,
 		thirstRestore = -6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["sweet_pie"] = {
 		name = "Sweet Pie",
@@ -557,7 +497,6 @@ local consumables = {
 		hungerRestore = 20,
 		thirstRestore = -4,
 		sleepRestore = 5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["sweet_roll"] = {
 		name = "Sweet Roll",
@@ -566,7 +505,6 @@ local consumables = {
 		hungerRestore = 18,
 		thirstRestore = -4,
 		sleepRestore = 4,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["hot_dog"] = {
 		name = "Hot Dog",
@@ -574,7 +512,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/wastelandhotdog.mdl",
 		hungerRestore = 10,
 		thirstRestore = -6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["apple"] = {
 		name = "Apple",
@@ -582,7 +519,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/crops/apple01.mdl",
 		hungerRestore = 6,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["carrot"] = {
 		name = "Carrot",
@@ -590,7 +526,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/crops/carrot.mdl",
 		hungerRestore = 5,
 		thirstRestore = 4,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["jalapeno"] = {
 		name = "Jalapeno",
@@ -599,7 +534,6 @@ local consumables = {
 		hungerRestore = 2,
 		thirstRestore = -8,
 		sleepRestore = 2,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["pear"] = {
 		name = "Pear",
@@ -607,7 +541,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/crops/pear.mdl",
 		hungerRestore = 6,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["potato"] = {
 		name = "Potato",
@@ -615,7 +548,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/crops/potato.mdl",
 		hungerRestore = 6,
 		thirstRestore = -2,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["orange"] = {
 		name = "Orange",
@@ -623,7 +555,6 @@ local consumables = {
 		model = "models/willardnetworks/food/orange.mdl",
 		hungerRestore = 6,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["pineapple"] = {
 		name = "Pineapple",
@@ -631,7 +562,6 @@ local consumables = {
 		model = "models/willardnetworks/food/pineapple.mdl",
 		hungerRestore = 10,
 		thirstRestore = 8,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["watermelon"] = {
 		name = "Watermelon",
@@ -639,7 +569,6 @@ local consumables = {
 		model = "models/hlvr/food/watermelon01.mdl",
 		hungerRestore = 6,
 		thirstRestore = 20,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["sandwich"] = {
 		name = "Sandwich",
@@ -647,7 +576,6 @@ local consumables = {
 		model = "models/willardnetworks/food/sandwich.mdl",
 		hungerRestore = 22,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["alien_meat"] = {
 		name = "Alien Meat",
@@ -655,7 +583,6 @@ local consumables = {
 		model = "models/mosi/fallout4/props/food/mirelurkcake.mdl",
 		hungerRestore = 25,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["rotten_food"] = {
 		name = "Rotten Food",
@@ -664,7 +591,6 @@ local consumables = {
 		hungerRestore = 2,
 		thirstRestore = -5,
 		sleepRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["baguette"] = {
 		name = "Baguette",
@@ -672,7 +598,6 @@ local consumables = {
 		model = "models/synapse/alyxports/bread01a.mdl",
 		hungerRestore = 15,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["oval_bread"] = {
 		name = "Oval Bread",
@@ -680,7 +605,6 @@ local consumables = {
 		model = "models/synapse/alyxports/bread03a.mdl",
 		hungerRestore = 12,
 		thirstRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["bread_loaf"] = {
 		name = "Bread Loaf",
@@ -688,15 +612,6 @@ local consumables = {
 		model = "models/willardnetworks/food/bread_loaf.mdl",
 		hungerRestore = 18,
 		thirstRestore = -6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
-	},
-	["toast_bread"] = {
-		name = "Toast Bread",
-		description = "A pre-sliced loaf of white bread. Ideal for toasting or sandwiches.",
-		model = "models/willardnetworks/food/wn_food_loaf.mdl",
-		hungerRestore = 10,
-		thirstRestore = -8,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["cabbage"] = {
 		name = "Cabbage",
@@ -704,7 +619,6 @@ local consumables = {
 		model = "models/hlvr/food/cabbage01a.mdl",
 		hungerRestore = 8,
 		thirstRestore = 4,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["zucchini"] = {
 		name = "Zucchini",
@@ -712,7 +626,6 @@ local consumables = {
 		model = "models/hlvr/food/zucchini01a.mdl",
 		hungerRestore = 6,
 		thirstRestore = 3,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["biscuits"] = {
 		name = "Biscuits",
@@ -720,7 +633,6 @@ local consumables = {
 		model = "models/hlvr/food/biscuits_box_1.mdl",
 		hungerRestore = 8,
 		thirstRestore = -10,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["salad"] = {
 		name = "Salad",
@@ -728,7 +640,6 @@ local consumables = {
 		model = "models/mosi/fnv/props/food/desertsalad.mdl",
 		hungerRestore = 12,
 		thirstRestore = 6,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	},
 	["headcrab_gland"] = {
 		name = "Headcrab Gland",
@@ -737,7 +648,6 @@ local consumables = {
 		hungerRestore = 10,
 		thirstRestore = -5,
 		sleepRestore = -5,
-		useSound = "npc/barnacle/barnacle_crunch2.wav"
 	}
 }
 
@@ -763,7 +673,6 @@ local rotDurations = {
 	["vegetable_soup"] = 7200,
 
 	-- Medium Rotting (2.5 hours)
-	["omelet_slices"] = 9000,
 	["souffle"] = 9000,
 	["omelet"] = 9000,
 	["savory_pie"] = 9000,

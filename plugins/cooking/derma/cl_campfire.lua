@@ -12,10 +12,8 @@ function PANEL:Init()
 	self.header.Paint = function(this, w, h)
 		surface.SetDrawColor(30, 20, 5, 245)
 		surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(255, 210, 50, 80)
-		surface.DrawLine(0, h - 1, w, h - 1)
 		surface.SetDrawColor(233, 184, 81, 120)
-		surface.DrawRect(0, h - 2, 120, 2)
+		surface.DrawRect(0, h - 1, w, 1)
 
 		draw.SimpleText("CAMPFIRE CONTROLS & RECIPES", "BlackwatchTitleFont16", 16, h / 2, Color(255, 230, 150), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
@@ -34,7 +32,7 @@ function PANEL:Init()
 
 	self.sidebar = self:Add("Panel")
 	self.sidebar:Dock(LEFT)
-	self.sidebar:SetWide(240)
+	self.sidebar:SetWide(280)
 	self.sidebar:DockPadding(16, 16, 16, 16)
 	self.sidebar.Paint = function(this, w, h)
 		surface.SetDrawColor(25, 18, 6, 245)
@@ -58,6 +56,7 @@ function PANEL:Init()
 	self.statusIndicator.Paint = function(this, w, h)
 		if (!IsValid(self.entity)) then return end
 		local active = self.entity:GetNetVar("active", false)
+		local cooking = self.entity:GetNetVar("cooking")
 
 		surface.SetDrawColor(active and Color(60, 40, 10, 220) or Color(35, 25, 8, 220))
 		surface.DrawRect(0, 0, w, h)
@@ -66,8 +65,17 @@ function PANEL:Init()
 		surface.SetDrawColor(active and Color(249, 222, 98, 80) or Color(120, 100, 60, 40))
 		surface.DrawRect(0, 0, 2, h)
 
-		local txt = active and "BURNING / LIT" or "UNLIT / COLD"
-		local clr = active and Color(249, 222, 98) or Color(150, 130, 80)
+		local txt, clr
+		if (cooking) then
+			local remaining = math.max(0, cooking.finishTime - CurTime())
+			local minutes = math.floor(remaining / 60)
+			local seconds = math.floor(remaining % 60)
+			txt = string.format("COOKING... %02d:%02d", minutes, seconds)
+			clr = Color(249, 222, 98)
+		else
+			txt = active and "BURNING / LIT" or "UNLIT / COLD"
+			clr = active and Color(249, 222, 98) or Color(150, 130, 80)
+		end
 		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
@@ -186,7 +194,8 @@ function PANEL:Init()
 	local campfireMethods = {
 		{ id = nil, label = "ALL" },
 		{ id = "grill", label = "GRILL" },
-		{ id = "pot", label = "POT" }
+		{ id = "pot", label = "POT" },
+		{ id = "raw", label = "RAW" }
 	}
 
 	for _, method in ipairs(campfireMethods) do
@@ -239,6 +248,12 @@ function PANEL:SetEntity(entity)
 	self.entity = entity
 end
 
+function PANEL:Think()
+	if (IsValid(self.entity) and self.entity:GetNetVar("cooking")) then
+		self.statusIndicator:InvalidateLayout()
+	end
+end
+
 function PANEL:PopulateRecipes()
 	self.scroll:Clear()
 
@@ -269,7 +284,7 @@ function PANEL:PopulateRecipes()
 
 		local itemCard = self.scroll:Add("Panel")
 		itemCard:Dock(TOP)
-		itemCard:SetTall(140)
+		itemCard:SetTall(165)
 		itemCard:DockMargin(0, 0, 10, 10)
 		itemCard.Paint = function(this, w, h)
 			surface.SetDrawColor(35, 25, 8, 220)
@@ -296,7 +311,7 @@ function PANEL:PopulateRecipes()
 
 		local infoPanel = itemCard:Add("Panel")
 		infoPanel:SetPos(100, 10)
-		infoPanel:SetSize(280, 115)
+		infoPanel:SetSize(280, 140)
 
 		local nameLbl = infoPanel:Add("DLabel")
 		nameLbl:SetFont("BlackwatchTitleFont14")
@@ -310,19 +325,19 @@ function PANEL:PopulateRecipes()
 		descLbl:SetTextColor(Color(180, 160, 120))
 		descLbl:SetText(recipe.description)
 		descLbl:SetPos(0, 32)
-		descLbl:SetSize(280, 55)
+		descLbl:SetSize(280, 65)
 		descLbl:SetWrap(true)
 
 		local timeLbl = infoPanel:Add("DLabel")
 		timeLbl:SetFont("BlackwatchGenericFont10")
 		timeLbl:SetTextColor(Color(233, 184, 81))
-		timeLbl:SetText(string.format("Cook Time: %ds", recipe.cookTime))
+		timeLbl:SetText(string.format("Cook Time: %d min", recipe.cookTime))
 		timeLbl:SetPos(0, 92)
 		timeLbl:SizeToContents()
 
 		local ingPanel = itemCard:Add("Panel")
 		ingPanel:SetPos(395, 10)
-		ingPanel:SetSize(140, 115)
+		ingPanel:SetSize(160, 140)
 
 		local ingTitle = ingPanel:Add("DLabel")
 		ingTitle:SetFont("BlackwatchGenericFont10")
@@ -353,7 +368,7 @@ function PANEL:PopulateRecipes()
 
 		local cookBtn = itemCard:Add("DButton")
 		cookBtn:SetSize(80, 32)
-		cookBtn:SetPos(545, 46)
+		cookBtn:SetPos(565, 55)
 		cookBtn:SetText("")
 		cookBtn.Paint = function(this, w, h)
 			local hover = this:IsHovered()
@@ -380,6 +395,10 @@ function PANEL:PopulateRecipes()
 			end
 			if (!IsValid(self.entity) or !self.entity:GetNetVar("active", false)) then
 				LocalPlayer():Notify("The campfire is not burning!")
+				return
+			end
+			if (self.entity:GetNetVar("cooking")) then
+				LocalPlayer():Notify("Something is already cooking!")
 				return
 			end
 

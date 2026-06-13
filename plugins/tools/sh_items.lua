@@ -2,12 +2,20 @@ local PLUGIN = PLUGIN
 
 local tools = {
 	{
+		uniqueID = "flashlight",
+		name = "Flashlight",
+		description = "A handheld flashlight. Provides a beam of light to illuminate dark areas.",
+		model = "models/hls/alyxports/flashlight.mdl",
+		width = 1,
+		height = 1
+	},
+	{
 		uniqueID = "coffee_maker",
 		name = "Coffee Maker",
 		description = "A compact, portable coffee maker. For brewing that much-needed morning coffee in the wasteland.",
 		model = "models/hls/alyxports/coffee_maker.mdl",
-		width = 2,
-		height = 2
+		width = 1,
+		height = 1
 	},
 	{
 		uniqueID = "wrench",
@@ -15,7 +23,7 @@ local tools = {
 		description = "A sturdy adjustable wrench. Essential for mechanical repairs and plumbing work.",
 		model = "models/mosi/fallout4/props/junk/adjustablewrench.mdl",
 		width = 1,
-		height = 2
+		height = 1
 	},
 	{
 		uniqueID = "hammer",
@@ -23,22 +31,22 @@ local tools = {
 		description = "A heavy claw hammer. Useful for construction, carpentry, or... other purposes.",
 		model = "models/mosi/fallout4/props/junk/hammer03.mdl",
 		width = 1,
-		height = 2
+		height = 1
 	},
 	{
 		uniqueID = "kettle",
 		name = "Kettle",
 		description = "A metal kettle for boiling water. A staple of any makeshift kitchen.",
 		model = "models/synapse/alyxports/kettle_01.mdl",
-		width = 2,
-		height = 2
+		width = 1,
+		height = 1
 	},
 	{
 		uniqueID = "frying_pan",
 		name = "Frying Pan",
 		description = "A well-worn cast iron frying pan. Perfect for frying up whatever meat you can find.",
 		model = "models/synapse/alyxports/pan_1.mdl",
-		width = 2,
+		width = 1,
 		height = 1
 	},
 	{
@@ -46,15 +54,15 @@ local tools = {
 		name = "Cooking Pot",
 		description = "A large metal cooking pot with a lid. Ideal for soups, stews, and boiling water.",
 		model = "models/synapse/alyxports/pan_2.mdl",
-		width = 2,
-		height = 2
+		width = 1,
+		height = 1
 	},
 	{
 		uniqueID = "flat_top_pan",
 		name = "Flat-Top Pan",
 		description = "A flat griddle pan. Great for making pancakes, toast, or grilling sandwiches.",
 		model = "models/synapse/alyxports/pan_3.mdl",
-		width = 2,
+		width = 1,
 		height = 1
 	},
 	{
@@ -79,7 +87,7 @@ local tools = {
 		description = "A novelty bottle opener shaped like a garden gnome. A collector's item from before the war.",
 		model = "models/synapse/misc_props/synapse_misc_gnome.mdl",
 		width = 1,
-		height = 2
+		height = 1
 	},
 	{
 		uniqueID = "pen_case",

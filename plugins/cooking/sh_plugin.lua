@@ -16,7 +16,7 @@ PLUGIN.recipes = {
 		name = "Headcrab Soup",
 		description = "A warm, greasy broth with bits of boiled Headcrab floating in it.",
 		model = "models/mosi/fallout4/props/food/squirrelsoup.mdl",
-		cookTime = 20,
+		cookTime = 6,
 		station = "both",
 		method = "pot",
 		ingredients = {
@@ -31,7 +31,7 @@ PLUGIN.recipes = {
 		name = "Headcrab Stew",
 		description = "A hearty, thick stew made of Headcrab meat, wild roots, and murky broth.",
 		model = "models/mosi/fallout4/props/food/moleratstew.mdl",
-		cookTime = 30,
+		cookTime = 7,
 		station = "both",
 		method = "pot",
 		ingredients = {
@@ -48,7 +48,7 @@ PLUGIN.recipes = {
 		name = "Salad",
 		description = "A bowl of wilted greens and vegetables. Freshness is questionable.",
 		model = "models/mosi/fnv/props/food/desertsalad.mdl",
-		cookTime = 10,
+		cookTime = 2,
 		station = "both",
 		method = "raw",
 		ingredients = {
@@ -63,7 +63,7 @@ PLUGIN.recipes = {
 		name = "Cat Soup",
 		description = "A thin broth with pieces of cat meat and boiled dandelion greens.",
 		model = "models/mosi/fallout4/props/food/iguanasoup.mdl",
-		cookTime = 25,
+		cookTime = 6,
 		station = "both",
 		method = "pot",
 		ingredients = {
@@ -77,7 +77,7 @@ PLUGIN.recipes = {
 		name = "Vegetable Soup",
 		description = "A nourishing, warm soup brewed from whatever vegetables could be scavenged.",
 		model = "models/mosi/fallout4/props/food/vegetablesoup.mdl",
-		cookTime = 20,
+		cookTime = 5,
 		station = "both",
 		method = "pot",
 		ingredients = {
@@ -93,7 +93,7 @@ PLUGIN.recipes = {
 		name = "Noodles",
 		description = "A cup of instant, warm noodles in a savory broth.",
 		model = "models/mosi/fallout4/props/food/noodles.mdl",
-		cookTime = 15,
+		cookTime = 4,
 		station = "stove",
 		method = "pot",
 		ingredients = {
@@ -107,7 +107,7 @@ PLUGIN.recipes = {
 		name = "Sweet Roll",
 		description = "A beautifully sweet, glazed pastry roll. Let's hope nobody steals it.",
 		model = "models/mosi/fnv/props/food/sweetroll.mdl",
-		cookTime = 30,
+		cookTime = 7,
 		station = "stove",
 		method = "oven",
 		ingredients = {
@@ -122,14 +122,15 @@ PLUGIN.recipes = {
 		name = "Sweet Pie",
 		description = "A delicious, sugar-dusted slice of fruit pie. A true luxury.",
 		model = "models/mosi/fnv/props/food/pie.mdl",
-		cookTime = 40,
+		cookTime = 8,
 		station = "stove",
 		method = "oven",
-		ingredients = {
+			ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
 			["mutfruit"] = 2,
-			["cooking_honey_mesquite"] = 1
+			["cooking_honey_mesquite"] = 1,
+			["purified_water"] = 1
 		}
 	},
 	{
@@ -137,14 +138,15 @@ PLUGIN.recipes = {
 		name = "Savory Pie",
 		description = "A rich, flaky pie filled with a savory mystery meat and rich gravy.",
 		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
-		cookTime = 40,
+		cookTime = 8,
 		station = "stove",
 		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["headcrab_steak"] = 1,
 			["cooking_yeast"] = 1,
-			["potato"] = 1
+			["potato"] = 1,
+			["purified_water"] = 1
 		}
 	},
 	{
@@ -152,7 +154,7 @@ PLUGIN.recipes = {
 		name = "Headcrab Skewer",
 		description = "A small Headcrab skewered on a stick and roasted over a fire.",
 		model = "models/mosi/fallout4/props/food/squirrelonastick.mdl",
-		cookTime = 10,
+		cookTime = 3,
 		station = "campfire",
 		method = "grill",
 		ingredients = {
@@ -165,7 +167,7 @@ PLUGIN.recipes = {
 		name = "Cat Skewer",
 		description = "A tender, charred skewer of alley cat meat.",
 		model = "models/mosi/fallout4/props/food/iguanaonastick.mdl",
-		cookTime = 10,
+		cookTime = 3,
 		station = "campfire",
 		method = "grill",
 		ingredients = {
@@ -178,7 +180,7 @@ PLUGIN.recipes = {
 		name = "Human Jerky",
 		description = "A dried strip of questionable, stringy meat. You try not to think about the donor.",
 		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
-		cookTime = 25,
+		cookTime = 6,
 		station = "campfire",
 		method = "grill",
 		ingredients = {
@@ -191,7 +193,7 @@ PLUGIN.recipes = {
 		name = "Human Bacon",
 		description = "A strip of cured, highly fatty meat of extremely suspect origin.",
 		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
-		cookTime = 30,
+		cookTime = 3,
 		station = "stove",
 		method = "frying_pan",
 		ingredients = {
@@ -204,7 +206,7 @@ PLUGIN.recipes = {
 		name = "Headcrab Crispy Bits",
 		description = "Dehydrated, fried crunchy bits of Headcrab meat. Salty and crispy.",
 		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
-		cookTime = 15,
+		cookTime = 4,
 		station = "stove",
 		method = "frying_pan",
 		ingredients = {
@@ -214,26 +216,11 @@ PLUGIN.recipes = {
 		}
 	},
 	{
-		uniqueID = "human_meat_pie",
-		name = "Human Meat Pie",
-		description = "A rich, flaky pie filled with savory human meat and rich gravy.",
-		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
-		cookTime = 40,
-		station = "stove",
-		method = "oven",
-		ingredients = {
-			["cooking_flour"] = 1,
-			["human_meat"] = 1,
-			["cooking_yeast"] = 1,
-			["potato"] = 1
-		}
-	},
-	{
 		uniqueID = "hot_dog",
 		name = "Hot Dog",
 		description = "A questionable sausage in a dry bun. Best not to ask what animal this was.",
 		model = "models/mosi/fnv/props/food/wastelandhotdog.mdl",
-		cookTime = 15,
+		cookTime = 2,
 		station = "both",
 		method = "frying_pan",
 		ingredients = {
@@ -245,36 +232,36 @@ PLUGIN.recipes = {
 	},
 	{
 		uniqueID = "alien_meat",
-		name = "Grilled Alien Meat",
-		description = "A seared, grilled slab of alien crustacean meat. Tough but nutritious.",
+		name = "Fried Alien Meat",
+		description = "A seared, fried slab of alien crustacean meat. Tough but nutritious.",
 		model = "models/mosi/fallout4/props/food/mirelurkcake.mdl",
-		cookTime = 25,
+		cookTime = 3,
 		station = "both",
-		method = "grill",
+		method = "frying_pan",
 		ingredients = {
 			["alien_meat"] = 1
 		}
 	},
 	{
 		uniqueID = "leach",
-		name = "Grilled Leach",
-		description = "A charred, crispy leach. Surprisingly palatable when cooked.",
+		name = "Fried Leach",
+		description = "A crispy fried leach. Surprisingly palatable when cooked.",
 		model = "models/mosi/fallout4/props/food/prawn.mdl",
-		cookTime = 15,
+		cookTime = 3,
 		station = "both",
-		method = "grill",
+		method = "frying_pan",
 		ingredients = {
 			["leach"] = 1
 		}
 	},
 	{
 		uniqueID = "headcrab_steak",
-		name = "Cooked Headcrab Steak",
-		description = "A thick, juicy cut of mutated Headcrab meat. Cooked to perfection over an open flame.",
+		name = "Fried Headcrab Steak",
+		description = "A thick, juicy cut of mutated Headcrab meat. Fried to perfection in a pan.",
 		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
-		cookTime = 20,
+		cookTime = 4,
 		station = "both",
-		method = "grill",
+		method = "frying_pan",
 		ingredients = {
 			["headcrab_steak"] = 1
 		}
@@ -284,7 +271,7 @@ PLUGIN.recipes = {
 		name = "Omelet",
 		description = "A giant omelet made from local crustacean eggs. Light and buttery.",
 		model = "models/mosi/fallout4/props/food/mirelurkomelette.mdl",
-		cookTime = 15,
+		cookTime = 2,
 		station = "both",
 		method = "frying_pan",
 		ingredients = {
@@ -297,7 +284,7 @@ PLUGIN.recipes = {
 		name = "Baguette",
 		description = "A long, crusty French baguette. Perfect for tearing and dipping.",
 		model = "models/synapse/alyxports/bread01a.mdl",
-		cookTime = 25,
+		cookTime = 7,
 		station = "stove",
 		method = "oven",
 		ingredients = {
@@ -311,7 +298,7 @@ PLUGIN.recipes = {
 		name = "Oval Bread",
 		description = "A round, oval-shaped loaf of bread with a soft crust.",
 		model = "models/synapse/alyxports/bread03a.mdl",
-		cookTime = 25,
+		cookTime = 7,
 		station = "stove",
 		method = "oven",
 		ingredients = {
@@ -325,7 +312,7 @@ PLUGIN.recipes = {
 		name = "Bread Loaf",
 		description = "A thick, hearty loaf of bread. Dense and filling.",
 		model = "models/willardnetworks/food/bread_loaf.mdl",
-		cookTime = 30,
+		cookTime = 8,
 		station = "stove",
 		method = "oven",
 		ingredients = {
@@ -335,15 +322,31 @@ PLUGIN.recipes = {
 		}
 	},
 	{
-		uniqueID = "toast_bread",
-		name = "Toast Bread",
-		description = "A pre-sliced loaf of white bread. Ideal for toasting or sandwiches.",
-		model = "models/willardnetworks/food/bread_loaf.mdl",
-		cookTime = 20,
+		uniqueID = "souffle",
+		name = "Souffle",
+		description = "A baked, fluffy dessert egg dish. Rich, delicate, and deeply satisfying.",
+		model = "models/mosi/fallout4/props/food/deathclawsouffle.mdl",
+		cookTime = 6,
 		station = "stove",
+		method = "oven",
 		ingredients = {
-			["cooking_flour"] = 1,
-			["cooking_yeast"] = 1
+			["egg_ration_box"] = 1,
+			["milk"] = 1,
+			["cooking_flour"] = 1
+		}
+	},
+	{
+		uniqueID = "sandwich",
+		name = "Sandwich",
+		description = "A fresh sandwich made with soft bread, fresh greens, and sliced cold cuts.",
+		model = "models/willardnetworks/food/sandwich.mdl",
+		cookTime = 1,
+		station = "both",
+		method = "raw",
+		ingredients = {
+			["bread_loaf"] = 1,
+			["cabbage"] = 1,
+			["headcrab_steak"] = 1
 		}
 	}
 }
