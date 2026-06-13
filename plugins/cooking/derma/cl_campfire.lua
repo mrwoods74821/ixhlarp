@@ -168,7 +168,56 @@ function PANEL:Init()
 	self.recipesLabel:SetText("AVAILABLE CAMPFIRE RECIPES")
 	self.recipesLabel:SizeToContents()
 	self.recipesLabel:Dock(TOP)
-	self.recipesLabel:DockMargin(0, 0, 0, 12)
+	self.recipesLabel:DockMargin(0, 0, 0, 8)
+
+	-- Method filter toggle bar
+	self.methodFilter = nil
+	self.methodBar = self.content:Add("Panel")
+	self.methodBar:Dock(TOP)
+	self.methodBar:SetTall(32)
+	self.methodBar:DockMargin(0, 0, 0, 10)
+	self.methodBar.Paint = function(_, w, h)
+		surface.SetDrawColor(30, 20, 5, 200)
+		surface.DrawRect(0, 0, w, h)
+		surface.SetDrawColor(255, 210, 50, 40)
+		surface.DrawLine(0, h - 1, w, h - 1)
+	end
+
+	local campfireMethods = {
+		{ id = nil, label = "ALL" },
+		{ id = "grill", label = "GRILL" },
+		{ id = "pot", label = "POT" }
+	}
+
+	for _, method in ipairs(campfireMethods) do
+		local btn = self.methodBar:Add("DButton")
+		btn:SetText("")
+		btn:SetWide(80)
+		btn:Dock(LEFT)
+		btn:DockMargin(0, 4, 6, 4)
+		btn.methodID = method.id
+		btn.Paint = function(this, w, h)
+			local active = self.methodFilter == this.methodID
+			local hover = this:IsHovered()
+			surface.SetDrawColor(active and Color(60, 45, 15, 220) or hover and Color(45, 32, 12, 200) or Color(30, 20, 5, 180))
+			surface.DrawRect(0, 0, w, h)
+			surface.SetDrawColor(active and Color(249, 222, 98, 120) or Color(255, 210, 50, 60))
+			surface.DrawOutlinedRect(0, 0, w, h, 1)
+			if (active) then
+				surface.SetDrawColor(249, 222, 98, 80)
+				surface.DrawRect(0, 0, 2, h)
+			end
+			draw.SimpleText(this.methodID and method.label or "ALL", "BlackwatchGenericFont8", w / 2, h / 2, active and Color(249, 222, 98) or Color(180, 160, 120), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+		btn.DoClick = function()
+			if (self.methodFilter == btn.methodID) then
+				self.methodFilter = nil
+			else
+				self.methodFilter = btn.methodID
+			end
+			self:PopulateRecipes()
+		end
+	end
 
 	self.scroll = self.content:Add("DScrollPanel")
 	self.scroll:Dock(FILL)
@@ -210,6 +259,11 @@ function PANEL:PopulateRecipes()
 	for _, recipe in ipairs(PLUGIN.recipes) do
 		local recipe = recipe
 		if (recipe.station != "campfire" and recipe.station != "both") then
+			continue
+		end
+
+		-- Method filter
+		if (self.methodFilter and recipe.method != self.methodFilter) then
 			continue
 		end
 

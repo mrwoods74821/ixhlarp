@@ -17,9 +17,11 @@ PLUGIN.recipes = {
 		description = "A warm, greasy broth with bits of boiled Headcrab floating in it.",
 		model = "models/mosi/fallout4/props/food/squirrelsoup.mdl",
 		cookTime = 20,
-		station = "both", -- stove, campfire, or both
+		station = "both",
+		method = "pot",
 		ingredients = {
 			["headcrab_gland"] = 1,
+			["headcrab_steak"] = 1,
 			["cooking_bone"] = 1,
 			["dirty_water"] = 1
 		}
@@ -31,10 +33,14 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/moleratstew.mdl",
 		cookTime = 30,
 		station = "both",
+		method = "pot",
 		ingredients = {
 			["headcrab_gland"] = 1,
+			["headcrab_steak"] = 1,
 			["potato"] = 1,
-			["carrot"] = 1
+			["carrot"] = 1,
+			["cooking_bone"] = 1,
+			["dirty_water"] = 1
 		}
 	},
 	{
@@ -43,11 +49,13 @@ PLUGIN.recipes = {
 		description = "A bowl of wilted greens and vegetables. Freshness is questionable.",
 		model = "models/mosi/fnv/props/food/desertsalad.mdl",
 		cookTime = 10,
-		station = "campfire",
+		station = "both",
+		method = "raw",
 		ingredients = {
 			["cabbage"] = 1,
 			["zucchini"] = 1,
-			["tomato"] = 1
+			["tomato"] = 1,
+			["carrot"] = 1
 		}
 	},
 	{
@@ -57,9 +65,11 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/iguanasoup.mdl",
 		cookTime = 25,
 		station = "both",
+		method = "pot",
 		ingredients = {
-			["cat_skewer"] = 1,
-			["cooking_bone"] = 1
+			["cat_meat"] = 1,
+			["cooking_bone"] = 1,
+			["dirty_water"] = 1
 		}
 	},
 	{
@@ -69,10 +79,13 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/vegetablesoup.mdl",
 		cookTime = 20,
 		station = "both",
+		method = "pot",
 		ingredients = {
 			["tomato"] = 1,
 			["carrot"] = 1,
-			["potato"] = 1
+			["potato"] = 1,
+			["cooking_bone"] = 1,
+			["dirty_water"] = 1
 		}
 	},
 	{
@@ -81,10 +94,12 @@ PLUGIN.recipes = {
 		description = "A cup of instant, warm noodles in a savory broth.",
 		model = "models/mosi/fallout4/props/food/noodles.mdl",
 		cookTime = 15,
-		station = "both",
+		station = "stove",
+		method = "pot",
 		ingredients = {
 			["cooking_flour"] = 1,
-			["purified_water"] = 1
+			["purified_water"] = 1,
+			["egg_ration_box"] = 1
 		}
 	},
 	{
@@ -93,11 +108,13 @@ PLUGIN.recipes = {
 		description = "A beautifully sweet, glazed pastry roll. Let's hope nobody steals it.",
 		model = "models/mosi/fnv/props/food/sweetroll.mdl",
 		cookTime = 30,
-		station = "stove", -- Stove only (requires oven)
+		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
-			["cooking_honey_mesquite"] = 1
+			["cooking_honey_mesquite"] = 1,
+			["milk"] = 1
 		}
 	},
 	{
@@ -106,11 +123,13 @@ PLUGIN.recipes = {
 		description = "A delicious, sugar-dusted slice of fruit pie. A true luxury.",
 		model = "models/mosi/fnv/props/food/pie.mdl",
 		cookTime = 40,
-		station = "stove", -- Stove only
+		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
-			["mutfruit"] = 2
+			["mutfruit"] = 2,
+			["cooking_honey_mesquite"] = 1
 		}
 	},
 	{
@@ -119,11 +138,13 @@ PLUGIN.recipes = {
 		description = "A rich, flaky pie filled with a savory mystery meat and rich gravy.",
 		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
 		cookTime = 40,
-		station = "stove", -- Stove only
+		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["headcrab_steak"] = 1,
-			["cooking_yeast"] = 1
+			["cooking_yeast"] = 1,
+			["potato"] = 1
 		}
 	},
 	{
@@ -132,9 +153,11 @@ PLUGIN.recipes = {
 		description = "A small Headcrab skewered on a stick and roasted over a fire.",
 		model = "models/mosi/fallout4/props/food/squirrelonastick.mdl",
 		cookTime = 10,
-		station = "both",
+		station = "campfire",
+		method = "grill",
 		ingredients = {
-			["headcrab_steak"] = 1
+			["headcrab_steak"] = 1,
+			["cooking_bone"] = 1
 		}
 	},
 	{
@@ -143,9 +166,10 @@ PLUGIN.recipes = {
 		description = "A tender, charred skewer of alley cat meat.",
 		model = "models/mosi/fallout4/props/food/iguanaonastick.mdl",
 		cookTime = 10,
-		station = "both",
+		station = "campfire",
+		method = "grill",
 		ingredients = {
-			["headcrab_steak"] = 1, -- fallback/placeholder raw ingredient
+			["cat_meat"] = 1,
 			["cooking_bone"] = 1
 		}
 	},
@@ -156,6 +180,7 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
 		cookTime = 25,
 		station = "campfire",
+		method = "grill",
 		ingredients = {
 			["human_meat"] = 1,
 			["cooking_bone"] = 1
@@ -168,6 +193,7 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/humanmeat.mdl",
 		cookTime = 30,
 		station = "stove",
+		method = "frying_pan",
 		ingredients = {
 			["human_meat"] = 1,
 			["cooking_bone"] = 1
@@ -179,10 +205,12 @@ PLUGIN.recipes = {
 		description = "Dehydrated, fried crunchy bits of Headcrab meat. Salty and crispy.",
 		model = "models/mosi/fallout4/props/food/squirrelcrispybits.mdl",
 		cookTime = 15,
-		station = "campfire",
+		station = "stove",
+		method = "frying_pan",
 		ingredients = {
 			["headcrab_steak"] = 1,
-			["cooking_bone"] = 1
+			["cooking_bone"] = 1,
+			["cooking_flour"] = 1
 		}
 	},
 	{
@@ -192,10 +220,12 @@ PLUGIN.recipes = {
 		model = "models/mosi/fnv/props/food/strangemeatpie.mdl",
 		cookTime = 40,
 		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["human_meat"] = 1,
-			["cooking_yeast"] = 1
+			["cooking_yeast"] = 1,
+			["potato"] = 1
 		}
 	},
 	{
@@ -205,9 +235,12 @@ PLUGIN.recipes = {
 		model = "models/mosi/fnv/props/food/wastelandhotdog.mdl",
 		cookTime = 15,
 		station = "both",
+		method = "frying_pan",
 		ingredients = {
 			["headcrab_steak"] = 1,
-			["cooking_flour"] = 1
+			["cooking_flour"] = 1,
+			["cooking_yeast"] = 1,
+			["purified_water"] = 1
 		}
 	},
 	{
@@ -217,6 +250,7 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/mirelurkcake.mdl",
 		cookTime = 25,
 		station = "both",
+		method = "grill",
 		ingredients = {
 			["alien_meat"] = 1
 		}
@@ -228,6 +262,7 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/prawn.mdl",
 		cookTime = 15,
 		station = "both",
+		method = "grill",
 		ingredients = {
 			["leach"] = 1
 		}
@@ -239,6 +274,7 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/moleratsteak.mdl",
 		cookTime = 20,
 		station = "both",
+		method = "grill",
 		ingredients = {
 			["headcrab_steak"] = 1
 		}
@@ -250,6 +286,7 @@ PLUGIN.recipes = {
 		model = "models/mosi/fallout4/props/food/mirelurkomelette.mdl",
 		cookTime = 15,
 		station = "both",
+		method = "frying_pan",
 		ingredients = {
 			["egg_ration_box"] = 1,
 			["milk"] = 1
@@ -262,6 +299,7 @@ PLUGIN.recipes = {
 		model = "models/synapse/alyxports/bread01a.mdl",
 		cookTime = 25,
 		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
@@ -275,6 +313,7 @@ PLUGIN.recipes = {
 		model = "models/synapse/alyxports/bread03a.mdl",
 		cookTime = 25,
 		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
@@ -288,6 +327,7 @@ PLUGIN.recipes = {
 		model = "models/willardnetworks/food/bread_loaf.mdl",
 		cookTime = 30,
 		station = "stove",
+		method = "oven",
 		ingredients = {
 			["cooking_flour"] = 2,
 			["cooking_yeast"] = 1,
