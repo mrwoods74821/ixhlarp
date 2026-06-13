@@ -110,6 +110,7 @@ PLUGIN.recipes = {
 		cookTime = 7,
 		station = "stove",
 		method = "oven",
+		requiresOil = true,
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
@@ -125,7 +126,8 @@ PLUGIN.recipes = {
 		cookTime = 8,
 		station = "stove",
 		method = "oven",
-			ingredients = {
+		requiresOil = true,
+		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
 			["mutfruit"] = 2,
@@ -141,6 +143,7 @@ PLUGIN.recipes = {
 		cookTime = 8,
 		station = "stove",
 		method = "oven",
+		requiresOil = true,
 		ingredients = {
 			["cooking_flour"] = 1,
 			["headcrab_steak"] = 1,
@@ -196,6 +199,7 @@ PLUGIN.recipes = {
 		cookTime = 3,
 		station = "stove",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["human_meat"] = 1,
 			["cooking_bone"] = 1
@@ -209,6 +213,7 @@ PLUGIN.recipes = {
 		cookTime = 4,
 		station = "stove",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["headcrab_steak"] = 1,
 			["cooking_bone"] = 1,
@@ -223,6 +228,7 @@ PLUGIN.recipes = {
 		cookTime = 2,
 		station = "both",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["headcrab_steak"] = 1,
 			["cooking_flour"] = 1,
@@ -238,6 +244,7 @@ PLUGIN.recipes = {
 		cookTime = 3,
 		station = "both",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["alien_meat"] = 1
 		}
@@ -250,6 +257,7 @@ PLUGIN.recipes = {
 		cookTime = 3,
 		station = "both",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["leach"] = 1
 		}
@@ -262,6 +270,7 @@ PLUGIN.recipes = {
 		cookTime = 4,
 		station = "both",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["headcrab_steak"] = 1
 		}
@@ -274,6 +283,7 @@ PLUGIN.recipes = {
 		cookTime = 2,
 		station = "both",
 		method = "frying_pan",
+		requiresOil = true,
 		ingredients = {
 			["egg_ration_box"] = 1,
 			["milk"] = 1
@@ -287,6 +297,7 @@ PLUGIN.recipes = {
 		cookTime = 7,
 		station = "stove",
 		method = "oven",
+		requiresOil = true,
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
@@ -301,6 +312,7 @@ PLUGIN.recipes = {
 		cookTime = 7,
 		station = "stove",
 		method = "oven",
+		requiresOil = true,
 		ingredients = {
 			["cooking_flour"] = 1,
 			["cooking_yeast"] = 1,
@@ -315,6 +327,7 @@ PLUGIN.recipes = {
 		cookTime = 8,
 		station = "stove",
 		method = "oven",
+		requiresOil = true,
 		ingredients = {
 			["cooking_flour"] = 2,
 			["cooking_yeast"] = 1,
@@ -329,6 +342,7 @@ PLUGIN.recipes = {
 		cookTime = 6,
 		station = "stove",
 		method = "oven",
+		requiresOil = true,
 		ingredients = {
 			["egg_ration_box"] = 1,
 			["milk"] = 1,
@@ -350,3 +364,43 @@ PLUGIN.recipes = {
 		}
 	}
 }
+
+function PLUGIN:GetRecipeOptimalTemp(recipe)
+	if (recipe.optimalTemp) then return recipe.optimalTemp end
+	local method = recipe.method or "pot"
+	if (method == "frying_pan") then
+		return 210
+	elseif (method == "grill") then
+		return 190
+	elseif (method == "pot") then
+		return 100
+	elseif (method == "oven") then
+		return 180
+	end
+	return 150
+end
+
+function PLUGIN:GetRecipePreferredTool(recipe)
+	if (recipe.preferredTool) then return recipe.preferredTool end
+	local method = recipe.method or "pot"
+	if (method == "frying_pan" or method == "grill") then
+		return "frying_pan"
+	elseif (method == "pot") then
+		return "cooking_pot"
+	elseif (method == "oven") then
+		return "flat_top_pan"
+	end
+	return nil
+end
+
+function PLUGIN:GetRecipeActionType(recipe)
+	local method = recipe.method or "pot"
+	if (method == "frying_pan" or method == "grill") then
+		return "flip"
+	elseif (method == "pot") then
+		return "stir"
+	elseif (method == "oven") then
+		return "baste"
+	end
+	return nil
+end

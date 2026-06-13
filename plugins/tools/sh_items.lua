@@ -2,6 +2,14 @@ local PLUGIN = PLUGIN
 
 local tools = {
 	{
+		uniqueID = "matches",
+		name = "Matches",
+		description = "A small box of safety matches, essential for starting fires.",
+		model = "models/hls/alyxports/matchbox_0.mdl",
+		width = 1,
+		height = 1
+	},
+	{
 		uniqueID = "lighter",
 		name = "Lighter",
 		description = "A small handheld lighter. Useful for starting fires.",

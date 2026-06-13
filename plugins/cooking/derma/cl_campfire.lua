@@ -104,16 +104,134 @@ function PANEL:Init()
 
 		local txt, clr
 		if (cooking) then
-			local remaining = math.max(0, cooking.finishTime - CurTime())
-			local minutes = math.floor(remaining / 60)
-			local seconds = math.floor(remaining % 60)
-			txt = string.format("COOKING %02d:%02d", minutes, seconds)
+			txt = "COOKING IN PROGRESS"
 			clr = C.accent
 		else
 			txt = active and "BURNING / LIT" or "UNLIT / COLD"
 			clr = active and C.accent or C.textMuted
 		end
 		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+
+	self.tempLabel = self.sidebar:Add("DLabel")
+	self.tempLabel:SetFont("BlackwatchGenericFont10")
+	self.tempLabel:SetTextColor(C.textMuted)
+	self.tempLabel:SetText("TEMPERATURE")
+	self.tempLabel:SizeToContents()
+	self.tempLabel:Dock(TOP)
+	self.tempLabel:DockMargin(0, 0, 0, 6)
+
+	self.tempBar = self.sidebar:Add("Panel")
+	self.tempBar:Dock(TOP)
+	self.tempBar:SetTall(20)
+	self.tempBar:DockMargin(0, 0, 0, 16)
+	self.tempBar.Paint = function(_, w, h)
+		if (!IsValid(self.entity)) then return end
+		local temp = self.entity:GetNetVar("temperature", 20)
+		local maxTemp = 300
+
+		draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
+		draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
+		draw.RoundedBox(4, 1, 1, w - 2, h - 2, C.bgInput)
+
+		local fillW = math.max(0, (temp / maxTemp) * (w - 4))
+		if (fillW > 0) then
+			local r = math.Clamp((temp - 50) * 1.5, 50, 220)
+			local g = math.Clamp(150 - (temp - 100), 50, 150)
+			local b = math.Clamp(255 - temp, 50, 255)
+			draw.RoundedBox(4, 2, 2, fillW, h - 4, Color(r, g, b, 180))
+			draw.RoundedBox(4, 2, 2, fillW, (h - 4) / 2, Color(255, 255, 255, 30))
+		end
+
+		draw.SimpleText(string.format("%d°C", temp), "BlackwatchGenericFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+
+	self.progressLabel = self.sidebar:Add("DLabel")
+	self.progressLabel:SetFont("BlackwatchGenericFont10")
+	self.progressLabel:SetTextColor(C.textMuted)
+	self.progressLabel:SetText("COOKING PROGRESS")
+	self.progressLabel:SizeToContents()
+	self.progressLabel:Dock(TOP)
+	self.progressLabel:DockMargin(0, 0, 0, 6)
+
+	self.progressBar = self.sidebar:Add("Panel")
+	self.progressBar:Dock(TOP)
+	self.progressBar:SetTall(20)
+	self.progressBar:DockMargin(0, 0, 0, 12)
+	self.progressBar.Paint = function(_, w, h)
+		if (!IsValid(self.entity)) then return end
+		local cooking = self.entity:GetNetVar("cooking")
+		if (!cooking) then return end
+
+		local progress = cooking.progress or 0
+		draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
+		draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
+		draw.RoundedBox(4, 1, 1, w - 2, h - 2, C.bgInput)
+
+		local fillW = math.max(0, (progress / 200) * (w - 4))
+		if (fillW > 0) then
+			local col = Color(150, 150, 220)
+			local stateText = "UNDERCOOKED"
+			if (progress >= 65 and progress <= 95) then
+				col = Color(80, 220, 80)
+				stateText = "PERFECT!"
+			elseif (progress > 95 and progress <= 130) then
+				col = Color(220, 120, 50)
+				stateText = "OVERCOOKED"
+			elseif (progress > 130) then
+				col = Color(220, 50, 50)
+				stateText = "BURNED"
+			end
+
+			if (stateText == "PERFECT!") then
+				local flash = math.abs(math.sin(RealTime() * 8)) * 40
+				col = Color(col.r, col.g + flash, col.b)
+			end
+
+			draw.RoundedBox(4, 2, 2, fillW, h - 4, Color(col.r, col.g, col.b, 180))
+			draw.RoundedBox(4, 2, 2, fillW, (h - 4) / 2, Color(255, 255, 255, 30))
+			draw.SimpleText(string.format("%s (%d%%)", stateText, math.Round(progress)), "BlackwatchGenericFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		else
+			draw.SimpleText("0%", "BlackwatchGenericFont8", w / 2, h / 2, C.textMuted, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
+
+	self.takeOutBtn = self.sidebar:Add("DButton")
+	self.takeOutBtn:SetText("")
+	self.takeOutBtn:SetTall(40)
+	self.takeOutBtn:Dock(TOP)
+	self.takeOutBtn:DockMargin(0, 0, 0, 16)
+	self.takeOutBtn.Paint = function(this, w, h)
+		if (!IsValid(self.entity)) then return end
+		local cooking = self.entity:GetNetVar("cooking")
+		if (!cooking) then return end
+
+		local progress = cooking.progress or 0
+		local isPerfect = progress >= 65 and progress <= 95
+		local hover = this:IsHovered()
+
+		draw.RoundedBox(4, 0, 2, w, h - 2, C.shadowLight)
+		local bg = hover and C.bgButtonHover or C.bgButton
+		draw.RoundedBox(4, 0, 0, w, h, bg)
+		draw.RoundedBox(4, 0, 0, w, h / 2, Color(50, 50, 50, hover and 50 or 30))
+		local border = hover and C.borderBright or C.borderMed
+		draw.RoundedBox(4, 0, 0, w, h, border)
+		draw.RoundedBox(4, 1, 1, w - 2, h - 2, bg)
+
+		local stripeCol = isPerfect and Color(100, 220, 100, 120) or Color(200, 195, 185, 40)
+		surface.SetDrawColor(stripeCol)
+		surface.DrawRect(0, 4, 3, h - 8)
+
+		local txt = isPerfect and "TAKE OUT (PERFECT!)" or "TAKE OUT FOOD"
+		local txtCol = isPerfect and Color(120, 255, 120) or (hover and C.textBright or C.accent)
+		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, txtCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+	self.takeOutBtn.DoClick = function()
+		if (IsValid(self.entity)) then
+			net.Start("ixCookingStopCooking")
+				net.WriteEntity(self.entity)
+			net.SendToServer()
+		end
 	end
 
 	self.fuelLabel = self.sidebar:Add("DLabel")
@@ -324,7 +442,20 @@ function PANEL:SetEntity(entity)
 end
 
 function PANEL:Think()
-	if (IsValid(self.entity) and self.entity:GetNetVar("cooking")) then
+	if (IsValid(self.entity)) then
+		local cooking = self.entity:GetNetVar("cooking")
+		local bCooking = cooking != nil
+
+		if (self.progressLabel) then
+			self.progressLabel:SetVisible(bCooking)
+		end
+		if (self.progressBar) then
+			self.progressBar:SetVisible(bCooking)
+		end
+		if (self.takeOutBtn) then
+			self.takeOutBtn:SetVisible(bCooking)
+		end
+
 		self.statusIndicator:InvalidateLayout()
 	end
 end
@@ -404,7 +535,7 @@ function PANEL:PopulateRecipes()
 		local timeLbl = card:Add("DLabel")
 		timeLbl:SetFont("BlackwatchGenericFont8")
 		timeLbl:SetTextColor(C.textMuted)
-		timeLbl:SetText(string.format("Cook Time: %d min", recipe.cookTime))
+		timeLbl:SetText(string.format("Optimal Cook Time: %d min", recipe.cookTime))
 
 		-- Right panel (ingredients + button)
 		local rightPanel = card:Add("Panel")
@@ -491,16 +622,16 @@ function PANEL:PopulateRecipes()
 			local rightX = w - rightPanelW - pad
 			local contentW = rightX - leftX - 14
 
-			nameLbl:SetPos(leftX, 14)
+			nameLbl:SetPos(leftX, 12)
 			nameLbl:SetWide(contentW)
-			nameLbl:SetTall(18)
+			nameLbl:SetTall(24)
 
-			descLbl:SetPos(leftX, 34)
-			descLbl:SetSize(contentW, math.max(30, h - 108))
+			descLbl:SetPos(leftX, 38)
+			descLbl:SetSize(contentW, math.max(30, h - 114))
 
-			timeLbl:SetPos(leftX, h - 30)
+			timeLbl:SetPos(leftX, h - 32)
 			timeLbl:SetWide(contentW)
-			timeLbl:SetTall(14)
+			timeLbl:SetTall(20)
 
 			rightPanel:SetPos(rightX, 14)
 			rightPanel:SetSize(rightPanelW, h - 28)

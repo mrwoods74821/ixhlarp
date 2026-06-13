@@ -3,5 +3,5 @@ ITEM.description = "A compact Combine pulse weapon."
 ITEM.model = "models/weapons/psmg/w_psmg.mdl"
 ITEM.class = "tfa_osips"
 ITEM.weaponCategory = "primary"
-ITEM.width = 4
-ITEM.height = 2
+ITEM.width = 1
+ITEM.height = 1

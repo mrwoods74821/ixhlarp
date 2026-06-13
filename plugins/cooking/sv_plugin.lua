@@ -7,6 +7,15 @@ util.AddNetworkString("ixCookingStoveToggle")
 util.AddNetworkString("ixCookingCampfireAddWood")
 util.AddNetworkString("ixCookingCampfireIgnite")
 util.AddNetworkString("ixCookingCookRecipe")
+util.AddNetworkString("ixCookingStopCooking")
+
+util.AddNetworkString("ixCookingStoveSetBurnerTarget")
+util.AddNetworkString("ixCookingStoveSetOvenTarget")
+util.AddNetworkString("ixCookingStoveSlotTool")
+util.AddNetworkString("ixCookingStoveCookInSlot")
+util.AddNetworkString("ixCookingStoveRetrieveSlot")
+util.AddNetworkString("ixCookingStoveActiveAction")
+util.AddNetworkString("ixCookingStoveAddOil")
 
 -- Helper to find and consume an item from inventory
 local function ConsumeItem(client, uniqueID)
@@ -70,16 +79,16 @@ net.Receive("ixCookingStoveEjectPropane", function(len, client)
 	local inv = char:GetInventory()
 	if (!inv) then return end
 
-	local item = ix.item.Instance(0, "propane", { fuel = propaneItem.fuel })
-	if (item) then
-		inv:Add(item.id)
+	local fuel = propaneItem.fuel or 100
+	local ok, err = inv:Add("propane", 1, { fuel = fuel })
+	if (ok) then
 		ent:SetNetVar("propaneItem", nil)
 		ent:SetNetVar("active", false)
+		ent:StopSound("ambient/fire/fire_small_loop1.wav")
 		ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
 		client:Notify("You removed the propane canister from the stove.")
-		PLUGIN:InterruptCooking(ent, "The propane canister was removed.")
 	else
-		client:Notify("Failed to eject propane canister!")
+		client:Notify("Failed to eject propane canister: " .. (err == "noFit" and "your inventory is full!" or tostring(err)))
 	end
 end)
 
@@ -115,8 +124,7 @@ net.Receive("ixCookingCampfireIgnite", function(len, client)
 	local bActive = ent:GetNetVar("active", false)
 	if (bActive) then
 		ent:SetNetVar("active", false)
-		ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 65)
-		PLUGIN:InterruptCooking(ent, "The campfire was extinguished.")
+		ent:EmitSound("ambient/fire/gascan_ignite1.wav", 65)
 	else
 		local fuel = ent:GetNetVar("fuel", 0)
 		if (fuel <= 0) then
@@ -143,7 +151,13 @@ function PLUGIN:SaveData()
 			pos = ent:GetPos(),
 			angles = ent:GetAngles(),
 			propaneItem = ent:GetNetVar("propaneItem"),
-			active = ent:GetNetVar("active", false)
+			active = ent:GetNetVar("active", false),
+			burnerTemps = ent:GetNetVar("burnerTemps"),
+			burnerTargets = ent:GetNetVar("burnerTargets"),
+			burnerSettings = ent:GetNetVar("burnerSettings"),
+			ovenTemp = ent:GetNetVar("ovenTemp"),
+			ovenTarget = ent:GetNetVar("ovenTarget"),
+			slots = ent:GetNetVar("slots")
 		}
 	end
 
@@ -153,7 +167,9 @@ function PLUGIN:SaveData()
 			pos = ent:GetPos(),
 			angles = ent:GetAngles(),
 			fuel = ent:GetNetVar("fuel", 0),
-			active = ent:GetNetVar("active", false)
+			active = ent:GetNetVar("active", false),
+			temperature = ent:GetNetVar("temperature", 20),
+			cooking = ent:GetNetVar("cooking")
 		}
 	end
 
@@ -172,175 +188,485 @@ function PLUGIN:LoadData()
 				ent:Spawn()
 				if (info.class == "ix_stove") then
 					ent:SetNetVar("propaneItem", info.propaneItem)
+					
+					local slots = info.slots
+					if (!slots) then
+						slots = {}
+						for i = 1, 8 do
+							slots[i] = {
+								recipeID = nil,
+								progress = 0,
+								perfection = 100,
+								tool = nil,
+								actionType = nil,
+								actionTime = nil,
+								actionCount = 0,
+								actionTotal = 0,
+								hasOil = false
+							}
+						end
+					else
+						for i = 1, 8 do
+							if (slots[i]) then
+								slots[i].hasOil = slots[i].hasOil or false
+							end
+						end
+					end
+					ent:SetNetVar("slots", slots)
+					ent:SetNetVar("burnerTemps", info.burnerTemps or {20, 20, 20, 20})
+					ent:SetNetVar("burnerTargets", info.burnerTargets or {20, 20, 20, 20})
+					ent:SetNetVar("burnerSettings", info.burnerSettings or {0, 0, 0, 0})
+					ent:SetNetVar("ovenTemp", info.ovenTemp or 20)
+					ent:SetNetVar("ovenTarget", info.ovenTarget or 20)
+					ent:SetNetVar("active", info.active or false)
 				else
 					ent:SetNetVar("fuel", info.fuel or 0)
+					ent:SetNetVar("active", info.active or false)
+					ent:SetNetVar("temperature", info.temperature or 20)
+					ent:SetNetVar("cooking", info.cooking)
 				end
-				ent:SetNetVar("active", info.active or false)
 			end
 		end
 	end
 end
 
--- Check if a station is currently cooking and handle completion/interruption
+-- Check if a station is currently cooking and handle temperature/progress
 function PLUGIN:Think()
-	if ((self.nextFuelTick or 0) < CurTime()) then
-		self.nextFuelTick = CurTime() + 10 -- Tick every 10s
+	if ((self.nextThinkTick or 0) < CurTime()) then
+		self.nextThinkTick = CurTime() + 1 -- Run every 1s
+
+		-- Check fuel drain timer (every 10 seconds)
+		local bFuelTick = false
+		if ((self.nextFuelTick or 0) < CurTime()) then
+			self.nextFuelTick = CurTime() + 10
+			bFuelTick = true
+		end
 
 		for _, ent in ipairs(ents.FindByClass("ix_stove")) do
-			if (ent:GetNetVar("active", false)) then
-				local propaneItem = ent:GetNetVar("propaneItem")
-				if (propaneItem) then
-					propaneItem.fuel = math.max(0, propaneItem.fuel - 1)
-					ent:SetNetVar("propaneItem", propaneItem)
-
-					if (propaneItem.fuel <= 0) then
-						ent:SetNetVar("active", false)
-						ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
-						-- Interrupt cooking if fuel runs out
-						self:InterruptCooking(ent, "The stove ran out of propane!")
-					end
-				else
-					ent:SetNetVar("active", false)
-					ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
-					self:InterruptCooking(ent, "The stove has no fuel source!")
+			local slots = ent:GetNetVar("slots")
+			if (!slots) then
+				slots = {}
+				for i = 1, 8 do
+					slots[i] = {
+						recipeID = nil,
+						progress = 0,
+						perfection = 100,
+						tool = nil,
+						actionType = nil,
+						actionTime = nil,
+						actionCount = 0,
+						actionTotal = 0
+					}
 				end
+				ent:SetNetVar("slots", slots)
+			end
+
+			local burnerTemps = ent:GetNetVar("burnerTemps", {20, 20, 20, 20})
+			local burnerTargets = ent:GetNetVar("burnerTargets", {20, 20, 20, 20})
+			local ovenTemp = ent:GetNetVar("ovenTemp", 20)
+			local ovenTarget = ent:GetNetVar("ovenTarget", 20)
+			local propaneItem = ent:GetNetVar("propaneItem")
+
+			-- Check if stove is pulling gas
+			local bAnyActive = false
+			for i = 1, 4 do
+				if (burnerTargets[i] and burnerTargets[i] > 20) then bAnyActive = true end
+			end
+			if (ovenTarget and ovenTarget > 20) then bAnyActive = true end
+
+			-- Check if we have propane and fuel
+			if (bAnyActive) then
+				if (!propaneItem or (propaneItem.fuel or 0) <= 0) then
+					-- No fuel! Force all targets to 20 (Off) and knobs to 0
+					burnerTargets = {20, 20, 20, 20}
+					ovenTarget = 20
+					ent:SetNetVar("burnerTargets", burnerTargets)
+					ent:SetNetVar("burnerSettings", {0, 0, 0, 0})
+					ent:SetNetVar("ovenTarget", ovenTarget)
+					bAnyActive = false
+					
+					ent:StopSound("ambient/fire/fire_small_loop1.wav")
+					ent:EmitSound("ambient/fire/gascan_ignite1.wav", 60)
+				end
+			end
+
+			-- Propane fuel drain (every 10s)
+			if (bAnyActive and bFuelTick and propaneItem) then
+				local activeCount = 0
+				for i = 1, 4 do
+					if (burnerTargets[i] > 20) then activeCount = activeCount + 1 end
+				end
+				if (ovenTarget > 20) then activeCount = activeCount + 1 end
+
+				local drain = math.max(1, activeCount)
+				propaneItem.fuel = math.max(0, (propaneItem.fuel or 100) - drain)
+				ent:SetNetVar("propaneItem", propaneItem)
+
+				if (propaneItem.fuel <= 0) then
+					burnerTargets = {20, 20, 20, 20}
+					ovenTarget = 20
+					ent:SetNetVar("burnerTargets", burnerTargets)
+					ent:SetNetVar("burnerSettings", {0, 0, 0, 0})
+					ent:SetNetVar("ovenTarget", ovenTarget)
+					ent:StopSound("ambient/fire/fire_small_loop1.wav")
+					ent:EmitSound("ambient/fire/gascan_ignite1.wav", 60)
+				end
+			end
+
+			-- Update burner temperatures (approaching targets)
+			local bBurnerChanged = false
+			for i = 1, 4 do
+				local cur = burnerTemps[i] or 20
+				local tar = burnerTargets[i] or 20
+				if (cur != tar) then
+					if (cur < tar) then
+						burnerTemps[i] = math.Approach(cur, tar, 4)
+					else
+						burnerTemps[i] = math.Approach(cur, tar, 2)
+					end
+					bBurnerChanged = true
+				end
+			end
+			if (bBurnerChanged) then
+				ent:SetNetVar("burnerTemps", burnerTemps)
+			end
+
+			-- Update oven temperature
+			if (ovenTemp != ovenTarget) then
+				local newOven = ovenTemp
+				if (ovenTemp < ovenTarget) then
+					newOven = math.Approach(ovenTemp, ovenTarget, 2)
+				else
+					newOven = math.Approach(ovenTemp, ovenTarget, 1)
+				end
+				ent:SetNetVar("ovenTemp", math.Round(newOven))
+				ovenTemp = math.Round(newOven)
+			end
+
+			-- Sync client-side active state
+			local bClientActive = ent:GetNetVar("active", false)
+			if (bAnyActive != bClientActive) then
+				ent:SetNetVar("active", bAnyActive)
+				if (bAnyActive) then
+					ent:EmitSound("ambient/fire/fire_small_loop1.wav", 55, 100, 1, CHAN_WEAPON)
+				else
+					ent:StopSound("ambient/fire/fire_small_loop1.wav")
+				end
+			end
+
+			-- Update slots
+			local bSlotsChanged = false
+			for i = 1, 8 do
+				local slot = slots[i]
+				if (slot and slot.recipeID) then
+					local recipe = nil
+					for _, r in ipairs(self.recipes) do
+						if (r.uniqueID == slot.recipeID) then
+							recipe = r
+							break
+						end
+					end
+
+					if (recipe) then
+						local currentTemp = 20
+						if (i <= 4) then
+							currentTemp = burnerTemps[i] or 20
+						else
+							currentTemp = ovenTemp or 20
+						end
+
+						local optimalTemp = self:GetRecipeOptimalTemp(recipe)
+						local preferredTool = self:GetRecipePreferredTool(recipe)
+
+						if (currentTemp > 60) then
+							local tempRatio = currentTemp / optimalTemp
+							local progressMultiplier = 1
+
+							if (tempRatio < 1) then
+								progressMultiplier = math.max(0.1, tempRatio * tempRatio)
+							else
+								progressMultiplier = tempRatio
+							end
+
+							local optimalTime = recipe.cookTime * 60
+							local progressRate = (100 / optimalTime) * progressMultiplier
+							slot.progress = math.min(200, (slot.progress or 0) + progressRate)
+
+							local hasCorrectTool = (slot.tool == preferredTool)
+
+							if (slot.progress < 130) then
+								-- Underheated/still pre-heating slightly affects the food quality
+								if (tempRatio < 0.9) then
+									slot.perfection = math.max(0, (slot.perfection or 100) - 0.15)
+								end
+
+								if (tempRatio >= 0.8 and tempRatio <= 1.15) then
+									if (hasCorrectTool) then
+										slot.perfection = math.min(100, (slot.perfection or 100) + 0.5)
+									else
+										slot.perfection = math.max(10, (slot.perfection or 100) - 0.2)
+									end
+								elseif (tempRatio < 0.8) then
+									if (hasCorrectTool) then
+										slot.perfection = math.min(100, (slot.perfection or 100) + 0.3)
+									else
+										slot.perfection = math.max(30, (slot.perfection or 100) - 0.1)
+									end
+								else
+									slot.perfection = math.max(0, (slot.perfection or 100) - 1.5)
+								end
+							else
+								slot.perfection = math.max(0, (slot.perfection or 100) - 2.5)
+							end
+
+							local actionType = self:GetRecipeActionType(recipe)
+							if (actionType and slot.progress > 15 and slot.progress < 95) then
+								if (!slot.actionType) then
+									local lastActionTime = slot.lastActionTime or 0
+									if (CurTime() - lastActionTime > 20) then
+										slot.actionType = actionType
+										slot.actionTime = CurTime()
+										slot.lastActionTime = CurTime()
+										slot.actionTotal = (slot.actionTotal or 0) + 1
+									end
+								else
+									if (CurTime() - slot.actionTime > 8) then
+										slot.perfection = math.max(0, (slot.perfection or 100) - 15)
+										slot.actionType = nil
+										slot.actionTime = nil
+									end
+								end
+							end
+
+							bSlotsChanged = true
+						end
+					end
+				end
+			end
+			if (bSlotsChanged) then
+				ent:SetNetVar("slots", slots)
 			end
 		end
 
+		-- Update Campfires
 		for _, ent in ipairs(ents.FindByClass("ix_campfire")) do
-			if (ent:GetNetVar("active", false)) then
+			local active = ent:GetNetVar("active", false)
+			local cooking = ent:GetNetVar("cooking")
+			local currentTemp = ent:GetNetVar("temperature", 20)
+
+			if (active and bFuelTick) then
 				local fuel = ent:GetNetVar("fuel", 0)
-				local newFuel = math.max(0, fuel - 2) -- Campfires burn faster
+				local newFuel = math.max(0, fuel - 2)
 				ent:SetNetVar("fuel", newFuel)
+
 				if (newFuel <= 0) then
 					ent:SetNetVar("active", false)
-					ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 65)
-					-- Interrupt cooking if fuel runs out
-					self:InterruptCooking(ent, "The campfire burned out!")
+					ent:EmitSound("ambient/fire/gascan_ignite1.wav", 65)
+				end
+			end
+
+			active = ent:GetNetVar("active", false)
+
+			local targetTemp = 20
+			if (active) then
+				targetTemp = cooking and 200 or 160
+			end
+
+			local newTemp = currentTemp
+			if (currentTemp < targetTemp) then
+				newTemp = math.Approach(currentTemp, targetTemp, 10)
+			elseif (currentTemp > targetTemp) then
+				newTemp = math.Approach(currentTemp, targetTemp, 5)
+			end
+			if (newTemp != currentTemp) then
+				ent:SetNetVar("temperature", math.Round(newTemp))
+			end
+
+			if (cooking and active and newTemp > 80) then
+				local recipe = nil
+				for _, r in ipairs(self.recipes) do
+					if (r.uniqueID == cooking.recipeID) then
+						recipe = r
+						break
+					end
+				end
+
+				if (recipe) then
+					local optimalTime = recipe.cookTime * 60
+					local progressRate = (100 / optimalTime) * (newTemp / 180)
+					cooking.progress = math.min(200, (cooking.progress or 0) + progressRate)
+					ent:SetNetVar("cooking", cooking)
 				end
 			end
 		end
 	end
-
-	-- Check cooking timers
-	if ((self.nextCookTick or 0) < CurTime()) then
-		self.nextCookTick = CurTime() + 1 -- Check every second
-
-		for _, ent in ipairs(ents.FindByClass("ix_stove")) do
-			self:CheckCooking(ent)
-		end
-
-		for _, ent in ipairs(ents.FindByClass("ix_campfire")) do
-			self:CheckCooking(ent)
-		end
-	end
 end
 
-function PLUGIN:CheckCooking(ent)
-	local cooking = ent:GetNetVar("cooking")
-	if (!cooking) then return end
+-- Set Burner Temperature Target (Off, Low, Med, High settings)
+net.Receive("ixCookingStoveSetBurnerTarget", function(len, client)
+	local ent = net.ReadEntity()
+	local index = net.ReadUInt(3)
+	local setting = net.ReadUInt(3)
 
-	if (cooking.finishTime <= CurTime()) then
-		-- Cooking is done!
-		self:FinishCooking(ent, cooking)
-	end
-end
-
-function PLUGIN:FinishCooking(ent, cooking)
-	local charID = cooking.charID
-	local recipeID = cooking.recipeID
-
-	local char = ix.char.loaded[charID]
-	if (!char) then
-		ent:SetNetVar("cooking", nil)
+	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
-	local client = char:GetPlayer()
-	if (!IsValid(client)) then
-		ent:SetNetVar("cooking", nil)
+	local burnerSettings = ent:GetNetVar("burnerSettings", {0, 0, 0, 0})
+	local burnerTargets = ent:GetNetVar("burnerTargets", {20, 20, 20, 20})
+
+	if (burnerSettings[index]) then
+		setting = math.Clamp(setting, 0, 3)
+		burnerSettings[index] = setting
+
+		local temps = {20, 100, 180, 220}
+		burnerTargets[index] = temps[setting + 1] or 20
+
+		ent:SetNetVar("burnerSettings", burnerSettings)
+		ent:SetNetVar("burnerTargets", burnerTargets)
+		ent:EmitSound("physics/wood/wood_box_impact_hard3.wav", 55, 90 + index * 4)
+	end
+end)
+
+-- Set Oven Temperature Target (Locks if actively baking)
+net.Receive("ixCookingStoveSetOvenTarget", function(len, client)
+	local ent = net.ReadEntity()
+	local target = net.ReadUInt(9)
+
+	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
-	local inv = char:GetInventory()
-	if (!inv) then
-		ent:SetNetVar("cooking", nil)
-		return
-	end
-
-	local PLUGIN = ix.plugin.Get("cooking")
-	local recipe = nil
-	for _, r in ipairs(PLUGIN.recipes) do
-		if (r.uniqueID == recipeID) then
-			recipe = r
+	-- Check if any oven slots (5 to 8) are actively baking
+	local slots = ent:GetNetVar("slots", {})
+	local bIsBaking = false
+	for i = 5, 8 do
+		if (slots[i] and slots[i].recipeID) then
+			bIsBaking = true
 			break
 		end
 	end
 
-	if (!recipe) then
-		ent:SetNetVar("cooking", nil)
+	if (bIsBaking) then
+		client:Notify("The oven temperature dial is locked while baking is in progress!")
 		return
 	end
 
-	-- Spawn the output item
-	local itemData = {}
-	local itemTable = ix.item.list[recipeID]
-	if (itemTable and itemTable.isMeat) then
-		itemData.raw = false
-	end
+	ent:SetNetVar("ovenTarget", math.Clamp(target, 20, 250))
+	ent:EmitSound("physics/wood/wood_box_impact_hard3.wav", 55, 85)
+end)
 
-	local bSuccess, error = inv:Add(recipeID, 1, itemData)
-	if (!bSuccess) then
-		client:Notify("Failed to add the cooked item to your inventory!")
-		ent:SetNetVar("cooking", nil)
+-- Insert or Eject Cooking Tool from Slot
+net.Receive("ixCookingStoveSlotTool", function(len, client)
+	local ent = net.ReadEntity()
+	local slotID = net.ReadUInt(4)
+	local action = net.ReadString()
+
+	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
-	client:Notify("You finished cooking " .. recipe.name .. "!")
-	ent:EmitSound("ambient/levels/canals/windchime2.wav", 60)
-	ent:SetNetVar("cooking", nil)
-end
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
 
-function PLUGIN:InterruptCooking(ent, reason)
-	local cooking = ent:GetNetVar("cooking")
-	if (!cooking) then return end
+	local slots = ent:GetNetVar("slots")
+	if (!slots or !slots[slotID]) then return end
 
-	local char = ix.char.loaded[cooking.charID]
-	if (char) then
-		local client = char:GetPlayer()
-		if (IsValid(client)) then
-			client:Notify("Cooking interrupted! " .. reason)
+	local slot = slots[slotID]
+
+	if (action == "insert") then
+		local toolID = net.ReadString()
+		if (slot.tool) then
+			client:Notify("This slot already has cookware installed!")
+			return
+		end
+
+		-- Enforce slot-cookware restrictions
+		if (slotID >= 1 and slotID <= 4) then
+		if (toolID != "frying_pan" and toolID != "cooking_pot") then
+			client:Notify("Only Stove Cookware (Frying Pan, Cooking Pot) can be installed on burners!")
+				return
+			end
+		elseif (slotID >= 5 and slotID <= 8) then
+			if (toolID != "flat_top_pan") then
+				client:Notify("Only Oven Cookware (Flat-Top Pan) can be installed in oven cavity slots!")
+				return
+			end
+		end
+
+		local toolItem = inv:HasItem(toolID)
+		if (toolItem) then
+			toolItem:Remove()
+			slot.tool = toolID
+			ent:SetNetVar("slots", slots)
+			ent:EmitSound("ambient/machines/keyboard5_clicks.wav", 60)
+			client:Notify(string.format("You placed the %s in Slot %d.", toolItem.name or toolID, slotID))
+		else
+			client:Notify("You do not have this cooking tool in your inventory!")
+		end
+	elseif (action == "eject") then
+		local toolID = slot.tool
+		if (!toolID) then
+			client:Notify("There is no tool in this slot!")
+			return
+		end
+
+		local toolName = ix.item.list[toolID] and ix.item.list[toolID].name or toolID
+		local ok, err = inv:Add(toolID, 1)
+		if (ok) then
+			slot.tool = nil
+			slot.hasOil = false
+			ent:SetNetVar("slots", slots)
+			ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
+			client:Notify(string.format("You removed the %s from Slot %d.", toolName, slotID))
+		else
+			client:Notify("Failed to eject tool: your inventory is full!")
+		end
+	end
+end)
+
+-- Start Cooking Recipe in Slot
+net.Receive("ixCookingStoveCookInSlot", function(len, client)
+	local ent = net.ReadEntity()
+	local slotID = net.ReadUInt(4)
+	local recipeID = net.ReadString()
+
+	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	local slots = ent:GetNetVar("slots")
+	if (!slots or !slots[slotID]) then return end
+
+	local slot = slots[slotID]
+	if (slot.recipeID) then
+		client:Notify("There is already food cooking in this slot!")
+		return
+	end
+
+	if (!slot.tool) then
+		client:Notify("You must install cookware in this slot first!")
+		return
+	end
+
+	local burnerTargets = ent:GetNetVar("burnerTargets", {20, 20, 20, 20})
+	local ovenTarget = ent:GetNetVar("ovenTarget", 20)
+
+	if (slotID >= 1 and slotID <= 4) then
+		if (!burnerTargets[slotID] or burnerTargets[slotID] <= 20) then
+			client:Notify("This burner is turned off! Turn the burner dial first.")
+			return
+		end
+	elseif (slotID >= 5 and slotID <= 8) then
+		if (!ovenTarget or ovenTarget <= 20) then
+			client:Notify("The oven is turned off! Turn the oven dial first.")
+			return
 		end
 	end
 
-	ent:SetNetVar("cooking", nil)
-end
-
--- Cook Recipe
-net.Receive("ixCookingCookRecipe", function(len, client)
-	local ent = net.ReadEntity()
-	local recipeID = net.ReadString()
-
-	if (!IsValid(ent) or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
-		return
-	end
-
-	if (!ent:GetNetVar("active", false)) then
-		client:Notify("The cooking station is not active!")
-		return
-	end
-
-	-- Check if already cooking
-	if (ent:GetNetVar("cooking")) then
-		client:Notify("Something is already cooking!")
-		return
-	end
-
 	local PLUGIN = ix.plugin.Get("cooking")
-	if (!PLUGIN or !PLUGIN.recipes) then
-		return
-	end
-
 	local recipe = nil
 	for _, r in ipairs(PLUGIN.recipes) do
 		if (r.uniqueID == recipeID) then
@@ -359,7 +685,7 @@ net.Receive("ixCookingCookRecipe", function(len, client)
 	local inv = char:GetInventory()
 	if (!inv) then return end
 
-	-- Check if player has all ingredients
+	-- Check ingredients
 	local inventoryItems = {}
 	for _, item in pairs(inv:GetItems()) do
 		inventoryItems[item.uniqueID] = (inventoryItems[item.uniqueID] or 0) + 1
@@ -372,7 +698,12 @@ net.Receive("ixCookingCookRecipe", function(len, client)
 		end
 	end
 
-	-- Determine if this is a cook-in-place recipe
+	-- Check oil requirement
+	if (recipe.requiresOil and !slot.hasOil) then
+		client:Notify("This recipe requires the cookware to be prepped with oil first!")
+		return
+	end
+
 	local bIsCookInPlace = false
 	for ingID, _ in pairs(recipe.ingredients) do
 		if (ingID == recipeID) then
@@ -393,46 +724,208 @@ net.Receive("ixCookingCookRecipe", function(len, client)
 		end
 	end
 
-	-- Start cooking timer
-	local cookTimeSeconds = recipe.cookTime * 60
-	local finishTime = CurTime() + cookTimeSeconds
+	-- Initialize slot cooking state
+	slot.recipeID = recipeID
+	slot.progress = 0
+	slot.perfection = 100
+	slot.actionType = nil
+	slot.actionTime = nil
+	slot.actionCount = 0
+	slot.actionTotal = 0
+	slot.lastActionTime = CurTime()
+	slot.hasOil = false
 
-	ent:SetNetVar("cooking", {
-		recipeID = recipeID,
-		finishTime = finishTime,
-		charID = char:GetID()
-	})
-
-	client:Notify("Started cooking " .. recipe.name .. "! It will be ready in " .. recipe.cookTime .. " minutes.")
-	ent:EmitSound("ambient/fire/ignite.wav", 60)
+	ent:SetNetVar("slots", slots)
+	ent:EmitSound("ambient/fire/gascan_ignite1.wav", 60)
+	client:Notify("Started cooking " .. recipe.name .. " in Slot " .. slotID .. "!")
 end)
 
--- Stow/Unstow Stove logic
-net.Receive("ixCookingStoveToggle", function(len, client)
+-- Retrieve / Stop Cooking in Slot
+net.Receive("ixCookingStoveRetrieveSlot", function(len, client)
 	local ent = net.ReadEntity()
+	local slotID = net.ReadUInt(4)
+
 	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
-	local bActive = ent:GetNetVar("active", false)
-	if (bActive) then
-		ent:SetNetVar("active", false)
-		ent:EmitSound("ambient/fire/mtv_fire_extinguish_01.wav", 60)
-		PLUGIN:InterruptCooking(ent, "The stove was turned off.")
+	local slots = ent:GetNetVar("slots")
+	if (!slots or !slots[slotID]) then return end
+
+	local slot = slots[slotID]
+	if (!slot.recipeID) then
+		client:Notify("There is nothing cooking in this slot!")
+		return
+	end
+
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	local recipeID = slot.recipeID
+	local progress = slot.progress or 0
+	local perfection = slot.perfection or 100
+
+	local state = "undercooked"
+	if (progress >= 65 and progress <= 95) then
+		state = "perfect"
+	elseif (progress > 95 and progress <= 130) then
+		state = "overcooked"
+	elseif (progress > 130) then
+		state = "burned"
+	end
+
+	local PLUGIN = ix.plugin.Get("cooking")
+	local recipe = nil
+	for _, r in ipairs(PLUGIN.recipes) do
+		if (r.uniqueID == recipeID) then
+			recipe = r
+			break
+		end
+	end
+
+	if (!recipe) then
+		slot.recipeID = nil
+		ent:SetNetVar("slots", slots)
+		return
+	end
+
+	local bBuffActive = false
+	if (state == "perfect" and perfection >= 80) then
+		bBuffActive = true
+	end
+
+	local itemData = {
+		cookedState = state,
+		toolUsed = slot.tool or "none",
+		buffActive = bBuffActive
+	}
+
+	local itemTable = ix.item.list[recipeID]
+	if (itemTable and itemTable.isMeat) then
+		itemData.raw = false
+	end
+
+	local bSuccess, error = inv:Add(recipeID, 1, itemData)
+	if (!bSuccess) then
+		client:Notify("Failed to retrieve item: your inventory is full!")
+		return
+	end
+
+	local stateNames = {
+		undercooked = "Undercooked",
+		perfect = bBuffActive and "Flawless!" or "Perfect",
+		overcooked = "Overcooked",
+		burned = "Burned"
+	}
+
+	client:Notify(string.format("You retrieved %s (%s) from Slot %d!", recipe.name, stateNames[state], slotID))
+
+	if (state == "perfect") then
+		ent:EmitSound("ambient/levels/canals/windchime2.wav", 60)
 	else
-		local propaneItem = ent:GetNetVar("propaneItem")
-		if (!propaneItem) then
-			client:Notify("There is no propane canister in this stove!")
-			return
-		end
+		ent:EmitSound("ambient/fire/gascan_ignite1.wav", 60)
+	end
 
-		if (propaneItem.fuel <= 0) then
-			client:Notify("The propane canister is empty!")
-			return
-		end
+	-- Reset slot
+	slot.recipeID = nil
+	slot.progress = 0
+	slot.perfection = 100
+	slot.actionType = nil
+	slot.actionTime = nil
+	slot.actionCount = 0
+	slot.actionTotal = 0
 
-		ent:SetNetVar("active", true)
-		ent:EmitSound("ambient/fire/ignite.wav", 60)
-		ent:EmitSound("ambient/fire/fire_small_loop1.wav", 55, 100, 1, CHAN_WEAPON)
+	ent:SetNetVar("slots", slots)
+end)
+
+-- Active Spatula Action (Flip / Stir / Baste)
+net.Receive("ixCookingStoveActiveAction", function(len, client)
+	local ent = net.ReadEntity()
+	local slotID = net.ReadUInt(4)
+
+	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	local slots = ent:GetNetVar("slots")
+	if (!slots or !slots[slotID]) then return end
+
+	local slot = slots[slotID]
+	if (!slot.recipeID or !slot.actionType) then
+		return
+	end
+
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv or !inv:HasItem("spatula")) then
+		client:Notify("You need a Spatula in your inventory to perform this action!")
+		return
+	end
+
+	local actionType = slot.actionType
+	slot.actionType = nil
+	slot.actionTime = nil
+	slot.actionCount = (slot.actionCount or 0) + 1
+	slot.perfection = math.min(100, (slot.perfection or 100) + 15)
+
+	ent:SetNetVar("slots", slots)
+
+	if (actionType == "flip") then
+		ent:EmitSound("physics/body/body_medium_impact_soft1.wav", 60, 110)
+		client:Notify("You flipped the food!")
+	elseif (actionType == "stir") then
+		ent:EmitSound("ambient/water/sizzle1.wav", 60, 100)
+		client:Notify("You stirred the mixture!")
+	elseif (actionType == "baste") then
+		ent:EmitSound("physics/flesh/flesh_squishy_impact_02.wav", 60, 95)
+		client:Notify("You basted the bake!")
+	end
+end)
+
+-- Add Oil to Cookware Slot as Prep
+net.Receive("ixCookingStoveAddOil", function(len, client)
+	local ent = net.ReadEntity()
+	local slotID = net.ReadUInt(4)
+
+	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	local slots = ent:GetNetVar("slots")
+	if (!slots or !slots[slotID]) then return end
+
+	local slot = slots[slotID]
+	if (!slot.tool) then
+		client:Notify("You must install cookware first!")
+		return
+	end
+
+	if (slot.recipeID) then
+		client:Notify("You cannot prep with oil while food is cooking!")
+		return
+	end
+
+	if (slot.hasOil) then
+		client:Notify("This cookware is already prepped with oil!")
+		return
+	end
+
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	local oilItem = inv:HasItem("oil")
+	if (oilItem) then
+		oilItem:Remove()
+		slot.hasOil = true
+		ent:SetNetVar("slots", slots)
+		ent:EmitSound("physics/flesh/flesh_squishy_impact_hard1.wav", 65, 110)
+		client:Notify("You prepped the cookware with oil.")
+	else
+		client:Notify("You don't have any oil in your inventory!")
 	end
 end)

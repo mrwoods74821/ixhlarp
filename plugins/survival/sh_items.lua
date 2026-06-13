@@ -37,6 +37,31 @@ local function CreateConsumeFunction(isDrink)
 			local thirstRestore = item.thirstRestore or 0
 			local sleepRestore = item.sleepRestore or 0
 
+			local cookedState = item:GetData("cookedState")
+			if (cookedState) then
+				if (cookedState == "undercooked") then
+					hungerRestore = math.Round(hungerRestore * 0.5)
+				elseif (cookedState == "overcooked") then
+					hungerRestore = math.Round(hungerRestore * 0.7)
+				elseif (cookedState == "burned") then
+					hungerRestore = math.Round(hungerRestore * 0.3)
+					thirstRestore = thirstRestore - 10
+				elseif (cookedState == "perfect" and item:GetData("buffActive", false)) then
+					local tool = item:GetData("toolUsed")
+					if (tool == "frying_pan") then
+						client:SetHealth(math.min(client:GetMaxHealth(), client:Health() + 25))
+						client:Notify("You feel energized by a perfectly seared meal! (+25 Health)")
+					elseif (tool == "pot") then
+						client:SetArmor(math.min(100, client:Armor() + 20))
+						client:Notify("You feel warmed by a perfectly simmered soup! (+20 Armor)")
+					else
+						client:SetHealth(math.min(client:GetMaxHealth(), client:Health() + 15))
+						client:SetArmor(math.min(100, client:Armor() + 15))
+						client:Notify("You feel invigorated by a perfect oven bake! (+15 HP, +15 Armor)")
+					end
+				end
+			end
+
 			if (item.isLiquid and item:GetCondition() <= 0) then
 				hungerRestore = 5
 				thirstRestore = -5
@@ -747,6 +772,30 @@ for uniqueID, data in pairs(consumables) do
 
 		itemTable.name = data.name
 		itemTable.description = data.description
+		itemTable.GetDescription = function(self)
+			local desc = self.description
+			local state = self:GetData("cookedState")
+			if (state) then
+				local stateNames = {
+					undercooked = "Undercooked",
+					perfect = "Perfectly Cooked",
+					overcooked = "Overcooked",
+					burned = "Burned"
+				}
+				desc = desc .. "\n\nCooking Quality: " .. stateNames[state]
+				if (state == "perfect" and self:GetData("buffActive", false)) then
+					local tool = self:GetData("toolUsed")
+					if (tool == "frying_pan") then
+						desc = desc .. "\n[Active Buff: Perfect Sear] +25 HP on Eat"
+					elseif (tool == "pot") then
+						desc = desc .. "\n[Active Buff: Perfect Simmer] +20 Armor on Eat"
+					else
+						desc = desc .. "\n[Active Buff: Perfect Oven Bake] +15 HP, +15 Armor on Eat"
+					end
+				end
+			end
+			return desc
+		end
 		itemTable.model = data.model
 		itemTable.width = 1
 		itemTable.height = 1

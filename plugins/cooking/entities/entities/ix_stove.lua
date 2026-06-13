@@ -17,8 +17,27 @@ function ENT:Initialize()
 			phys:EnableMotion(false)
 		end
 
+		local slots = {}
+		for i = 1, 8 do
+			slots[i] = {
+				recipeID = nil,
+				progress = 0,
+				perfection = 100,
+				tool = nil,
+				actionType = nil,
+				actionTime = nil,
+				actionCount = 0,
+				actionTotal = 0,
+				hasOil = false
+			}
+		end
+		self:SetNetVar("slots", slots)
+		self:SetNetVar("burnerTemps", {20, 20, 20, 20})
+		self:SetNetVar("burnerTargets", {20, 20, 20, 20})
+		self:SetNetVar("burnerSettings", {0, 0, 0, 0})
+		self:SetNetVar("ovenTemp", 20)
+		self:SetNetVar("ovenTarget", 20)
 		self:SetNetVar("active", false)
-		self:SetNetVar("fuel", 0)
 	end
 end
 
@@ -106,9 +125,9 @@ else
 			local dlight = DynamicLight(self:EntIndex())
 			if (dlight) then
 				dlight.pos = self:GetPos() + self:GetUp() * 32
-				dlight.r = 100
-				dlight.g = 150
-				dlight.b = 255 -- Blue propane flame light
+				dlight.r = 255
+				dlight.g = 120
+				dlight.b = 30 -- Orange propane flame light
 				dlight.brightness = 0.8
 				dlight.Decay = 1000
 				dlight.Size = 96

@@ -39,8 +39,27 @@ local C = {
 	shadowLight = Color(0, 0, 0, 40),
 }
 
+local function SetupButtonSounds(btn, isTransition)
+	if (!IsValid(btn)) then return end
+	local oldOnCursorEntered = btn.OnCursorEntered
+	btn.OnCursorEntered = function(this, ...)
+		surface.PlaySound("buttons/button15.wav")
+		if (oldOnCursorEntered) then oldOnCursorEntered(this, ...) end
+	end
+
+	local oldDoClick = btn.DoClick
+	btn.DoClick = function(this, ...)
+		if (isTransition) then
+			surface.PlaySound("buttons/lightswitch2.wav")
+		else
+			surface.PlaySound("buttons/button14.wav")
+		end
+		if (oldDoClick) then oldDoClick(this, ...) end
+	end
+end
+
 function PANEL:Init()
-	self:SetSize(ScrW() * 0.75, ScrH() * 0.65)
+	self:SetSize(ScrW() * 0.75, ScrH() * 0.72)
 	self:Center()
 	self:MakePopup()
 
@@ -53,8 +72,14 @@ function PANEL:Init()
 		draw.RoundedBox(0, 0, 0, w, h, C.bgHeader)
 		surface.SetDrawColor(C.borderMed)
 		surface.DrawRect(0, h - 1, w, 1)
-		draw.SimpleText("GAS STOVE CONTROLS & RECIPES", "BlackwatchTitleFont16", 16, h / 2, C.text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		draw.SimpleText("GAS STOVE CONTROLS", "BlackwatchTitleFont16", 16, h / 2, C.text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
+
+	-- Tab Container inside Header (aligned to the right)
+	local tabContainer = self.header:Add("Panel")
+	tabContainer:Dock(RIGHT)
+	tabContainer:SetWide(300)
+	tabContainer:DockPadding(0, 10, 0, 10)
 
 	-- Sidebar
 	self.sidebar = self:Add("Panel")
@@ -90,10 +115,9 @@ function PANEL:Init()
 	self.statusIndicator.Paint = function(_, w, h)
 		if (!IsValid(self.entity)) then return end
 		local active = self.entity:GetNetVar("active", false)
-		local cooking = self.entity:GetNetVar("cooking")
-
+		
 		if (active) then
-			local pulse = cooking and (math.sin(CurTime() * 3) * 0.5 + 0.5) * 15 + 10 or 10
+			local pulse = (math.sin(RealTime() * 3) * 0.5 + 0.5) * 15 + 10
 			draw.RoundedBox(8, -2, -2, w + 4, h + 4, Color(200, 195, 185, pulse))
 		end
 
@@ -102,17 +126,8 @@ function PANEL:Init()
 		draw.RoundedBox(8, 0, 0, w, h, active and C.borderBright or C.border)
 		draw.RoundedBox(8, 1, 1, w - 2, h - 2, active and Color(25, 25, 25, 220) or Color(18, 18, 18, 200))
 
-		local txt, clr
-		if (cooking) then
-			local remaining = math.max(0, cooking.finishTime - CurTime())
-			local minutes = math.floor(remaining / 60)
-			local seconds = math.floor(remaining % 60)
-			txt = string.format("COOKING %02d:%02d", minutes, seconds)
-			clr = C.accent
-		else
-			txt = active and "ACTIVE / IGNITED" or "INACTIVE / COLD"
-			clr = active and C.accent or C.textMuted
-		end
+		local txt = active and "STOVE RUNNING / HOT" or "STOVE INACTIVE / COLD"
+		local clr = active and C.accent or C.textMuted
 		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
@@ -127,7 +142,7 @@ function PANEL:Init()
 	self.fuelBar = self.sidebar:Add("Panel")
 	self.fuelBar:Dock(TOP)
 	self.fuelBar:SetTall(20)
-	self.fuelBar:DockMargin(0, 0, 0, 24)
+	self.fuelBar:DockMargin(0, 0, 0, 16)
 	self.fuelBar.Paint = function(_, w, h)
 		if (!IsValid(self.entity)) then return end
 		local propaneItem = self.entity:GetNetVar("propaneItem")
@@ -147,37 +162,6 @@ function PANEL:Init()
 			draw.SimpleText(string.format("%d%% PROPANE", fuel), "BlackwatchGenericFont8", w / 2, h / 2, fuel > 20 and C.textSecondary or C.fuelLow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		else
 			draw.SimpleText("NO PROPANE INSTALLED", "BlackwatchGenericFont8", w / 2, h / 2, C.fuelLow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		end
-	end
-
-	self.toggleBtn = self.sidebar:Add("DButton")
-	self.toggleBtn:SetText("")
-	self.toggleBtn:SetTall(40)
-	self.toggleBtn:Dock(TOP)
-	self.toggleBtn:DockMargin(0, 0, 0, 8)
-	self.toggleBtn.Paint = function(this, w, h)
-		if (!IsValid(self.entity)) then return end
-		local active = self.entity:GetNetVar("active", false)
-		local hover = this:IsHovered()
-
-		draw.RoundedBox(4, 0, 2, w, h - 2, C.shadowLight)
-		local bg = hover and C.bgButtonHover or C.bgButton
-		draw.RoundedBox(4, 0, 0, w, h, bg)
-		draw.RoundedBox(4, 0, 0, w, h / 2, Color(50, 50, 50, hover and 50 or 30))
-		local border = hover and C.borderBright or C.borderMed
-		draw.RoundedBox(4, 0, 0, w, h, border)
-		draw.RoundedBox(4, 1, 1, w - 2, h - 2, bg)
-		surface.SetDrawColor(active and Color(200, 80, 80, 60) or Color(180, 180, 180, hover and 60 or 40))
-		surface.DrawRect(0, 4, 3, h - 8)
-
-		local txt = active and "TURN OFF STOVE" or "IGNITE BURNER"
-		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, hover and C.textBright or C.text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	end
-	self.toggleBtn.DoClick = function()
-		if (IsValid(self.entity)) then
-			net.Start("ixCookingStoveToggle")
-				net.WriteEntity(self.entity)
-			net.SendToServer()
 		end
 	end
 
@@ -216,6 +200,7 @@ function PANEL:Init()
 			net.WriteEntity(self.entity)
 		net.SendToServer()
 	end
+	SetupButtonSounds(self.ejectBtn)
 
 	-- Close button at bottom of sidebar
 	self.closeBtn = self.sidebar:Add("DButton")
@@ -239,8 +224,9 @@ function PANEL:Init()
 	self.closeBtn.DoClick = function()
 		self:Remove()
 	end
+	SetupButtonSounds(self.closeBtn)
 
-	-- Content
+	-- Content Main Panel
 	self.content = self:Add("Panel")
 	self.content:Dock(FILL)
 	self.content:DockPadding(16, 16, 16, 16)
@@ -248,102 +234,1060 @@ function PANEL:Init()
 		draw.RoundedBox(0, 0, 0, w, h, C.bgContent)
 	end
 
-	self.recipesLabel = self.content:Add("DLabel")
-	self.recipesLabel:SetFont("BlackwatchTitleFont14")
-	self.recipesLabel:SetTextColor(C.text)
-	self.recipesLabel:SetText("AVAILABLE STOVE RECIPES")
-	self.recipesLabel:SizeToContents()
-	self.recipesLabel:Dock(TOP)
-	self.recipesLabel:DockMargin(0, 0, 0, 12)
+	-- Setup Active Tab Variable
+	self.activeTab = "recipes"
 
-	self.methodFilter = nil
-	self.methodBar = self.content:Add("Panel")
-	self.methodBar:Dock(TOP)
-	self.methodBar:SetTall(34)
-	self.methodBar:DockMargin(0, 0, 0, 12)
-	self.methodBar.Paint = function(_, w, h)
-		draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
-		draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
-		draw.RoundedBox(4, 1, 1, w - 2, h - 2, C.bgInput)
-	end
-
-	local stoveMethods = {
-		{ id = nil, label = "ALL" },
-		{ id = "oven", label = "OVEN" },
-		{ id = "pot", label = "POT" },
-		{ id = "frying_pan", label = "FRIED" },
-		{ id = "raw", label = "RAW" }
-	}
-
-	for _, method in ipairs(stoveMethods) do
-		local btn = self.methodBar:Add("DButton")
+	local function CreateTabButton(label, tabID)
+		local btn = tabContainer:Add("DButton")
 		btn:SetText("")
-		btn:SetWide(72)
-		btn:Dock(LEFT)
-		btn:DockMargin(4, 4, 4, 4)
-		btn.methodID = method.id
+		btn:SetWide(90)
+		btn:Dock(RIGHT)
+		btn:DockMargin(4, 0, 4, 0)
 		btn.Paint = function(this, w, h)
-			local active = self.methodFilter == this.methodID
+			local active = (self.activeTab == tabID)
 			local hover = this:IsHovered()
 
-			if (active) then
-				draw.RoundedBox(3, 0, 0, w, h, C.bgButtonActive)
-				draw.RoundedBox(3, 0, 0, w, h, C.borderBright)
-				draw.RoundedBox(3, 1, 1, w - 2, h - 2, C.bgButtonActive)
-				draw.RoundedBox(3, 1, 1, w - 2, h / 2, Color(60, 60, 60, 50))
-				surface.SetDrawColor(C.accent)
-				surface.DrawRect(1, 6, 2, h - 12)
-			else
-				local bg = hover and C.bgButtonHover or C.bgButton
-				draw.RoundedBox(3, 0, 0, w, h, bg)
-				draw.RoundedBox(3, 0, 0, w, h / 2, Color(50, 50, 50, hover and 40 or 20))
-				if (hover) then
-					draw.RoundedBox(3, 0, 0, w, h, C.borderMed)
-					draw.RoundedBox(3, 1, 1, w - 2, h - 2, bg)
-				end
-			end
+			local bg = active and C.bgButtonActive or (hover and C.bgButtonHover or C.bgButton)
+			draw.RoundedBox(4, 0, 0, w, h, bg)
+			draw.RoundedBox(4, 0, 0, w, h, active and C.borderBright or C.borderMed)
+			draw.RoundedBox(4, 1, 1, w - 2, h - 2, bg)
 
 			local txtColor = active and C.accent or (hover and C.textBright or C.textSecondary)
-			draw.SimpleText(method.label, "BlackwatchGenericFont8", w / 2, h / 2, txtColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(label, "BlackwatchGenericFont10", w / 2, h / 2, txtColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 		btn.DoClick = function()
-			if (self.methodFilter == btn.methodID) then
-				self.methodFilter = nil
-			else
-				self.methodFilter = btn.methodID
+			if (self.activeTab != tabID) then
+				self.activeTab = tabID
+				self:BuildActiveTab()
 			end
-			self:PopulateRecipes()
 		end
+		SetupButtonSounds(btn, true)
 	end
 
-	self.scroll = self.content:Add("DScrollPanel")
-	self.scroll:Dock(FILL)
-
-	local bar = self.scroll:GetVBar()
-	bar:SetWide(6)
-	bar.Paint = function(_, w, h) end
-	bar.btnUp.Paint = function(_, w, h) end
-	bar.btnDown.Paint = function(_, w, h) end
-	bar.btnGrip.Paint = function(_, w, h)
-		draw.RoundedBox(3, 0, 0, w, h, C.borderBright)
-		draw.RoundedBox(3, 1, 1, w - 2, h - 2, Color(80, 80, 80, 150))
-	end
-
-	self:PopulateRecipes()
+	CreateTabButton("OVEN", "oven")
+	CreateTabButton("STOVE", "stove")
+	CreateTabButton("RECIPES", "recipes")
 end
 
 function PANEL:SetEntity(entity)
 	self.entity = entity
+	self:BuildActiveTab()
 end
 
 function PANEL:Think()
-	if (IsValid(self.entity) and self.entity:GetNetVar("cooking")) then
-		self.statusIndicator:InvalidateLayout()
-	end
+	-- No-op or periodic sync
 end
 
 function PANEL:OnRemove()
 	ix.gui.stoveMenu = nil
+end
+
+function PANEL:BuildActiveTab()
+	if (!IsValid(self.entity) or !IsValid(self.content)) then return end
+	self.content:Clear()
+
+	local char = LocalPlayer():GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	if (self.activeTab == "recipes") then
+		-- ----------------------------------------------------
+		-- RECIPES VIEW
+		-- ----------------------------------------------------
+		self.recipesLabel = self.content:Add("DLabel")
+		self.recipesLabel:SetFont("BlackwatchTitleFont14")
+		self.recipesLabel:SetTextColor(C.text)
+		self.recipesLabel:SetText("AVAILABLE STOVE & OVEN RECIPES")
+		self.recipesLabel:SizeToContents()
+		self.recipesLabel:Dock(TOP)
+		self.recipesLabel:DockMargin(0, 0, 0, 12)
+
+		self.methodFilter = nil
+		self.methodBar = self.content:Add("Panel")
+		self.methodBar:Dock(TOP)
+		self.methodBar:SetTall(34)
+		self.methodBar:DockMargin(0, 0, 0, 12)
+		self.methodBar.Paint = function(_, w, h)
+			draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
+			draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
+			draw.RoundedBox(4, 1, 1, w - 2, h - 2, C.bgInput)
+		end
+
+		local stoveMethods = {
+			{ id = nil, label = "ALL" },
+			{ id = "oven", label = "OVEN" },
+			{ id = "pot", label = "POT" },
+			{ id = "frying_pan", label = "FRIED" },
+			{ id = "raw", label = "RAW" }
+}
+
+local DIAL = {}
+
+function DIAL:Init()
+	self:SetSize(80, 80)
+	self.angle = 135
+	self.value = 20
+	self.minVal = 20
+	self.maxVal = 250
+	self.isDiscrete = false
+	self.locked = false
+	self.dragging = false
+end
+
+function DIAL:SetMinMax(min, max)
+	self.minVal = min
+	self.maxVal = max
+end
+
+function DIAL:SetValue(val)
+	self.value = val
+	if (self.isDiscrete) then
+		local angles = {135, -135, -45, 45}
+		self.angle = angles[(val or 0) + 1] or 135
+	else
+		local pct = math.TimeFraction(self.minVal, self.maxVal, val)
+		local normAngle = pct * 1.5 * math.pi
+		local angleRad = normAngle + (3 * math.pi / 4)
+		self.angle = math.deg(angleRad)
+	end
+end
+
+function DIAL:SetDiscrete(isDiscrete)
+	self.isDiscrete = isDiscrete
+end
+
+function DIAL:SetLocked(locked)
+	self.locked = locked
+end
+
+function DIAL:UpdateValueFromMouse()
+	if (self.locked) then return end
+
+	local mx, my = self:CursorPos()
+	local w, h = self:GetWide(), self:GetTall()
+	local cx, cy = w / 2, h / 2
+	local dx, dy = mx - cx, my - cy
+
+	if (self.isDiscrete) then
+		local val = 0
+		if (dx < 0) then
+			if (dy >= 0) then val = 0 else val = 1 end
+		else
+			if (dy < 0) then val = 2 else val = 3 end
+		end
+
+		if (self.value != val) then
+			self.value = val
+			local angles = {135, -135, -45, 45}
+			self.angle = angles[val + 1]
+			LocalPlayer():EmitSound("ambient/machines/keyboard5_clicks.wav", 45, 100 + val * 5)
+			if (self.OnValueChanged) then
+				self:OnValueChanged(val)
+			end
+		end
+	else
+		local angleRad = math.atan2(dy, dx)
+		local normAngle = angleRad - (3 * math.pi / 4)
+		if (normAngle < 0) then normAngle = normAngle + 2 * math.pi end
+		
+		local pct = math.Clamp(normAngle / (1.5 * math.pi), 0, 1)
+		local val = math.Round(self.minVal + pct * (self.maxVal - self.minVal))
+
+		val = math.Round(val / 10) * 10
+		val = math.Clamp(val, self.minVal, self.maxVal)
+
+		if (self.value != val) then
+			self.value = val
+			self.angle = math.deg(angleRad)
+			if (self.OnValueChanged) then
+				self:OnValueChanged(val)
+			end
+			if (!self.nextTick or RealTime() > self.nextTick) then
+				LocalPlayer():EmitSound("ambient/machines/keyboard5_clicks.wav", 40, 110)
+				self.nextTick = RealTime() + 0.05
+			end
+		end
+	end
+end
+
+function DIAL:Think()
+	if (self.dragging) then
+		self:UpdateValueFromMouse()
+	end
+end
+
+function DIAL:OnMousePressed(mouseCode)
+	if (mouseCode == MOUSE_LEFT and !self.locked) then
+		self.dragging = true
+		self:MouseCapture(true)
+		self:UpdateValueFromMouse()
+	end
+end
+
+function DIAL:OnMouseReleased(mouseCode)
+	if (mouseCode == MOUSE_LEFT) then
+		self.dragging = false
+		self:MouseCapture(false)
+		if (self.OnValueChanged) then
+			self:OnValueChanged(self.value)
+		end
+	end
+end
+
+local function DrawProceduralCircle(cx, cy, r, color)
+	local segments = 32
+	local poly = {}
+	for i = 0, segments do
+		local a = math.rad(i * (360 / segments))
+		poly[i + 1] = {
+			x = cx + math.cos(a) * r,
+			y = cy + math.sin(a) * r
+		}
+	end
+	draw.NoTexture()
+	surface.SetDrawColor(color)
+	surface.DrawPoly(poly)
+end
+
+function DIAL:Paint(w, h)
+	local cx, cy = w / 2, h / 2
+	local rOuter = math.min(w, h) / 2 - (self.isDiscrete and 16 or 18)
+	local rInner = rOuter - 5
+
+	surface.SetDrawColor(self.locked and C.borderDim or C.borderMed)
+	for i = 0, 360, 5 do
+		if (i > 45 and i < 135) then continue end
+		local rad = math.rad(i)
+		surface.DrawRect(cx + math.cos(rad) * rOuter - 1, cy + math.sin(rad) * rOuter - 1, 2, 2)
+	end
+
+	if (self.isDiscrete) then
+		local labels = {"OFF", "LOW", "MED", "HIGH"}
+		local angles = {135, -135, -45, 45}
+		for idx, a in ipairs(angles) do
+			local rad = math.rad(a)
+			local tx1 = cx + math.cos(rad) * rOuter
+			local ty1 = cy + math.sin(rad) * rOuter
+			local tx2 = cx + math.cos(rad) * (rOuter + 3)
+			local ty2 = cy + math.sin(rad) * (rOuter + 3)
+
+			surface.SetDrawColor(self.locked and C.borderDim or (self.value == (idx - 1) and C.accent or C.borderMed))
+			surface.DrawLine(tx1, ty1, tx2, ty2)
+
+			local lx = cx + math.cos(rad) * (rOuter + 10)
+			local ly = cy + math.sin(rad) * (rOuter + 10)
+			local col = self.locked and C.textDark or (self.value == (idx - 1) and C.accent or C.textMuted)
+			draw.SimpleText(labels[idx], "BlackwatchGenericFont6", lx, ly, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	else
+		local ticks = {20, 50, 100, 150, 200, 250}
+		for _, temp in ipairs(ticks) do
+			local pct = math.TimeFraction(self.minVal, self.maxVal, temp)
+			local normAngle = pct * 1.5 * math.pi
+			local angleRad = normAngle + (3 * math.pi / 4)
+
+			local tx1 = cx + math.cos(angleRad) * rOuter
+			local ty1 = cy + math.sin(angleRad) * rOuter
+			local tx2 = cx + math.cos(angleRad) * (rOuter + 3)
+			local ty2 = cy + math.sin(angleRad) * (rOuter + 3)
+
+			surface.SetDrawColor(self.locked and C.borderDim or C.borderMed)
+			surface.DrawLine(tx1, ty1, tx2, ty2)
+
+			local lx = cx + math.cos(angleRad) * (rOuter + 10)
+			local ly = cy + math.sin(angleRad) * (rOuter + 10)
+			local col = self.locked and C.textDark or C.textMuted
+			draw.SimpleText(tostring(temp), "BlackwatchGenericFont6", lx, ly, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
+
+	local knobColor = self.locked and Color(15, 15, 15, 200) or C.bgButton
+	if (self.dragging) then knobColor = C.bgButtonActive end
+	DrawProceduralCircle(cx, cy, rInner, knobColor)
+
+	surface.SetDrawColor(self.locked and C.borderDim or (self.dragging and C.borderBright or C.borderMed))
+	local steps = 24
+	for i = 0, steps do
+		local a1 = math.rad(i * (360 / steps))
+		local a2 = math.rad((i + 1) * (360 / steps))
+		surface.DrawLine(cx + math.cos(a1) * rInner, cy + math.sin(a1) * rInner, cx + math.cos(a2) * rInner, cy + math.sin(a2) * rInner)
+	end
+
+	local ptrRad = math.rad(self.angle)
+	local px1 = cx + math.cos(ptrRad) * (rInner - 10)
+	local py1 = cy + math.sin(ptrRad) * (rInner - 10)
+	local px2 = cx + math.cos(ptrRad) * (rInner - 2)
+	local py2 = cy + math.sin(ptrRad) * (rInner - 2)
+
+	surface.SetDrawColor(self.locked and C.textDark or C.accent)
+	surface.DrawLine(px1, py1, px2, py2)
+	DrawProceduralCircle(px2, py2, 2, self.locked and C.textDark or C.accent)
+end
+
+vgui.Register("ixCookingStoveDial", DIAL, "Panel")
+
+		for _, method in ipairs(stoveMethods) do
+			local btn = self.methodBar:Add("DButton")
+			btn:SetText("")
+			btn:SetWide(72)
+			btn:Dock(LEFT)
+			btn:DockMargin(4, 4, 4, 4)
+			btn.methodID = method.id
+			btn.Paint = function(this, w, h)
+				local active = self.methodFilter == this.methodID
+				local hover = this:IsHovered()
+
+				if (active) then
+					draw.RoundedBox(3, 0, 0, w, h, C.bgButtonActive)
+					draw.RoundedBox(3, 0, 0, w, h, C.borderBright)
+					draw.RoundedBox(3, 1, 1, w - 2, h - 2, C.bgButtonActive)
+					draw.RoundedBox(3, 1, 1, w - 2, h / 2, Color(60, 60, 60, 50))
+					surface.SetDrawColor(C.accent)
+					surface.DrawRect(1, 6, 2, h - 12)
+				else
+					local bg = hover and C.bgButtonHover or C.bgButton
+					draw.RoundedBox(3, 0, 0, w, h, bg)
+					draw.RoundedBox(3, 0, 0, w, h / 2, Color(50, 50, 50, hover and 40 or 20))
+					if (hover) then
+						draw.RoundedBox(3, 0, 0, w, h, C.borderMed)
+						draw.RoundedBox(3, 1, 1, w - 2, h - 2, bg)
+					end
+				end
+
+				local txtColor = active and C.accent or (hover and C.textBright or C.textSecondary)
+				draw.SimpleText(method.label, "BlackwatchGenericFont8", w / 2, h / 2, txtColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+			btn.DoClick = function()
+				if (self.methodFilter == btn.methodID) then
+					self.methodFilter = nil
+				else
+					self.methodFilter = btn.methodID
+				end
+				self:PopulateRecipes()
+			end
+			SetupButtonSounds(btn, true)
+		end
+
+		self.scroll = self.content:Add("DScrollPanel")
+		self.scroll:Dock(FILL)
+
+		local bar = self.scroll:GetVBar()
+		bar:SetWide(6)
+		bar.Paint = function(_, w, h) end
+		bar.btnUp.Paint = function(_, w, h) end
+		bar.btnDown.Paint = function(_, w, h) end
+		bar.btnGrip.Paint = function(_, w, h)
+			draw.RoundedBox(3, 0, 0, w, h, C.borderBright)
+			draw.RoundedBox(3, 1, 1, w - 2, h - 2, Color(80, 80, 80, 150))
+		end
+
+		self:PopulateRecipes()
+	elseif (self.activeTab == "stove") then
+		-- ----------------------------------------------------
+		-- STOVE DASHBOARD
+		-- ----------------------------------------------------
+		local propaneItem = self.entity:GetNetVar("propaneItem")
+		local hasPropane = propaneItem != nil
+
+		-- Lockout banner if propane is missing
+		if (!hasPropane) then
+			local banner = self.content:Add("Panel")
+			banner:Dock(TOP)
+			banner:SetTall(32)
+			banner:DockMargin(0, 0, 0, 12)
+			banner.Paint = function(_, w, h)
+				draw.RoundedBox(4, 0, 0, w, h, Color(80, 20, 20, 220))
+				draw.RoundedBox(4, 0, 0, w, h, Color(200, 60, 60, 100))
+				draw.RoundedBox(4, 1, 1, w - 2, h - 2, Color(40, 10, 10, 220))
+				draw.SimpleText("INSTALL PROPANE CANISTER TO LIGHT DIALS", "BlackwatchTitleFont8", w / 2, h / 2, Color(255, 150, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+		end
+
+		self.stoveLabel = self.content:Add("DLabel")
+		self.stoveLabel:SetFont("BlackwatchTitleFont14")
+		self.stoveLabel:SetTextColor(C.text)
+		self.stoveLabel:SetText("STOVE BURNERS")
+		self.stoveLabel:SizeToContents()
+		self.stoveLabel:Dock(TOP)
+		self.stoveLabel:DockMargin(0, 0, 0, 16)
+
+		self.burnerGrid = self.content:Add("DIconLayout")
+		self.burnerGrid:Dock(FILL)
+		self.burnerGrid:SetSpaceX(14)
+		self.burnerGrid:SetSpaceY(14)
+
+		local burnerTemps = self.entity:GetNetVar("burnerTemps", {20, 20, 20, 20})
+		local burnerTargets = self.entity:GetNetVar("burnerTargets", {20, 20, 20, 20})
+		local slots = self.entity:GetNetVar("slots", {})
+
+		local gridW = (self:GetWide() - 260 - 48 - 14) / 2
+
+		for i = 1, 4 do
+			local burner = self.burnerGrid:Add("Panel")
+			burner:SetSize(gridW, 190)
+			burner.Paint = function(_, w, h)
+				draw.RoundedBox(6, 0, 0, w, h, C.bgCard)
+				draw.RoundedBox(6, 0, 0, w, h, C.border)
+				draw.RoundedBox(6, 1, 1, w - 2, h - 2, C.bgCard)
+				
+				local target = burnerTargets[i] or 20
+				if (target > 20) then
+					surface.SetDrawColor(240, 100, 30, 40)
+					surface.DrawRect(0, 6, 3, h - 12)
+				end
+			end
+
+			local title = burner:Add("DLabel")
+			title:SetFont("BlackwatchTitleFont10")
+			title:SetTextColor(C.accent)
+			title:SetText(string.format("STOVE BURNER %d", i))
+			title:SizeToContents()
+			title:SetPos(12, 10)
+
+			-- Temp status bar
+			local tempBar = burner:Add("Panel")
+			tempBar:SetSize(gridW - 24, 18)
+			tempBar:SetPos(12, 32)
+			tempBar.Paint = function(_, w, h)
+				local cur = burnerTemps[i] or 20
+				local tar = burnerTargets[i] or 20
+
+				draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
+				draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
+				draw.RoundedBox(4, 1, 1, w - 2, h - 2, C.bgInput)
+
+				local fillW = math.max(0, (cur / 250) * (w - 4))
+				if (fillW > 0) then
+					local r = math.Clamp((cur - 40) * 1.5, 50, 220)
+					local g = math.Clamp(150 - (cur - 100), 50, 150)
+					local b = math.Clamp(255 - cur, 50, 255)
+					draw.RoundedBox(4, 2, 2, fillW, h - 4, Color(r, g, b, 180))
+				end
+
+				local labels = {"OFF", "LOW", "MED", "HIGH"}
+				local burnerSettings = self.entity:GetNetVar("burnerSettings", {0, 0, 0, 0})
+				local currentSetting = burnerSettings[i] or 0
+				local settingStr = labels[currentSetting + 1] or "OFF"
+				draw.SimpleText(string.format("%d°C / Dial: %s (%d°C)", cur, settingStr, tar), "BlackwatchGenericFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+
+			-- Burner satisfying dial setting
+			local burnerSettings = self.entity:GetNetVar("burnerSettings", {0, 0, 0, 0})
+			local currentSetting = burnerSettings[i] or 0
+
+			local dial = burner:Add("ixCookingStoveDial")
+			dial:SetSize(84, 84)
+			dial:SetPos(16, 56)
+			dial:SetDiscrete(true)
+			dial:SetValue(currentSetting)
+			dial:SetLocked(!hasPropane)
+			dial.OnValueChanged = function(s, val)
+				net.Start("ixCookingStoveSetBurnerTarget")
+					net.WriteEntity(self.entity)
+					net.WriteUInt(i, 3)
+					net.WriteUInt(val, 3)
+				net.SendToServer()
+			end
+
+			-- Tool Attachment
+			local toolBtn = burner:Add("DButton")
+			toolBtn:SetSize(gridW - 131, 28)
+			toolBtn:SetPos(115, 76)
+			toolBtn:SetText("")
+			toolBtn.Paint = function(this, w, h)
+				local hover = this:IsHovered()
+				local slot = slots[i]
+				local toolID = slot and slot.tool
+				local bg = hover and C.bgButtonHover or C.bgButton
+
+				draw.RoundedBox(4, 0, 0, w, h, bg)
+				draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
+
+				local txt = "INSTALL COOKWARE"
+				local txtCol = C.textSecondary
+				if (toolID) then
+					local itemTable = ix.item.list[toolID]
+					txt = (itemTable and itemTable.name or toolID):upper()
+					txtCol = Color(120, 200, 255)
+				end
+				draw.SimpleText(txt, "BlackwatchGenericFont8", w / 2, h / 2, txtCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+			toolBtn.DoClick = function()
+				local slot = slots[i]
+				local toolID = slot and slot.tool
+				if (toolID) then
+					net.Start("ixCookingStoveSlotTool")
+						net.WriteEntity(self.entity)
+						net.WriteUInt(i, 4)
+						net.WriteString("eject")
+					net.SendToServer()
+					timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+				else
+					local menu = DermaMenu()
+					local hasAny = false
+
+					if (inv) then
+						local found = {}
+						for _, item in pairs(inv:GetItems()) do
+							if (item.uniqueID == "frying_pan" or item.uniqueID == "cooking_pot") then
+								found[item.uniqueID] = item.name
+							end
+						end
+
+						for uid, name in pairs(found) do
+							hasAny = true
+							menu:AddOption(name, function()
+								net.Start("ixCookingStoveSlotTool")
+									net.WriteEntity(self.entity)
+									net.WriteUInt(i, 4)
+									net.WriteString("insert")
+									net.WriteString(uid)
+								net.SendToServer()
+								timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+							end)
+						end
+					end
+
+					if (!hasAny) then
+						menu:AddOption("No stove cookware in inventory!", function() end):SetDisabled(true)
+					end
+
+					menu:Open()
+				end
+			end
+
+			-- Handle Cooking Slots Info
+			local slot = slots[i]
+			if (slot and slot.recipeID) then
+				local recipe = nil
+				local PLUGIN = ix.plugin.Get("cooking")
+				for _, r in ipairs(PLUGIN.recipes) do
+					if (r.uniqueID == slot.recipeID) then
+						recipe = r
+						break
+					end
+				end
+
+				if (recipe) then
+					local progLabel = burner:Add("DLabel")
+					progLabel:SetFont("BlackwatchGenericFont8")
+					progLabel:SetTextColor(C.textSecondary)
+					progLabel:SetText(recipe.name:upper() .. " - " .. math.Round(slot.progress or 0) .. "%")
+					progLabel:SizeToContents()
+					progLabel:SetPos(115, 112)
+
+					local perfectionLabel = burner:Add("DLabel")
+					perfectionLabel:SetFont("BlackwatchGenericFont8")
+					perfectionLabel:SetTextColor(Color(120, 200, 255))
+					perfectionLabel:SetText("Quality: " .. math.Round(slot.perfection or 100) .. "%")
+					perfectionLabel:SizeToContents()
+					perfectionLabel:SetPos(115, 96)
+
+					local progressH = burner:Add("Panel")
+					progressH:SetSize(gridW - 131, 14)
+					progressH:SetPos(115, 128)
+					progressH.Paint = function(_, w, h)
+						local progress = slot.progress or 0
+						draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
+						
+						local fillW = math.max(0, (progress / 200) * (w - 4))
+						if (fillW > 0) then
+							local col = Color(150, 150, 220)
+							local stateText = "UNDERCOOKED"
+							if (progress >= 65 and progress <= 95) then
+								col = Color(80, 220, 80)
+								stateText = "PERFECT!"
+							elseif (progress > 95 and progress <= 130) then
+								col = Color(220, 120, 50)
+								stateText = "OVERCOOKED"
+							elseif (progress > 130) then
+								col = Color(220, 50, 50)
+								stateText = "BURNED"
+							end
+
+							if (stateText == "PERFECT!") then
+								local flash = math.abs(math.sin(RealTime() * 8)) * 40
+								col = Color(col.r, col.g + flash, col.b)
+							end
+
+							draw.RoundedBox(4, 2, 2, fillW, h - 4, Color(col.r, col.g, col.b, 180))
+							draw.SimpleText(stateText, "BlackwatchGenericFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+					end
+
+					-- Dynamic spatula operational click button
+					if (slot.actionType) then
+						local actBtn = burner:Add("DButton")
+						actBtn:SetSize(gridW - 200, 24)
+						actBtn:SetPos(115, 148)
+						actBtn:SetText("")
+						actBtn.Paint = function(this, w, h)
+							local flash = math.abs(math.sin(RealTime() * 8)) * 40
+							draw.RoundedBox(4, 0, 0, w, h, Color(240, 100 + flash, 30))
+							draw.SimpleText(slot.actionType:upper() .. " NOW!", "BlackwatchTitleFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+						actBtn.DoClick = function()
+							net.Start("ixCookingStoveActiveAction")
+								net.WriteEntity(self.entity)
+								net.WriteUInt(i, 4)
+							net.SendToServer()
+							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+						end
+
+						local takeOut = burner:Add("DButton")
+						takeOut:SetSize(60, 24)
+						takeOut:SetPos(gridW - 72, 148)
+						takeOut:SetText("")
+						takeOut.Paint = function(this, w, h)
+							local hover = this:IsHovered()
+							draw.RoundedBox(4, 0, 0, w, h, hover and C.bgButtonHover or C.bgButton)
+							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
+							draw.SimpleText("RETRIEVE", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+						takeOut.DoClick = function()
+							net.Start("ixCookingStoveRetrieveSlot")
+								net.WriteEntity(self.entity)
+								net.WriteUInt(i, 4)
+							net.SendToServer()
+							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+						end
+					else
+						local takeOut = burner:Add("DButton")
+						takeOut:SetSize(gridW - 131, 24)
+						takeOut:SetPos(115, 148)
+						takeOut:SetText("")
+						takeOut.Paint = function(this, w, h)
+							local hover = this:IsHovered()
+							draw.RoundedBox(4, 0, 0, w, h, hover and C.bgButtonHover or C.bgButton)
+							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
+							draw.SimpleText("TAKE OUT FOOD", "BlackwatchGenericFont8", w / 2, h / 2, C.accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+						takeOut.DoClick = function()
+							net.Start("ixCookingStoveRetrieveSlot")
+								net.WriteEntity(self.entity)
+								net.WriteUInt(i, 4)
+							net.SendToServer()
+							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+						end
+					end
+				end
+			else
+				if (slot and slot.tool) then
+					-- Cookware is installed, but no recipe is cooking. Show oil status/preparation button!
+					local oilBtn = burner:Add("DButton")
+					oilBtn:SetSize(gridW - 131, 24)
+					oilBtn:SetPos(115, 110)
+					oilBtn:SetText("")
+
+					local hasOil = slot.hasOil or false
+					oilBtn.Paint = function(this, w, h)
+						local hover = this:IsHovered()
+						if (hasOil) then
+							-- Beautiful prepped gold/olive style
+							draw.RoundedBox(4, 0, 0, w, h, Color(40, 50, 20, 220))
+							draw.RoundedBox(4, 0, 0, w, h, Color(180, 160, 50, 100))
+							draw.RoundedBox(4, 1, 1, w - 2, h - 2, Color(20, 25, 10, 220))
+							draw.SimpleText("OIL: PREPPED", "BlackwatchGenericFont8", w / 2, h / 2, Color(220, 200, 80), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						else
+							-- Normal button style
+							local bg = hover and C.bgButtonHover or C.bgButton
+							draw.RoundedBox(4, 0, 0, w, h, bg)
+							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
+							draw.SimpleText("PREP WITH OIL", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+					end
+					oilBtn.DoClick = function()
+						if (hasOil) then
+							LocalPlayer():Notify("This cookware is already prepped with oil!")
+							return
+						end
+
+						net.Start("ixCookingStoveAddOil")
+							net.WriteEntity(self.entity)
+							net.WriteUInt(i, 4)
+						net.SendToServer()
+						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+					end
+				else
+					local empty = burner:Add("DLabel")
+					empty:SetFont("BlackwatchGenericFont10")
+					empty:SetTextColor(C.textMuted)
+					empty:SetText("BURNER EMPTY")
+					empty:SetSize(gridW - 131, 24)
+					empty:SetPos(115, 110)
+					empty:SetContentAlignment(5)
+				end
+			end
+		end
+
+		-- Auto dashboard refresh
+		local refreshTimerName = "ixCookingStoveDashboardRefresh_" .. tostring(self)
+		timer.Create(refreshTimerName, 1, 0, function()
+			if (IsValid(self) and self.activeTab == "stove") then
+				self:BuildActiveTab()
+			else
+				timer.Remove(refreshTimerName)
+			end
+		end)
+	elseif (self.activeTab == "oven") then
+		-- ----------------------------------------------------
+		-- OVEN DASHBOARD
+		-- ----------------------------------------------------
+		local propaneItem = self.entity:GetNetVar("propaneItem")
+		local hasPropane = propaneItem != nil
+
+		-- Lockout banner if propane is missing
+		if (!hasPropane) then
+			local banner = self.content:Add("Panel")
+			banner:Dock(TOP)
+			banner:SetTall(32)
+			banner:DockMargin(0, 0, 0, 12)
+			banner.Paint = function(_, w, h)
+				draw.RoundedBox(4, 0, 0, w, h, Color(80, 20, 20, 220))
+				draw.RoundedBox(4, 0, 0, w, h, Color(200, 60, 60, 100))
+				draw.RoundedBox(4, 1, 1, w - 2, h - 2, Color(40, 10, 10, 220))
+				draw.SimpleText("INSTALL PROPANE CANISTER TO LIGHT DIALS", "BlackwatchTitleFont8", w / 2, h / 2, Color(255, 150, 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+		end
+
+		self.ovenLabel = self.content:Add("DLabel")
+		self.ovenLabel:SetFont("BlackwatchTitleFont14")
+		self.ovenLabel:SetTextColor(C.text)
+		self.ovenLabel:SetText("OVEN CAVITY")
+		self.ovenLabel:SizeToContents()
+		self.ovenLabel:Dock(TOP)
+		self.ovenLabel:DockMargin(0, 0, 0, 12)
+
+		local ovenTemp = self.entity:GetNetVar("ovenTemp", 20)
+		local ovenTarget = self.entity:GetNetVar("ovenTarget", 20)
+		local slots = self.entity:GetNetVar("slots", {})
+
+		local bIsBaking = false
+		for idx = 5, 8 do
+			if (slots[idx] and slots[idx].recipeID) then
+				bIsBaking = true
+				break
+			end
+		end
+
+		-- Satisfying single Oven Dial and status board
+		local ctrlPanel = self.content:Add("Panel")
+		ctrlPanel:Dock(TOP)
+		ctrlPanel:SetTall(124)
+		ctrlPanel:DockMargin(0, 0, 0, 16)
+		ctrlPanel.Paint = function(this, w, h)
+			draw.RoundedBox(6, 0, 0, w, h, C.bgInput)
+			draw.RoundedBox(6, 0, 0, w, h, C.borderMed)
+			draw.RoundedBox(6, 1, 1, w - 2, h - 2, C.bgInput)
+			
+			-- Left status readout
+			draw.SimpleText("OVEN CAVITY TEMP", "BlackwatchGenericFont10", 24, h / 2 - 10, C.textSecondary, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText(string.format("%d°C", ovenTemp), "BlackwatchTitleFont16", 24, h / 2 + 12, C.accent, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+			-- Right status readout
+			draw.SimpleText("TARGET DIAL SETTING", "BlackwatchGenericFont10", w - 24, h / 2 - 10, C.textSecondary, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+			local rStr = string.format("%d°C", ovenTarget)
+			if (bIsBaking) then
+				rStr = "[DIAL LOCKED]"
+			elseif (!hasPropane) then
+				rStr = "[NO PROPANE]"
+			end
+			draw.SimpleText(rStr, "BlackwatchTitleFont16", w - 24, h / 2 + 12, bIsBaking and Color(220, 100, 100) or C.textBright, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+		end
+
+		-- Center Oven dial
+		local gridW = (self:GetWide() - 260 - 48 - 14) / 2
+		local contentWidth = gridW * 2 + 14
+
+		local dial = ctrlPanel:Add("ixCookingStoveDial")
+		dial:SetSize(100, 100)
+		dial:SetPos((contentWidth - 100) / 2, 12)
+		dial:SetMinMax(20, 250)
+		dial:SetValue(ovenTarget)
+		dial:SetLocked(bIsBaking or !hasPropane)
+		dial.OnValueChanged = function(s, val)
+			net.Start("ixCookingStoveSetOvenTarget")
+				net.WriteEntity(self.entity)
+				net.WriteUInt(val, 9)
+			net.SendToServer()
+		end
+
+		-- Cavity slots (5 to 8)
+		self.ovenGrid = self.content:Add("DIconLayout")
+		self.ovenGrid:Dock(FILL)
+		self.ovenGrid:SetSpaceX(14)
+		self.ovenGrid:SetSpaceY(14)
+
+		local slots = self.entity:GetNetVar("slots", {})
+		local gridW = (self:GetWide() - 260 - 48 - 14) / 2
+
+		for i = 5, 8 do
+			local slotIndex = i - 4
+			local ovenSlot = self.ovenGrid:Add("Panel")
+			ovenSlot:SetSize(gridW, 140)
+			ovenSlot.Paint = function(_, w, h)
+				draw.RoundedBox(6, 0, 0, w, h, C.bgCard)
+				draw.RoundedBox(6, 0, 0, w, h, C.border)
+				draw.RoundedBox(6, 1, 1, w - 2, h - 2, C.bgCard)
+			end
+
+			local title = ovenSlot:Add("DLabel")
+			title:SetFont("BlackwatchTitleFont10")
+			title:SetTextColor(C.accent)
+			title:SetText(string.format("OVEN CAVITY SLOT %d", slotIndex))
+			title:SizeToContents()
+			title:SetPos(12, 10)
+
+			-- Tool Slot
+			local toolBtn = ovenSlot:Add("DButton")
+			toolBtn:SetSize(140, 20)
+			toolBtn:SetPos(12, 32)
+			toolBtn:SetText("")
+			toolBtn.Paint = function(this, w, h)
+				local hover = this:IsHovered()
+				local slot = slots[i]
+				local toolID = slot and slot.tool
+
+				draw.RoundedBox(4, 0, 0, w, h, hover and C.bgButtonHover or C.bgButton)
+				draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
+
+				local txt = "INSTALL COOKWARE"
+				local txtCol = C.textSecondary
+				if (toolID) then
+					local itemTable = ix.item.list[toolID]
+					txt = (itemTable and itemTable.name or toolID):upper()
+					txtCol = Color(120, 200, 255)
+				end
+				draw.SimpleText(txt, "BlackwatchGenericFont8", w / 2, h / 2, txtCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			end
+			toolBtn.DoClick = function()
+				local slot = slots[i]
+				local toolID = slot and slot.tool
+				if (toolID) then
+					net.Start("ixCookingStoveSlotTool")
+						net.WriteEntity(self.entity)
+						net.WriteUInt(i, 4)
+						net.WriteString("eject")
+					net.SendToServer()
+					timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+				else
+					local menu = DermaMenu()
+					local hasAny = false
+
+					if (inv) then
+						local found = {}
+						for _, item in pairs(inv:GetItems()) do
+							if (item.uniqueID == "flat_top_pan") then
+								found[item.uniqueID] = item.name
+							end
+						end
+
+						for uid, name in pairs(found) do
+							hasAny = true
+							menu:AddOption(name, function()
+								net.Start("ixCookingStoveSlotTool")
+									net.WriteEntity(self.entity)
+									net.WriteUInt(i, 4)
+									net.WriteString("insert")
+									net.WriteString(uid)
+								net.SendToServer()
+								timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+							end)
+						end
+					end
+
+					if (!hasAny) then
+						menu:AddOption("No oven cookware in inventory!", function() end):SetDisabled(true)
+					end
+
+					menu:Open()
+				end
+			end
+
+			local div = ovenSlot:Add("Panel")
+			div:SetSize(gridW - 24, 1)
+			div:SetPos(12, 60)
+			div.Paint = function(_, w, h)
+				surface.SetDrawColor(C.borderDim)
+				surface.DrawRect(0, 0, w, h)
+			end
+
+			-- Slots status
+			local slot = slots[i]
+			if (slot and slot.recipeID) then
+				local recipe = nil
+				local PLUGIN = ix.plugin.Get("cooking")
+				for _, r in ipairs(PLUGIN.recipes) do
+					if (r.uniqueID == slot.recipeID) then
+						recipe = r
+						break
+					end
+				end
+
+				if (recipe) then
+					local progLabel = ovenSlot:Add("DLabel")
+					progLabel:SetFont("BlackwatchGenericFont8")
+					progLabel:SetTextColor(C.textSecondary)
+					progLabel:SetText(recipe.name:upper() .. " - " .. math.Round(slot.progress or 0) .. "%")
+					progLabel:SizeToContents()
+					progLabel:SetPos(12, 68)
+
+					local progressH = ovenSlot:Add("Panel")
+					progressH:SetSize(gridW - 24, 12)
+					progressH:SetPos(12, 84)
+					progressH.Paint = function(_, w, h)
+						local progress = slot.progress or 0
+						draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
+						
+						local fillW = math.max(0, (progress / 200) * (w - 4))
+						if (fillW > 0) then
+							local col = Color(150, 150, 220)
+							local stateText = "UNDER"
+							if (progress >= 65 and progress <= 95) then
+								col = Color(80, 220, 80)
+								stateText = "PERFECT!"
+							elseif (progress > 95 and progress <= 130) then
+								col = Color(220, 120, 50)
+								stateText = "OVER"
+							elseif (progress > 130) then
+								col = Color(220, 50, 50)
+								stateText = "BURNED"
+							end
+
+							if (stateText == "PERFECT!") then
+								local flash = math.abs(math.sin(RealTime() * 8)) * 40
+								col = Color(col.r, col.g + flash, col.b)
+							end
+
+							draw.RoundedBox(4, 2, 2, fillW, h - 4, Color(col.r, col.g, col.b, 180))
+							draw.SimpleText(stateText, "BlackwatchGenericFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+					end
+
+					-- Active basting / Take out
+					if (slot.actionType) then
+						local actBtn = ovenSlot:Add("DButton")
+						actBtn:SetSize(gridW - 140, 20)
+						actBtn:SetPos(12, 102)
+						actBtn:SetText("")
+						actBtn.Paint = function(this, w, h)
+							local flash = math.abs(math.sin(RealTime() * 8)) * 40
+							draw.RoundedBox(4, 0, 0, w, h, Color(240, 100 + flash, 30))
+							draw.SimpleText(slot.actionType:upper() .. " NOW!", "BlackwatchTitleFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+						actBtn.DoClick = function()
+							net.Start("ixCookingStoveActiveAction")
+								net.WriteEntity(self.entity)
+								net.WriteUInt(i, 4)
+							net.SendToServer()
+							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+						end
+
+						local takeOut = ovenSlot:Add("DButton")
+						takeOut:SetSize(100, 20)
+						takeOut:SetPos(gridW - 112, 102)
+						takeOut:SetText("")
+						takeOut.Paint = function(this, w, h)
+							local hover = this:IsHovered()
+							draw.RoundedBox(4, 0, 0, w, h, hover and C.bgButtonHover or C.bgButton)
+							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
+							draw.SimpleText("RETRIEVE", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+						takeOut.DoClick = function()
+							net.Start("ixCookingStoveRetrieveSlot")
+								net.WriteEntity(self.entity)
+								net.WriteUInt(i, 4)
+							net.SendToServer()
+							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+						end
+					else
+						local takeOut = ovenSlot:Add("DButton")
+						takeOut:SetSize(gridW - 24, 20)
+						takeOut:SetPos(12, 102)
+						takeOut:SetText("")
+						takeOut.Paint = function(this, w, h)
+							local hover = this:IsHovered()
+							draw.RoundedBox(4, 0, 0, w, h, hover and C.bgButtonHover or C.bgButton)
+							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
+							draw.SimpleText("TAKE OUT FOOD", "BlackwatchGenericFont8", w / 2, h / 2, C.accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+						takeOut.DoClick = function()
+							net.Start("ixCookingStoveRetrieveSlot")
+								net.WriteEntity(self.entity)
+								net.WriteUInt(i, 4)
+							net.SendToServer()
+							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+						end
+					end
+
+					-- Perfection state
+					local perfectionLabel = ovenSlot:Add("DLabel")
+					perfectionLabel:SetFont("BlackwatchGenericFont8")
+					perfectionLabel:SetTextColor(Color(120, 200, 255))
+					perfectionLabel:SetText("Quality: " .. math.Round(slot.perfection or 100) .. "%")
+					perfectionLabel:SizeToContents()
+					perfectionLabel:SetPos(gridW - perfectionLabel:GetWide() - 12, 10)
+				end
+			else
+				if (slot and slot.tool) then
+					-- Cookware is installed, but no recipe is cooking. Show oil status/preparation button!
+					local oilBtn = ovenSlot:Add("DButton")
+					oilBtn:SetSize(gridW - 24, 20)
+					oilBtn:SetPos(12, 84)
+					oilBtn:SetText("")
+
+					local hasOil = slot.hasOil or false
+					oilBtn.Paint = function(this, w, h)
+						local hover = this:IsHovered()
+						if (hasOil) then
+							-- Beautiful prepped gold/olive style
+							draw.RoundedBox(4, 0, 0, w, h, Color(40, 50, 20, 220))
+							draw.RoundedBox(4, 0, 0, w, h, Color(180, 160, 50, 100))
+							draw.RoundedBox(4, 1, 1, w - 2, h - 2, Color(20, 25, 10, 220))
+							draw.SimpleText("OIL: PREPPED", "BlackwatchGenericFont8", w / 2, h / 2, Color(220, 200, 80), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						else
+							-- Normal button style
+							local bg = hover and C.bgButtonHover or C.bgButton
+							draw.RoundedBox(4, 0, 0, w, h, bg)
+							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
+							draw.SimpleText("PREP WITH OIL", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+						end
+					end
+					oilBtn.DoClick = function()
+						if (hasOil) then
+							LocalPlayer():Notify("This cookware is already prepped with oil!")
+							return
+						end
+
+						net.Start("ixCookingStoveAddOil")
+							net.WriteEntity(self.entity)
+							net.WriteUInt(i, 4)
+						net.SendToServer()
+						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+					end
+				else
+					local empty = ovenSlot:Add("DLabel")
+					empty:SetFont("BlackwatchGenericFont10")
+					empty:SetTextColor(C.textMuted)
+					empty:SetText("OVEN SLOT EMPTY")
+					empty:SetSize(gridW - 24, 24)
+					empty:SetPos(12, 84)
+					empty:SetContentAlignment(5)
+				end
+			end
+		end
+
+		-- Auto dashboard refresh
+		local refreshTimerName = "ixCookingStoveDashboardRefresh_" .. tostring(self)
+		timer.Create(refreshTimerName, 1, 0, function()
+			if (IsValid(self) and self.activeTab == "oven") then
+				self:BuildActiveTab()
+			else
+				timer.Remove(refreshTimerName)
+			end
+		end)
+	end
 end
 
 function PANEL:PopulateRecipes()
@@ -401,6 +1345,7 @@ function PANEL:PopulateRecipes()
 		spawnIcon:SetModel(recipe.model)
 		spawnIcon:SetToolTip(nil)
 		spawnIcon:SetDisabled(true)
+		spawnIcon:SetMouseInputEnabled(false)
 
 		-- Info labels
 		local nameLbl = card:Add("DLabel")
@@ -417,7 +1362,7 @@ function PANEL:PopulateRecipes()
 		local timeLbl = card:Add("DLabel")
 		timeLbl:SetFont("BlackwatchGenericFont8")
 		timeLbl:SetTextColor(C.textMuted)
-		timeLbl:SetText(string.format("Cook Time: %d min", recipe.cookTime))
+		timeLbl:SetText(string.format("Optimal Cook Time: %d min | Optimal Temp: %d°C", recipe.cookTime, PLUGIN:GetRecipeOptimalTemp(recipe)))
 
 		-- Right panel (ingredients + button)
 		local rightPanel = card:Add("Panel")
@@ -477,22 +1422,93 @@ function PANEL:PopulateRecipes()
 				LocalPlayer():Notify("You do not have all the required ingredients!")
 				return
 			end
-			if (!IsValid(self.entity) or !self.entity:GetNetVar("active", false)) then
-				LocalPlayer():Notify("The stove burner is not ignited!")
-				return
-			end
-			if (self.entity:GetNetVar("cooking")) then
-				LocalPlayer():Notify("Something is already cooking!")
-				return
+			if (!IsValid(self.entity)) then return end
+
+			local menu = DermaMenu()
+			local slots = self.entity:GetNetVar("slots", {})
+			local bIsOven = (recipe.method == "oven")
+
+			if (bIsOven) then
+				for i = 5, 8 do
+					local slotID = i - 4
+					local slot = slots[i]
+					local name = "Oven Cavity Slot " .. slotID
+					if (slot and slot.recipeID) then
+						name = name .. " (BUSY)"
+					elseif (slot and !slot.tool) then
+						name = name .. " (NO COOKWARE)"
+					elseif (recipe.requiresOil and slot and !slot.hasOil) then
+						name = name .. " (NEEDS OIL PREP)"
+					end
+
+					local option = menu:AddOption(name, function()
+						if (slot and slot.recipeID) then
+							LocalPlayer():Notify("That slot is already busy!")
+							return
+						end
+						if (slot and !slot.tool) then
+							LocalPlayer():Notify("You must install cookware in that slot first!")
+							return
+						end
+						if (recipe.requiresOil and slot and !slot.hasOil) then
+							LocalPlayer():Notify("This recipe requires the cookware to be prepped with oil first!")
+							return
+						end
+
+						net.Start("ixCookingStoveCookInSlot")
+							net.WriteEntity(self.entity)
+							net.WriteUInt(i, 4)
+							net.WriteString(recipe.uniqueID)
+						net.SendToServer()
+						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+					end)
+					if (slot and slot.recipeID) then
+						option:SetDisabled(true)
+					end
+				end
+			else
+				for i = 1, 4 do
+					local slot = slots[i]
+					local name = "Stove Burner " .. i
+					if (slot and slot.recipeID) then
+						name = name .. " (BUSY)"
+					elseif (slot and !slot.tool) then
+						name = name .. " (NO COOKWARE)"
+					elseif (recipe.requiresOil and slot and !slot.hasOil) then
+						name = name .. " (NEEDS OIL PREP)"
+					end
+
+					local option = menu:AddOption(name, function()
+						if (slot and slot.recipeID) then
+							LocalPlayer():Notify("That burner is already busy!")
+							return
+						end
+						if (slot and !slot.tool) then
+							LocalPlayer():Notify("You must install cookware on that burner first!")
+							return
+						end
+						if (recipe.requiresOil and slot and !slot.hasOil) then
+							LocalPlayer():Notify("This recipe requires the cookware to be prepped with oil first!")
+							return
+						end
+
+						net.Start("ixCookingStoveCookInSlot")
+							net.WriteEntity(self.entity)
+							net.WriteUInt(i, 4)
+							net.WriteString(recipe.uniqueID)
+						net.SendToServer()
+						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+					end)
+					if (slot and slot.recipeID) then
+						option:SetDisabled(true)
+					end
+				end
 			end
 
-			net.Start("ixCookingCookRecipe")
-				net.WriteEntity(self.entity)
-				net.WriteString(recipe.uniqueID)
-			net.SendToServer()
+			menu:Open()
 		end
 
-		-- Responsive layout
+		-- Responsive PerformLayout
 		card.PerformLayout = function(this, w, h)
 			local pad = 12
 			local iconY = math.max(14, (h - 68) / 2)
@@ -504,16 +1520,16 @@ function PANEL:PopulateRecipes()
 			local rightX = w - rightPanelW - pad
 			local contentW = rightX - leftX - 14
 
-			nameLbl:SetPos(leftX, 14)
+			nameLbl:SetPos(leftX, 12)
 			nameLbl:SetWide(contentW)
-			nameLbl:SetTall(18)
+			nameLbl:SetTall(24)
 
-			descLbl:SetPos(leftX, 34)
-			descLbl:SetSize(contentW, math.max(30, h - 108))
+			descLbl:SetPos(leftX, 38)
+			descLbl:SetSize(contentW, math.max(30, h - 114))
 
-			timeLbl:SetPos(leftX, h - 30)
+			timeLbl:SetPos(leftX, h - 32)
 			timeLbl:SetWide(contentW)
-			timeLbl:SetTall(14)
+			timeLbl:SetTall(20)
 
 			rightPanel:SetPos(rightX, 14)
 			rightPanel:SetSize(rightPanelW, h - 28)
@@ -550,7 +1566,7 @@ function PANEL:Paint(w, h)
 	draw.RoundedBox(6, 0, 0, w, h, C.border)
 	draw.RoundedBox(6, 1, 1, w - 2, h - 2, C.bg)
 
-	-- Subtle scanline texture
+	-- Subtle scanline texture overlay
 	surface.SetDrawColor(255, 255, 255, 2)
 	for i = 0, h, 3 do
 		surface.DrawLine(0, i, w, i)

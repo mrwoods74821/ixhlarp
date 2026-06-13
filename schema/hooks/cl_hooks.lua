@@ -260,3 +260,7 @@ function Schema:ShouldPopulateEntityInfo(entity)
 		end
 	end
 end
+
+function Schema:ShouldDrawItemSize(item)
+	return false
+end
