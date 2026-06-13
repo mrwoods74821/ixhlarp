@@ -43,16 +43,27 @@ local function SetupButtonSounds(btn, isTransition)
 	if (!IsValid(btn)) then return end
 	local oldOnCursorEntered = btn.OnCursorEntered
 	btn.OnCursorEntered = function(this, ...)
-		surface.PlaySound("buttons/button15.wav")
+		if (this.IsUnclickable and this:IsUnclickable()) then return end
+		if (this.IsEnabled and !this:IsEnabled()) then return end
+		if (this.GetDisabled and this:GetDisabled()) then return end
+		if (this.m_bDisabled or this.Disabled) then return end
+
+		surface.PlaySound("helix/ui/rollover.wav")
 		if (oldOnCursorEntered) then oldOnCursorEntered(this, ...) end
 	end
 
 	local oldDoClick = btn.DoClick
 	btn.DoClick = function(this, ...)
+		if (this.IsUnclickable and this:IsUnclickable()) then return end
+		if (this.IsEnabled and !this:IsEnabled()) then return end
+		if (this.GetDisabled and this:GetDisabled()) then return end
+		if (this.m_bDisabled or this.Disabled) then return end
+
 		if (isTransition) then
-			surface.PlaySound("buttons/lightswitch2.wav")
+			local randSound = "helix/ui/whoosh" .. math.random(1, 6) .. ".wav"
+			surface.PlaySound(randSound)
 		else
-			surface.PlaySound("buttons/button14.wav")
+			surface.PlaySound("helix/ui/press.wav")
 		end
 		if (oldDoClick) then oldDoClick(this, ...) end
 	end
@@ -188,11 +199,15 @@ function PANEL:Init()
 
 		draw.SimpleText("EJECT PROPANE", "BlackwatchGenericFont10", w / 2, h / 2, hasPropane and (hover and C.textBright or C.text) or C.textDark, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
+	self.ejectBtn.IsUnclickable = function()
+		if (!IsValid(self.entity)) then return true end
+		local propaneItem = self.entity:GetNetVar("propaneItem")
+		return propaneItem == nil
+	end
 	self.ejectBtn.DoClick = function()
 		if (!IsValid(self.entity)) then return end
 		local propaneItem = self.entity:GetNetVar("propaneItem")
 		if (!propaneItem) then
-			LocalPlayer():Notify("There is no propane canister in this stove!")
 			return
 		end
 
@@ -730,7 +745,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					if (inv) then
 						local found = {}
 						for _, item in pairs(inv:GetItems()) do
-							if (item.uniqueID == "frying_pan" or item.uniqueID == "cooking_pot") then
+							if (item.uniqueID == "frying_pan" or item.uniqueID == "cooking_pot" or item.uniqueID == "kettle" or item.uniqueID == "coffee_maker") then
 								found[item.uniqueID] = item.name
 							end
 						end
@@ -756,6 +771,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					menu:Open()
 				end
 			end
+			SetupButtonSounds(toolBtn)
 
 			-- Handle Cooking Slots Info
 			local slot = slots[i]
@@ -834,6 +850,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
+						SetupButtonSounds(actBtn)
 
 						local takeOut = burner:Add("DButton")
 						takeOut:SetSize(60, 24)
@@ -852,6 +869,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
+						SetupButtonSounds(takeOut)
 					else
 						local takeOut = burner:Add("DButton")
 						takeOut:SetSize(gridW - 131, 24)
@@ -870,6 +888,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
+						SetupButtonSounds(takeOut)
 					end
 				end
 			else
@@ -881,6 +900,10 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					oilBtn:SetText("")
 
 					local hasOil = slot.hasOil or false
+					if (hasOil) then
+						oilBtn.IsUnclickable = function() return true end
+					end
+
 					oilBtn.Paint = function(this, w, h)
 						local hover = this:IsHovered()
 						if (hasOil) then
@@ -899,7 +922,6 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					end
 					oilBtn.DoClick = function()
 						if (hasOil) then
-							LocalPlayer():Notify("This cookware is already prepped with oil!")
 							return
 						end
 
@@ -909,6 +931,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 						net.SendToServer()
 						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 					end
+					SetupButtonSounds(oilBtn)
 				else
 					local empty = burner:Add("DLabel")
 					empty:SetFont("BlackwatchGenericFont10")
@@ -1104,6 +1127,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					menu:Open()
 				end
 			end
+			SetupButtonSounds(toolBtn)
 
 			local div = ovenSlot:Add("Panel")
 			div:SetSize(gridW - 24, 1)
@@ -1183,6 +1207,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
+						SetupButtonSounds(actBtn)
 
 						local takeOut = ovenSlot:Add("DButton")
 						takeOut:SetSize(100, 20)
@@ -1201,6 +1226,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
+						SetupButtonSounds(takeOut)
 					else
 						local takeOut = ovenSlot:Add("DButton")
 						takeOut:SetSize(gridW - 24, 20)
@@ -1219,6 +1245,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
+						SetupButtonSounds(takeOut)
 					end
 
 					-- Perfection state
@@ -1238,6 +1265,10 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					oilBtn:SetText("")
 
 					local hasOil = slot.hasOil or false
+					if (hasOil) then
+						oilBtn.IsUnclickable = function() return true end
+					end
+
 					oilBtn.Paint = function(this, w, h)
 						local hover = this:IsHovered()
 						if (hasOil) then
@@ -1256,7 +1287,6 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					end
 					oilBtn.DoClick = function()
 						if (hasOil) then
-							LocalPlayer():Notify("This cookware is already prepped with oil!")
 							return
 						end
 
@@ -1266,6 +1296,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 						net.SendToServer()
 						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 					end
+					SetupButtonSounds(oilBtn)
 				else
 					local empty = ovenSlot:Add("DLabel")
 					empty:SetFont("BlackwatchGenericFont10")
@@ -1398,6 +1429,10 @@ function PANEL:PopulateRecipes()
 
 		local cookBtn = rightPanel:Add("DButton")
 		cookBtn:SetText("")
+		if (!canCook) then
+			cookBtn.IsUnclickable = function() return true end
+		end
+
 		cookBtn.Paint = function(this, w, h)
 			local hover = this:IsHovered()
 
@@ -1419,7 +1454,6 @@ function PANEL:PopulateRecipes()
 		end
 		cookBtn.DoClick = function()
 			if (!canCook) then
-				LocalPlayer():Notify("You do not have all the required ingredients!")
 				return
 			end
 			if (!IsValid(self.entity)) then return end
@@ -1442,19 +1476,6 @@ function PANEL:PopulateRecipes()
 					end
 
 					local option = menu:AddOption(name, function()
-						if (slot and slot.recipeID) then
-							LocalPlayer():Notify("That slot is already busy!")
-							return
-						end
-						if (slot and !slot.tool) then
-							LocalPlayer():Notify("You must install cookware in that slot first!")
-							return
-						end
-						if (recipe.requiresOil and slot and !slot.hasOil) then
-							LocalPlayer():Notify("This recipe requires the cookware to be prepped with oil first!")
-							return
-						end
-
 						net.Start("ixCookingStoveCookInSlot")
 							net.WriteEntity(self.entity)
 							net.WriteUInt(i, 4)
@@ -1463,6 +1484,10 @@ function PANEL:PopulateRecipes()
 						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 					end)
 					if (slot and slot.recipeID) then
+						option:SetDisabled(true)
+					elseif (slot and !slot.tool) then
+						option:SetDisabled(true)
+					elseif (recipe.requiresOil and slot and !slot.hasOil) then
 						option:SetDisabled(true)
 					end
 				end
@@ -1479,19 +1504,6 @@ function PANEL:PopulateRecipes()
 					end
 
 					local option = menu:AddOption(name, function()
-						if (slot and slot.recipeID) then
-							LocalPlayer():Notify("That burner is already busy!")
-							return
-						end
-						if (slot and !slot.tool) then
-							LocalPlayer():Notify("You must install cookware on that burner first!")
-							return
-						end
-						if (recipe.requiresOil and slot and !slot.hasOil) then
-							LocalPlayer():Notify("This recipe requires the cookware to be prepped with oil first!")
-							return
-						end
-
 						net.Start("ixCookingStoveCookInSlot")
 							net.WriteEntity(self.entity)
 							net.WriteUInt(i, 4)
@@ -1501,12 +1513,17 @@ function PANEL:PopulateRecipes()
 					end)
 					if (slot and slot.recipeID) then
 						option:SetDisabled(true)
+					elseif (slot and !slot.tool) then
+						option:SetDisabled(true)
+					elseif (recipe.requiresOil and slot and !slot.hasOil) then
+						option:SetDisabled(true)
 					end
 				end
 			end
 
 			menu:Open()
 		end
+		SetupButtonSounds(cookBtn)
 
 		-- Responsive PerformLayout
 		card.PerformLayout = function(this, w, h)

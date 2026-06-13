@@ -70,7 +70,6 @@ net.Receive("ixCookingStoveEjectPropane", function(len, client)
 
 	local propaneItem = ent:GetNetVar("propaneItem")
 	if (!propaneItem) then
-		client:Notify("There is no propane canister in this stove!")
 		return
 	end
 
@@ -86,9 +85,6 @@ net.Receive("ixCookingStoveEjectPropane", function(len, client)
 		ent:SetNetVar("active", false)
 		ent:StopSound("ambient/fire/fire_small_loop1.wav")
 		ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
-		client:Notify("You removed the propane canister from the stove.")
-	else
-		client:Notify("Failed to eject propane canister: " .. (err == "noFit" and "your inventory is full!" or tostring(err)))
 	end
 end)
 
@@ -101,16 +97,12 @@ net.Receive("ixCookingCampfireAddWood", function(len, client)
 
 	local fuel = ent:GetNetVar("fuel", 0)
 	if (fuel >= 100) then
-		client:Notify("The campfire is fully piled with wood!")
 		return
 	end
 
 	if (ConsumeItem(client, "wood")) then
 		ent:SetNetVar("fuel", math.min(100, fuel + 25))
 		ent:EmitSound("physics/wood/wood_box_impact_bullet3.wav", 60)
-		client:Notify("You added wood to the campfire.")
-	else
-		client:Notify("You need Wood in your inventory!")
 	end
 end)
 
@@ -128,15 +120,21 @@ net.Receive("ixCookingCampfireIgnite", function(len, client)
 	else
 		local fuel = ent:GetNetVar("fuel", 0)
 		if (fuel <= 0) then
-			client:Notify("The campfire has no wood fuel!")
 			return
 		end
 
-		if (ConsumeItem(client, "matches")) then
+		local char = client:GetCharacter()
+		local inv = char and char:GetInventory()
+		if (!inv) then return end
+
+		if (inv:HasItem("lighter")) then
 			ent:SetNetVar("active", true)
 			ent:EmitSound("ambient/fire/ignite.wav", 65)
-		else
-			client:Notify("You need a Box of Matches in your inventory to ignite the campfire!")
+		elseif (inv:HasItem("matches")) then
+			if (ConsumeItem(client, "matches")) then
+				ent:SetNetVar("active", true)
+				ent:EmitSound("ambient/fire/ignite.wav", 65)
+			end
 		end
 	end
 end)
@@ -548,7 +546,6 @@ net.Receive("ixCookingStoveSetOvenTarget", function(len, client)
 	end
 
 	if (bIsBaking) then
-		client:Notify("The oven temperature dial is locked while baking is in progress!")
 		return
 	end
 
@@ -579,19 +576,16 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 	if (action == "insert") then
 		local toolID = net.ReadString()
 		if (slot.tool) then
-			client:Notify("This slot already has cookware installed!")
 			return
 		end
 
 		-- Enforce slot-cookware restrictions
 		if (slotID >= 1 and slotID <= 4) then
-		if (toolID != "frying_pan" and toolID != "cooking_pot") then
-			client:Notify("Only Stove Cookware (Frying Pan, Cooking Pot) can be installed on burners!")
+			if (toolID != "frying_pan" and toolID != "cooking_pot" and toolID != "kettle" and toolID != "coffee_maker") then
 				return
 			end
 		elseif (slotID >= 5 and slotID <= 8) then
 			if (toolID != "flat_top_pan") then
-				client:Notify("Only Oven Cookware (Flat-Top Pan) can be installed in oven cavity slots!")
 				return
 			end
 		end
@@ -602,14 +596,10 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 			slot.tool = toolID
 			ent:SetNetVar("slots", slots)
 			ent:EmitSound("ambient/machines/keyboard5_clicks.wav", 60)
-			client:Notify(string.format("You placed the %s in Slot %d.", toolItem.name or toolID, slotID))
-		else
-			client:Notify("You do not have this cooking tool in your inventory!")
 		end
 	elseif (action == "eject") then
 		local toolID = slot.tool
 		if (!toolID) then
-			client:Notify("There is no tool in this slot!")
 			return
 		end
 
@@ -620,9 +610,6 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 			slot.hasOil = false
 			ent:SetNetVar("slots", slots)
 			ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
-			client:Notify(string.format("You removed the %s from Slot %d.", toolName, slotID))
-		else
-			client:Notify("Failed to eject tool: your inventory is full!")
 		end
 	end
 end)
@@ -642,12 +629,10 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 
 	local slot = slots[slotID]
 	if (slot.recipeID) then
-		client:Notify("There is already food cooking in this slot!")
 		return
 	end
 
 	if (!slot.tool) then
-		client:Notify("You must install cookware in this slot first!")
 		return
 	end
 
@@ -656,12 +641,10 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 
 	if (slotID >= 1 and slotID <= 4) then
 		if (!burnerTargets[slotID] or burnerTargets[slotID] <= 20) then
-			client:Notify("This burner is turned off! Turn the burner dial first.")
 			return
 		end
 	elseif (slotID >= 5 and slotID <= 8) then
 		if (!ovenTarget or ovenTarget <= 20) then
-			client:Notify("The oven is turned off! Turn the oven dial first.")
 			return
 		end
 	end
@@ -676,7 +659,6 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 	end
 
 	if (!recipe) then
-		client:Notify("Invalid recipe!")
 		return
 	end
 
@@ -693,14 +675,12 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 
 	for ingID, amount in pairs(recipe.ingredients) do
 		if ((inventoryItems[ingID] or 0) < amount) then
-			client:Notify("You don't have all the required ingredients!")
 			return
 		end
 	end
 
 	-- Check oil requirement
 	if (recipe.requiresOil and !slot.hasOil) then
-		client:Notify("This recipe requires the cookware to be prepped with oil first!")
 		return
 	end
 
@@ -718,7 +698,6 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 			local bRequireRaw = (bIsCookInPlace and ingID == recipeID)
 			local consumed = ConsumeSpecificItem(client, ingID, bRequireRaw)
 			if (!consumed) then
-				client:Notify("Failed to consume ingredients!")
 				return
 			end
 		end
@@ -737,7 +716,6 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 
 	ent:SetNetVar("slots", slots)
 	ent:EmitSound("ambient/fire/gascan_ignite1.wav", 60)
-	client:Notify("Started cooking " .. recipe.name .. " in Slot " .. slotID .. "!")
 end)
 
 -- Retrieve / Stop Cooking in Slot
@@ -754,7 +732,6 @@ net.Receive("ixCookingStoveRetrieveSlot", function(len, client)
 
 	local slot = slots[slotID]
 	if (!slot.recipeID) then
-		client:Notify("There is nothing cooking in this slot!")
 		return
 	end
 
@@ -809,18 +786,8 @@ net.Receive("ixCookingStoveRetrieveSlot", function(len, client)
 
 	local bSuccess, error = inv:Add(recipeID, 1, itemData)
 	if (!bSuccess) then
-		client:Notify("Failed to retrieve item: your inventory is full!")
 		return
 	end
-
-	local stateNames = {
-		undercooked = "Undercooked",
-		perfect = bBuffActive and "Flawless!" or "Perfect",
-		overcooked = "Overcooked",
-		burned = "Burned"
-	}
-
-	client:Notify(string.format("You retrieved %s (%s) from Slot %d!", recipe.name, stateNames[state], slotID))
 
 	if (state == "perfect") then
 		ent:EmitSound("ambient/levels/canals/windchime2.wav", 60)
@@ -861,7 +828,6 @@ net.Receive("ixCookingStoveActiveAction", function(len, client)
 	if (!char) then return end
 	local inv = char:GetInventory()
 	if (!inv or !inv:HasItem("spatula")) then
-		client:Notify("You need a Spatula in your inventory to perform this action!")
 		return
 	end
 
@@ -875,13 +841,10 @@ net.Receive("ixCookingStoveActiveAction", function(len, client)
 
 	if (actionType == "flip") then
 		ent:EmitSound("physics/body/body_medium_impact_soft1.wav", 60, 110)
-		client:Notify("You flipped the food!")
 	elseif (actionType == "stir") then
 		ent:EmitSound("ambient/water/sizzle1.wav", 60, 100)
-		client:Notify("You stirred the mixture!")
 	elseif (actionType == "baste") then
 		ent:EmitSound("physics/flesh/flesh_squishy_impact_02.wav", 60, 95)
-		client:Notify("You basted the bake!")
 	end
 end)
 
@@ -899,17 +862,14 @@ net.Receive("ixCookingStoveAddOil", function(len, client)
 
 	local slot = slots[slotID]
 	if (!slot.tool) then
-		client:Notify("You must install cookware first!")
 		return
 	end
 
 	if (slot.recipeID) then
-		client:Notify("You cannot prep with oil while food is cooking!")
 		return
 	end
 
 	if (slot.hasOil) then
-		client:Notify("This cookware is already prepped with oil!")
 		return
 	end
 
@@ -924,8 +884,5 @@ net.Receive("ixCookingStoveAddOil", function(len, client)
 		slot.hasOil = true
 		ent:SetNetVar("slots", slots)
 		ent:EmitSound("physics/flesh/flesh_squishy_impact_hard1.wav", 65, 110)
-		client:Notify("You prepped the cookware with oil.")
-	else
-		client:Notify("You don't have any oil in your inventory!")
 	end
 end)

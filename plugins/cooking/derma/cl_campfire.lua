@@ -39,6 +39,36 @@ local C = {
 	shadowLight = Color(0, 0, 0, 40),
 }
 
+local function SetupButtonSounds(btn, isTransition)
+	if (!IsValid(btn)) then return end
+	local oldOnCursorEntered = btn.OnCursorEntered
+	btn.OnCursorEntered = function(this, ...)
+		if (this.IsUnclickable and this:IsUnclickable()) then return end
+		if (this.IsEnabled and !this:IsEnabled()) then return end
+		if (this.GetDisabled and this:GetDisabled()) then return end
+		if (this.m_bDisabled or this.Disabled) then return end
+
+		surface.PlaySound("helix/ui/rollover.wav")
+		if (oldOnCursorEntered) then oldOnCursorEntered(this, ...) end
+	end
+
+	local oldDoClick = btn.DoClick
+	btn.DoClick = function(this, ...)
+		if (this.IsUnclickable and this:IsUnclickable()) then return end
+		if (this.IsEnabled and !this:IsEnabled()) then return end
+		if (this.GetDisabled and this:GetDisabled()) then return end
+		if (this.m_bDisabled or this.Disabled) then return end
+
+		if (isTransition) then
+			local randSound = "helix/ui/whoosh" .. math.random(1, 6) .. ".wav"
+			surface.PlaySound(randSound)
+		else
+			surface.PlaySound("helix/ui/press.wav")
+		end
+		if (oldDoClick) then oldDoClick(this, ...) end
+	end
+end
+
 function PANEL:Init()
 	self:SetSize(ScrW() * 0.75, ScrH() * 0.65)
 	self:Center()
@@ -201,6 +231,10 @@ function PANEL:Init()
 	self.takeOutBtn:SetTall(40)
 	self.takeOutBtn:Dock(TOP)
 	self.takeOutBtn:DockMargin(0, 0, 0, 16)
+	self.takeOutBtn.IsUnclickable = function()
+		return !IsValid(self.entity) or !self.entity:GetNetVar("cooking")
+	end
+	SetupButtonSounds(self.takeOutBtn)
 	self.takeOutBtn.Paint = function(this, w, h)
 		if (!IsValid(self.entity)) then return end
 		local cooking = self.entity:GetNetVar("cooking")
@@ -284,9 +318,10 @@ function PANEL:Init()
 		surface.SetDrawColor(active and Color(200, 80, 80, 60) or Color(180, 180, 180, hover and 60 or 40))
 		surface.DrawRect(0, 4, 3, h - 8)
 
-		local txt = active and "EXTINGUISH FIRE" or "IGNITE WITH MATCHES"
+		local txt = active and "EXTINGUISH FIRE" or "IGNITE FIRE"
 		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, hover and C.textBright or C.text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
+	SetupButtonSounds(self.toggleBtn)
 	self.toggleBtn.DoClick = function()
 		if (IsValid(self.entity)) then
 			net.Start("ixCookingCampfireIgnite")
@@ -315,6 +350,7 @@ function PANEL:Init()
 
 		draw.SimpleText("ADD WOOD", "BlackwatchGenericFont10", w / 2, h / 2, hover and C.textBright or C.text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
+	SetupButtonSounds(self.refuelBtn)
 	self.refuelBtn.DoClick = function()
 		if (IsValid(self.entity)) then
 			net.Start("ixCookingCampfireAddWood")
@@ -329,6 +365,7 @@ function PANEL:Init()
 	self.closeBtn:SetTall(40)
 	self.closeBtn:Dock(BOTTOM)
 	self.closeBtn:DockMargin(0, 24, 0, 0)
+	SetupButtonSounds(self.closeBtn)
 	self.closeBtn.Paint = function(this, w, h)
 		local hover = this:IsHovered()
 		draw.RoundedBox(4, 0, 2, w, h - 2, C.shadowLight)
@@ -387,6 +424,7 @@ function PANEL:Init()
 		btn:Dock(LEFT)
 		btn:DockMargin(4, 4, 4, 4)
 		btn.methodID = method.id
+		SetupButtonSounds(btn, true)
 		btn.Paint = function(this, w, h)
 			local active = self.methodFilter == this.methodID
 			local hover = this:IsHovered()
@@ -571,6 +609,10 @@ function PANEL:PopulateRecipes()
 
 		local cookBtn = rightPanel:Add("DButton")
 		cookBtn:SetText("")
+		cookBtn.IsUnclickable = function()
+			return !canCook or !IsValid(self.entity) or !self.entity:GetNetVar("active", false) or (self.entity:GetNetVar("cooking") != nil)
+		end
+		SetupButtonSounds(cookBtn)
 		cookBtn.Paint = function(this, w, h)
 			local hover = this:IsHovered()
 
@@ -592,15 +634,12 @@ function PANEL:PopulateRecipes()
 		end
 		cookBtn.DoClick = function()
 			if (!canCook) then
-				LocalPlayer():Notify("You do not have all the required ingredients!")
 				return
 			end
 			if (!IsValid(self.entity) or !self.entity:GetNetVar("active", false)) then
-				LocalPlayer():Notify("The campfire is not burning!")
 				return
 			end
 			if (self.entity:GetNetVar("cooking")) then
-				LocalPlayer():Notify("Something is already cooking!")
 				return
 			end
 
