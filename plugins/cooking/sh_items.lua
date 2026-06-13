@@ -38,7 +38,7 @@ local items = {
 }
 
 for uniqueID, data in pairs(items) do
-	local itemTable = ix.item.Register(uniqueID, nil, false, nil, true)
+	local itemTable = ix.item.Register(uniqueID, "base_resources", false, nil, true)
 	if (itemTable) then
 		itemTable.name = data.name
 		itemTable.description = data.description

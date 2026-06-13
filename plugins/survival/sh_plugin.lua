@@ -27,22 +27,22 @@ ix.char.RegisterVar("sleep", {
 })
 
 -- Survival configuration options
-ix.config.Add("hungerLossRate", 0.35, "How much hunger is lost per survival tick (every 30 seconds).", nil, {
+ix.config.Add("hungerLossRate", 0.25, "How much hunger is lost per survival tick (every 30 seconds).", nil, {
 	data = {min = 0, max = 10, decimals = 2},
 	category = "Survival"
 })
 
-ix.config.Add("thirstLossRate", 0.5, "How much thirst is lost per survival tick (every 30 seconds).", nil, {
+ix.config.Add("thirstLossRate", 0.35, "How much thirst is lost per survival tick (every 30 seconds).", nil, {
 	data = {min = 0, max = 10, decimals = 2},
 	category = "Survival"
 })
 
-ix.config.Add("sleepLossRate", 0.2, "How much sleep is lost per survival tick (every 30 seconds).", nil, {
+ix.config.Add("sleepLossRate", 0.15, "How much sleep is lost per survival tick (every 30 seconds).", nil, {
 	data = {min = 0, max = 10, decimals = 2},
 	category = "Survival"
 })
 
-ix.config.Add("sleepRestoreRate", 5.0, "How much sleep is restored per survival tick (every 30 seconds) while resting in bed.", nil, {
+ix.config.Add("sleepRestoreRate", 6.5, "How much sleep is restored per survival tick (every 30 seconds) while resting in bed.", nil, {
 	data = {min = 0, max = 50, decimals = 1},
 	category = "Survival"
 })

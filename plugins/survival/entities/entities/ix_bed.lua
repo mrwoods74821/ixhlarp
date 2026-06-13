@@ -115,10 +115,11 @@ properties.Add("set_bed_model", {
 	MenuOpen = function(self, option, ent, tr)
 		local submenu = option:AddSubMenu()
 		local models = {
-			["Dirty Mattress 3"] = "models/props/gg_vietnam/dirty_mattress03.mdl",
-			["Survival Mattress 1"] = "models/props/hr_massive/survival_mattress/survival_mattress_01.mdl",
-			["Survival Mattress 2"] = "models/props/hr_massive/survival_mattress/survival_mattress_02.mdl",
+			["Dirty Mattress 1"] = "models/props/gg_vietnam/dirty_mattress03.mdl",
+			["Dirty Mattress 2"] = "models/props/hr_massive/survival_mattress/survival_mattress_01.mdl",
+			["Dirty Mattress 3"] = "models/props/hr_massive/survival_mattress/survival_mattress_02.mdl",
 			["Sleeping Bag"] = "models/props_equipment/sleeping_bag2.mdl",
+			["Bed"]	= "models/props_interiors/bed.mdl",
 		}
 		for name, mdl in pairs(models) do
 			submenu:AddOption(name, function()

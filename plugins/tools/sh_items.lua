@@ -2,6 +2,15 @@ local PLUGIN = PLUGIN
 
 local tools = {
 	{
+		uniqueID = "grill",
+		name = "Grill",
+		description = "An old grill. Perfect for cooking up whatever you can scavenge.",
+		model = "models/props_wasteland/prison_cellwindow002a.mdl",
+		width = 1,
+		height = 1,
+
+	},
+	{
 		uniqueID = "matches",
 		name = "Matches",
 		description = "A small box of safety matches, essential for starting fires.",
@@ -132,5 +141,13 @@ for _, data in ipairs(tools) do
 		itemTable.width = data.width or 1
 		itemTable.height = data.height or 1
 		itemTable.category = "Tools"
+
+		if (data.modelScale) then
+			itemTable.modelScale = data.modelScale
+		end
+
+		if (data.OnEntityCreated) then
+			itemTable.OnEntityCreated = data.OnEntityCreated
+		end
 	end
 end

@@ -37,6 +37,14 @@ local function CreateConsumeFunction(isDrink)
 			local thirstRestore = item.thirstRestore or 0
 			local sleepRestore = item.sleepRestore or 0
 
+			-- Raw food penalty: slightly less hunger restore
+			if (item.isMeat) then
+				local isRaw = item:GetData("raw", item.defaultRaw)
+				if (isRaw) then
+					hungerRestore = math.Round(hungerRestore * 0.8)
+				end
+			end
+
 			local cookedState = item:GetData("cookedState")
 			if (cookedState) then
 				if (cookedState == "undercooked") then
@@ -50,16 +58,20 @@ local function CreateConsumeFunction(isDrink)
 					local tool = item:GetData("toolUsed")
 					if (tool == "frying_pan") then
 						client:SetHealth(math.min(client:GetMaxHealth(), client:Health() + 25))
-						client:Notify("You feel energized by a perfectly seared meal! (+25 Health)")
 					elseif (tool == "pot") then
 						client:SetArmor(math.min(100, client:Armor() + 20))
-						client:Notify("You feel warmed by a perfectly simmered soup! (+20 Armor)")
 					else
 						client:SetHealth(math.min(client:GetMaxHealth(), client:Health() + 15))
 						client:SetArmor(math.min(100, client:Armor() + 15))
-						client:Notify("You feel invigorated by a perfect oven bake! (+15 HP, +15 Armor)")
 					end
 				end
+			end
+
+			local oilStatus = item:GetData("oilStatus")
+			if (oilStatus == "missing") then
+				hungerRestore = math.max(1, math.Round(hungerRestore * 0.85))
+			elseif (oilStatus == "excess") then
+				hungerRestore = math.max(1, math.Round(hungerRestore * 0.85))
 			end
 
 			if (item.isLiquid and item:GetCondition() <= 0) then
@@ -689,6 +701,7 @@ local rotDurations = {
 	["noodles"] = 5400, -- Prepared noodles
 	["salad"] = 5400, -- Fresh greens wilt quickly
 	["headcrab_gland"] = 5400, -- Raw organ meat
+	["human_meat"] = 5400, -- Raw human flesh
 
 	-- Medium-Fast Rotting (2 hours)
 	["milk"] = 7200, -- Milk spoils fairly quickly
@@ -783,6 +796,14 @@ for uniqueID, data in pairs(consumables) do
 					burned = "Burned"
 				}
 				desc = desc .. "\n\nCooking Quality: " .. stateNames[state]
+
+				local oilStatus = self:GetData("oilStatus")
+				if (oilStatus == "missing") then
+					desc = desc .. "\n(Oil was recommended but not used - food is dry.)"
+				elseif (oilStatus == "excess") then
+					desc = desc .. "\n(Oil was not recommended but used - food is greasy.)"
+				end
+
 				if (state == "perfect" and self:GetData("buffActive", false)) then
 					local tool = self:GetData("toolUsed")
 					if (tool == "frying_pan") then

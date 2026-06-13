@@ -8,7 +8,6 @@ util.AddNetworkString("ixCookingCampfireAddWood")
 util.AddNetworkString("ixCookingCampfireIgnite")
 util.AddNetworkString("ixCookingCookRecipe")
 util.AddNetworkString("ixCookingStopCooking")
-
 util.AddNetworkString("ixCookingStoveSetBurnerTarget")
 util.AddNetworkString("ixCookingStoveSetOvenTarget")
 util.AddNetworkString("ixCookingStoveSlotTool")
@@ -16,6 +15,8 @@ util.AddNetworkString("ixCookingStoveCookInSlot")
 util.AddNetworkString("ixCookingStoveRetrieveSlot")
 util.AddNetworkString("ixCookingStoveActiveAction")
 util.AddNetworkString("ixCookingStoveAddOil")
+util.AddNetworkString("ixCookingCampfireInstallGrill")
+util.AddNetworkString("ixCookingStoveInstallPropane")
 
 -- Helper to find and consume an item from inventory
 local function ConsumeItem(client, uniqueID)
@@ -64,7 +65,7 @@ end
 -- Refuel Stove
 net.Receive("ixCookingStoveEjectPropane", function(len, client)
 	local ent = net.ReadEntity()
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	if (!IsValid(ent) or (ent:GetClass() != "ix_stove" and ent:GetClass() != "ix_gasoven") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -84,7 +85,7 @@ net.Receive("ixCookingStoveEjectPropane", function(len, client)
 		ent:SetNetVar("propaneItem", nil)
 		ent:SetNetVar("active", false)
 		ent:StopSound("ambient/fire/fire_small_loop1.wav")
-		ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
+		ent:EmitSound("physics/metal/metal_barrel_impact_hard6.wav", 65)
 	end
 end)
 
@@ -92,6 +93,12 @@ end)
 net.Receive("ixCookingCampfireAddWood", function(len, client)
 	local ent = net.ReadEntity()
 	if (!IsValid(ent) or ent:GetClass() != "ix_campfire" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	local char = client:GetCharacter()
+	local inv = char and char:GetInventory()
+	if (!inv) then
 		return
 	end
 
@@ -113,6 +120,12 @@ net.Receive("ixCookingCampfireIgnite", function(len, client)
 		return
 	end
 
+	local char = client:GetCharacter()
+	local inv = char and char:GetInventory()
+	if (!inv) then
+		return
+	end
+
 	local bActive = ent:GetNetVar("active", false)
 	if (bActive) then
 		ent:SetNetVar("active", false)
@@ -122,10 +135,6 @@ net.Receive("ixCookingCampfireIgnite", function(len, client)
 		if (fuel <= 0) then
 			return
 		end
-
-		local char = client:GetCharacter()
-		local inv = char and char:GetInventory()
-		if (!inv) then return end
 
 		if (inv:HasItem("lighter")) then
 			ent:SetNetVar("active", true)
@@ -159,6 +168,21 @@ function PLUGIN:SaveData()
 		}
 	end
 
+	for _, ent in ipairs(ents.FindByClass("ix_gasoven")) do
+		data[#data + 1] = {
+			class = "ix_gasoven",
+			pos = ent:GetPos(),
+			angles = ent:GetAngles(),
+			active = ent:GetNetVar("active", false),
+			burnerTemps = ent:GetNetVar("burnerTemps"),
+			burnerTargets = ent:GetNetVar("burnerTargets"),
+			burnerSettings = ent:GetNetVar("burnerSettings"),
+			ovenTemp = ent:GetNetVar("ovenTemp"),
+			ovenTarget = ent:GetNetVar("ovenTarget"),
+			slots = ent:GetNetVar("slots")
+		}
+	end
+
 	for _, ent in ipairs(ents.FindByClass("ix_campfire")) do
 		data[#data + 1] = {
 			class = "ix_campfire",
@@ -167,7 +191,8 @@ function PLUGIN:SaveData()
 			fuel = ent:GetNetVar("fuel", 0),
 			active = ent:GetNetVar("active", false),
 			temperature = ent:GetNetVar("temperature", 20),
-			cooking = ent:GetNetVar("cooking")
+			grillInstalled = ent:GetNetVar("grillInstalled", false),
+			slots = ent:GetNetVar("slots")
 		}
 	end
 
@@ -176,7 +201,7 @@ end
 
 function PLUGIN:LoadData()
 	local data = self:GetData() or {}
-
+ 
 	if (data) then
 		for _, info in ipairs(data) do
 			local ent = ents.Create(info.class)
@@ -184,7 +209,7 @@ function PLUGIN:LoadData()
 				ent:SetPos(info.pos)
 				ent:SetAngles(info.angles)
 				ent:Spawn()
-				if (info.class == "ix_stove") then
+				if (info.class == "ix_stove" or info.class == "ix_gasoven") then
 					ent:SetNetVar("propaneItem", info.propaneItem)
 					
 					local slots = info.slots
@@ -218,10 +243,46 @@ function PLUGIN:LoadData()
 					ent:SetNetVar("ovenTarget", info.ovenTarget or 20)
 					ent:SetNetVar("active", info.active or false)
 				else
-					ent:SetNetVar("fuel", info.fuel or 0)
-					ent:SetNetVar("active", info.active or false)
-					ent:SetNetVar("temperature", info.temperature or 20)
-					ent:SetNetVar("cooking", info.cooking)
+				ent:SetNetVar("fuel", info.fuel or 0)
+				ent:SetNetVar("active", info.active or false)
+				ent:SetNetVar("temperature", info.temperature or 20)
+				ent:SetNetVar("grillInstalled", info.grillInstalled or false)
+					
+					local slots = info.slots
+					if (!slots) then
+						slots = {}
+						for i = 1, 2 do
+							slots[i] = {
+								recipeID = nil,
+								progress = 0,
+								perfection = 100,
+								tool = nil,
+								actionType = nil,
+								actionTime = nil,
+								actionCount = 0,
+								actionTotal = 0,
+								hasOil = false
+							}
+						end
+					else
+						local newSlots = {}
+						for i = 1, 2 do
+							newSlots[i] = slots[i] or {
+								recipeID = nil,
+								progress = 0,
+								perfection = 100,
+								tool = nil,
+								actionType = nil,
+								actionTime = nil,
+								actionCount = 0,
+								actionTotal = 0,
+								hasOil = false
+							}
+							newSlots[i].hasOil = newSlots[i].hasOil or false
+						end
+						slots = newSlots
+					end
+					ent:SetNetVar("slots", slots)
 				end
 			end
 		end
@@ -240,7 +301,7 @@ function PLUGIN:Think()
 			bFuelTick = true
 		end
 
-		for _, ent in ipairs(ents.FindByClass("ix_stove")) do
+		for _, ent in ipairs(table.Add(ents.FindByClass("ix_stove"), ents.FindByClass("ix_gasoven"))) do
 			local slots = ent:GetNetVar("slots")
 			if (!slots) then
 				slots = {}
@@ -264,6 +325,7 @@ function PLUGIN:Think()
 			local ovenTemp = ent:GetNetVar("ovenTemp", 20)
 			local ovenTarget = ent:GetNetVar("ovenTarget", 20)
 			local propaneItem = ent:GetNetVar("propaneItem")
+			local isGasOven = ent:GetClass() == "ix_gasoven"
 
 			-- Check if stove is pulling gas
 			local bAnyActive = false
@@ -272,8 +334,8 @@ function PLUGIN:Think()
 			end
 			if (ovenTarget and ovenTarget > 20) then bAnyActive = true end
 
-			-- Check if we have propane and fuel
-			if (bAnyActive) then
+			-- Check if we have propane and fuel (skip for gas oven)
+			if (bAnyActive and !isGasOven) then
 				if (!propaneItem or (propaneItem.fuel or 0) <= 0) then
 					-- No fuel! Force all targets to 20 (Off) and knobs to 0
 					burnerTargets = {20, 20, 20, 20}
@@ -288,8 +350,8 @@ function PLUGIN:Think()
 				end
 			end
 
-			-- Propane fuel drain (every 10s)
-			if (bAnyActive and bFuelTick and propaneItem) then
+			-- Propane fuel drain (every 10s, skip for gas oven)
+			if (bAnyActive and bFuelTick and propaneItem and !isGasOven) then
 				local activeCount = 0
 				for i = 1, 4 do
 					if (burnerTargets[i] > 20) then activeCount = activeCount + 1 end
@@ -347,8 +409,10 @@ function PLUGIN:Think()
 				ent:SetNetVar("active", bAnyActive)
 				if (bAnyActive) then
 					ent:EmitSound("ambient/fire/fire_small_loop1.wav", 55, 100, 1, CHAN_WEAPON)
+					ent:EmitSound("ambient/fire/mtov_flame2.wav", 65)
 				else
 					ent:StopSound("ambient/fire/fire_small_loop1.wav")
+					ent:EmitSound("ambient/fire/gascan_ignite1.wav", 65)
 				end
 			end
 
@@ -449,7 +513,6 @@ function PLUGIN:Think()
 		-- Update Campfires
 		for _, ent in ipairs(ents.FindByClass("ix_campfire")) do
 			local active = ent:GetNetVar("active", false)
-			local cooking = ent:GetNetVar("cooking")
 			local currentTemp = ent:GetNetVar("temperature", 20)
 
 			if (active and bFuelTick) then
@@ -465,10 +528,7 @@ function PLUGIN:Think()
 
 			active = ent:GetNetVar("active", false)
 
-			local targetTemp = 20
-			if (active) then
-				targetTemp = cooking and 200 or 160
-			end
+			local targetTemp = active and 180 or 20
 
 			local newTemp = currentTemp
 			if (currentTemp < targetTemp) then
@@ -478,22 +538,95 @@ function PLUGIN:Think()
 			end
 			if (newTemp != currentTemp) then
 				ent:SetNetVar("temperature", math.Round(newTemp))
+				currentTemp = math.Round(newTemp)
 			end
 
-			if (cooking and active and newTemp > 80) then
-				local recipe = nil
-				for _, r in ipairs(self.recipes) do
-					if (r.uniqueID == cooking.recipeID) then
-						recipe = r
-						break
+			-- Update Campfire Slots!
+			local slots = ent:GetNetVar("slots")
+			if (slots) then
+				local bSlotsChanged = false
+				for i = 1, 2 do
+					local slot = slots[i]
+					if (slot and slot.recipeID) then
+						local recipe = nil
+						for _, r in ipairs(self.recipes) do
+							if (r.uniqueID == slot.recipeID) then
+								recipe = r
+								break
+							end
+						end
+
+						if (recipe) then
+							local optimalTemp = self:GetRecipeOptimalTemp(recipe)
+							local preferredTool = self:GetRecipePreferredTool(recipe)
+
+							if (currentTemp > 60) then
+								local tempRatio = currentTemp / optimalTemp
+								local progressMultiplier = 1
+
+								if (tempRatio < 1) then
+									progressMultiplier = math.max(0.1, tempRatio * tempRatio)
+								else
+									progressMultiplier = tempRatio
+								end
+
+								local optimalTime = recipe.cookTime * 60
+								local progressRate = (100 / optimalTime) * progressMultiplier
+								slot.progress = math.min(200, (slot.progress or 0) + progressRate)
+
+								local hasCorrectTool = (slot.tool == preferredTool)
+
+								if (slot.progress < 130) then
+									-- Underheated/still pre-heating slightly affects the food quality
+									if (tempRatio < 0.9) then
+										slot.perfection = math.max(0, (slot.perfection or 100) - 0.15)
+									end
+
+									if (tempRatio >= 0.8 and tempRatio <= 1.15) then
+										if (hasCorrectTool) then
+											slot.perfection = math.min(100, (slot.perfection or 100) + 0.5)
+										else
+											slot.perfection = math.max(10, (slot.perfection or 100) - 0.2)
+										end
+									elseif (tempRatio < 0.8) then
+										if (hasCorrectTool) then
+											slot.perfection = math.min(100, (slot.perfection or 100) + 0.3)
+										else
+											slot.perfection = math.max(30, (slot.perfection or 100) - 0.1)
+										end
+									else
+										slot.perfection = math.max(0, (slot.perfection or 100) - 2.5)
+									end
+								else
+									slot.perfection = math.max(0, (slot.perfection or 100) - 2.5)
+								end
+
+								local actionType = self:GetRecipeActionType(recipe)
+								if (actionType and slot.progress > 15 and slot.progress < 95) then
+									if (!slot.actionType) then
+										local lastActionTime = slot.lastActionTime or 0
+										if (CurTime() - lastActionTime > 20) then
+											slot.actionType = actionType
+											slot.actionTime = CurTime()
+											slot.lastActionTime = CurTime()
+											slot.actionTotal = (slot.actionTotal or 0) + 1
+										end
+									else
+										if (CurTime() - slot.actionTime > 8) then
+											slot.perfection = math.max(0, (slot.perfection or 100) - 15)
+											slot.actionType = nil
+											slot.actionTime = nil
+										end
+									end
+								end
+
+								bSlotsChanged = true
+							end
+						end
 					end
 				end
-
-				if (recipe) then
-					local optimalTime = recipe.cookTime * 60
-					local progressRate = (100 / optimalTime) * (newTemp / 180)
-					cooking.progress = math.min(200, (cooking.progress or 0) + progressRate)
-					ent:SetNetVar("cooking", cooking)
+				if (bSlotsChanged) then
+					ent:SetNetVar("slots", slots)
 				end
 			end
 		end
@@ -506,7 +639,7 @@ net.Receive("ixCookingStoveSetBurnerTarget", function(len, client)
 	local index = net.ReadUInt(3)
 	local setting = net.ReadUInt(3)
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	if (!IsValid(ent) or (ent:GetClass() != "ix_stove" and ent:GetClass() != "ix_gasoven") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -522,7 +655,6 @@ net.Receive("ixCookingStoveSetBurnerTarget", function(len, client)
 
 		ent:SetNetVar("burnerSettings", burnerSettings)
 		ent:SetNetVar("burnerTargets", burnerTargets)
-		ent:EmitSound("physics/wood/wood_box_impact_hard3.wav", 55, 90 + index * 4)
 	end
 end)
 
@@ -531,7 +663,7 @@ net.Receive("ixCookingStoveSetOvenTarget", function(len, client)
 	local ent = net.ReadEntity()
 	local target = net.ReadUInt(9)
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	if (!IsValid(ent) or (ent:GetClass() != "ix_stove" and ent:GetClass() != "ix_gasoven") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -550,7 +682,6 @@ net.Receive("ixCookingStoveSetOvenTarget", function(len, client)
 	end
 
 	ent:SetNetVar("ovenTarget", math.Clamp(target, 20, 250))
-	ent:EmitSound("physics/wood/wood_box_impact_hard3.wav", 55, 85)
 end)
 
 -- Insert or Eject Cooking Tool from Slot
@@ -559,7 +690,8 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 	local slotID = net.ReadUInt(4)
 	local action = net.ReadString()
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	local class = IsValid(ent) and ent:GetClass()
+	if (!class or (class != "ix_stove" and class != "ix_gasoven" and class != "ix_campfire") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -567,6 +699,10 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 	if (!char) then return end
 	local inv = char:GetInventory()
 	if (!inv) then return end
+
+	if (class == "ix_campfire" and !ent:GetNetVar("grillInstalled")) then
+		return
+	end
 
 	local slots = ent:GetNetVar("slots")
 	if (!slots or !slots[slotID]) then return end
@@ -580,13 +716,38 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 		end
 
 		-- Enforce slot-cookware restrictions
-		if (slotID >= 1 and slotID <= 4) then
+		if ((class == "ix_stove" or class == "ix_gasoven") and slotID >= 5 and slotID <= 8) then
+			if (toolID != "flat_top_pan") then
+				return
+			end
+		else
 			if (toolID != "frying_pan" and toolID != "cooking_pot" and toolID != "kettle" and toolID != "coffee_maker") then
 				return
 			end
-		elseif (slotID >= 5 and slotID <= 8) then
-			if (toolID != "flat_top_pan") then
-				return
+		end
+
+		if ((class == "ix_stove" or class == "ix_gasoven") and slotID >= 1 and slotID <= 4) then
+			local curPots = 0
+			local curFryingPans = 0
+			for i = 1, 4 do
+				local s = slots[i]
+				if (s and s.tool) then
+					if (s.tool == "cooking_pot") then
+						curPots = curPots + 1
+					elseif (s.tool == "frying_pan") then
+						curFryingPans = curFryingPans + 1
+					end
+				end
+			end
+
+			if (toolID == "cooking_pot") then
+				if (curPots >= 1 or curFryingPans > 2) then
+					return
+				end
+			elseif (toolID == "frying_pan") then
+				if (curPots >= 1 and curFryingPans >= 2) then
+					return
+				end
 			end
 		end
 
@@ -609,7 +770,8 @@ net.Receive("ixCookingStoveSlotTool", function(len, client)
 			slot.tool = nil
 			slot.hasOil = false
 			ent:SetNetVar("slots", slots)
-			ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
+		ent:EmitSound("ambient/machines/keyboard6_clicks.wav", 60)
+		ent:EmitSound("ambient/fire/gascan_ignite1.wav", 65)
 		end
 	end
 end)
@@ -620,7 +782,8 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 	local slotID = net.ReadUInt(4)
 	local recipeID = net.ReadString()
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	local class = IsValid(ent) and ent:GetClass()
+	if (!class or (class != "ix_stove" and class != "ix_gasoven" and class != "ix_campfire") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -639,12 +802,18 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 	local burnerTargets = ent:GetNetVar("burnerTargets", {20, 20, 20, 20})
 	local ovenTarget = ent:GetNetVar("ovenTarget", 20)
 
-	if (slotID >= 1 and slotID <= 4) then
-		if (!burnerTargets[slotID] or burnerTargets[slotID] <= 20) then
-			return
+	if (class == "ix_stove" or class == "ix_gasoven") then
+		if (slotID >= 1 and slotID <= 4) then
+			if (!burnerTargets[slotID] or burnerTargets[slotID] <= 20) then
+				return
+			end
+		elseif (slotID >= 5 and slotID <= 8) then
+			if (!ovenTarget or ovenTarget <= 20) then
+				return
+			end
 		end
-	elseif (slotID >= 5 and slotID <= 8) then
-		if (!ovenTarget or ovenTarget <= 20) then
+	elseif (class == "ix_campfire") then
+		if (!ent:GetNetVar("active", false)) then
 			return
 		end
 	end
@@ -667,6 +836,10 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 	local inv = char:GetInventory()
 	if (!inv) then return end
 
+	if (class == "ix_campfire" and !ent:GetNetVar("grillInstalled")) then
+		return
+	end
+
 	-- Check ingredients
 	local inventoryItems = {}
 	for _, item in pairs(inv:GetItems()) do
@@ -679,10 +852,12 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 		end
 	end
 
-	-- Check oil requirement
+	-- Check oil requirement (Cooking is allowed regardless of oil status; recipes only recommend it)
+	--[[
 	if (recipe.requiresOil and !slot.hasOil) then
 		return
 	end
+	]]
 
 	local bIsCookInPlace = false
 	for ingID, _ in pairs(recipe.ingredients) do
@@ -712,6 +887,7 @@ net.Receive("ixCookingStoveCookInSlot", function(len, client)
 	slot.actionCount = 0
 	slot.actionTotal = 0
 	slot.lastActionTime = CurTime()
+	slot.cookedWithOil = slot.hasOil or false
 	slot.hasOil = false
 
 	ent:SetNetVar("slots", slots)
@@ -723,7 +899,8 @@ net.Receive("ixCookingStoveRetrieveSlot", function(len, client)
 	local ent = net.ReadEntity()
 	local slotID = net.ReadUInt(4)
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	local class = IsValid(ent) and ent:GetClass()
+	if (!class or (class != "ix_stove" and class != "ix_gasoven" and class != "ix_campfire") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -739,6 +916,10 @@ net.Receive("ixCookingStoveRetrieveSlot", function(len, client)
 	if (!char) then return end
 	local inv = char:GetInventory()
 	if (!inv) then return end
+
+	if (class == "ix_campfire" and !ent:GetNetVar("grillInstalled")) then
+		return
+	end
 
 	local recipeID = slot.recipeID
 	local progress = slot.progress or 0
@@ -768,15 +949,28 @@ net.Receive("ixCookingStoveRetrieveSlot", function(len, client)
 		return
 	end
 
+	local cookedWithOil = slot.cookedWithOil or false
+	local requiresOil = recipe.requiresOil or false
+	local oilStatus = nil
+
+	if (requiresOil and !cookedWithOil) then
+		oilStatus = "missing"
+	elseif (!requiresOil and cookedWithOil) then
+		oilStatus = "excess"
+	end
+
 	local bBuffActive = false
 	if (state == "perfect" and perfection >= 80) then
-		bBuffActive = true
+		if (requiresOil == cookedWithOil) then
+			bBuffActive = true
+		end
 	end
 
 	local itemData = {
 		cookedState = state,
 		toolUsed = slot.tool or "none",
-		buffActive = bBuffActive
+		buffActive = bBuffActive,
+		oilStatus = oilStatus
 	}
 
 	local itemTable = ix.item.list[recipeID]
@@ -812,7 +1006,8 @@ net.Receive("ixCookingStoveActiveAction", function(len, client)
 	local ent = net.ReadEntity()
 	local slotID = net.ReadUInt(4)
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	local class = IsValid(ent) and ent:GetClass()
+	if (!class or (class != "ix_stove" and class != "ix_gasoven" and class != "ix_campfire") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -827,13 +1022,18 @@ net.Receive("ixCookingStoveActiveAction", function(len, client)
 	local char = client:GetCharacter()
 	if (!char) then return end
 	local inv = char:GetInventory()
-	if (!inv or !inv:HasItem("spatula")) then
+	if (!inv) then
+		return
+	end
+
+	if (class == "ix_campfire" and !ent:GetNetVar("grillInstalled")) then
 		return
 	end
 
 	local actionType = slot.actionType
 	slot.actionType = nil
 	slot.actionTime = nil
+	slot.lastActionTime = CurTime()
 	slot.actionCount = (slot.actionCount or 0) + 1
 	slot.perfection = math.min(100, (slot.perfection or 100) + 15)
 
@@ -853,7 +1053,8 @@ net.Receive("ixCookingStoveAddOil", function(len, client)
 	local ent = net.ReadEntity()
 	local slotID = net.ReadUInt(4)
 
-	if (!IsValid(ent) or ent:GetClass() != "ix_stove" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+	local class = IsValid(ent) and ent:GetClass()
+	if (!class or (class != "ix_stove" and class != "ix_gasoven" and class != "ix_campfire") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
 		return
 	end
 
@@ -878,6 +1079,10 @@ net.Receive("ixCookingStoveAddOil", function(len, client)
 	local inv = char:GetInventory()
 	if (!inv) then return end
 
+	if (class == "ix_campfire" and !ent:GetNetVar("grillInstalled")) then
+		return
+	end
+
 	local oilItem = inv:HasItem("oil")
 	if (oilItem) then
 		oilItem:Remove()
@@ -885,4 +1090,65 @@ net.Receive("ixCookingStoveAddOil", function(len, client)
 		ent:SetNetVar("slots", slots)
 		ent:EmitSound("physics/flesh/flesh_squishy_impact_hard1.wav", 65, 110)
 	end
+end)
+
+-- Install Grill on Campfire
+net.Receive("ixCookingCampfireInstallGrill", function(len, client)
+	local ent = net.ReadEntity()
+	if (!IsValid(ent) or ent:GetClass() != "ix_campfire" or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	if (ent:GetNetVar("grillInstalled")) then
+		return
+	end
+
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	if (!inv:HasItem("grill")) then
+		return
+	end
+
+	if (ConsumeItem(client, "grill")) then
+		ent:SetNetVar("grillInstalled", true)
+		ent:EmitSound("physics/metal/metal_barrel_impact_hard5.wav", 65)
+	end
+end)
+
+-- Install Propane on Stove
+net.Receive("ixCookingStoveInstallPropane", function(len, client)
+	local ent = net.ReadEntity()
+	if (!IsValid(ent) or (ent:GetClass() != "ix_stove" and ent:GetClass() != "ix_gasoven") or ent:GetPos():DistToSqr(client:GetPos()) > 10000) then
+		return
+	end
+
+	local propaneItem = ent:GetNetVar("propaneItem")
+	if (propaneItem) then
+		return
+	end
+
+	local char = client:GetCharacter()
+	if (!char) then return end
+	local inv = char:GetInventory()
+	if (!inv) then return end
+
+	local propane = inv:HasItem("propane")
+	if (!propane) then
+		return
+	end
+
+	local fuel = propane:GetData("fuel", 100)
+	if (fuel <= 0) then
+		return
+	end
+
+	propane:Remove()
+	ent:SetNetVar("propaneItem", {
+		id = propane.id,
+		fuel = fuel
+	})
+	ent:EmitSound("physics/metal/metal_barrel_impact_hard5.wav", 65)
 end)

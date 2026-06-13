@@ -19,6 +19,24 @@ function ENT:Initialize()
 
 		self:SetNetVar("active", false)
 		self:SetNetVar("fuel", 0)
+		self:SetNetVar("temperature", 20)
+		self:SetNetVar("grillInstalled", false)
+
+		local slots = {}
+		for i = 1, 2 do
+			slots[i] = {
+				recipeID = nil,
+				progress = 0,
+				perfection = 100,
+				tool = nil,
+				actionType = nil,
+				actionTime = nil,
+				actionCount = 0,
+				actionTotal = 0,
+				hasOil = false
+			}
+		end
+		self:SetNetVar("slots", slots)
 	end
 end
 

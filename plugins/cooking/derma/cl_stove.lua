@@ -44,9 +44,6 @@ local function SetupButtonSounds(btn, isTransition)
 	local oldOnCursorEntered = btn.OnCursorEntered
 	btn.OnCursorEntered = function(this, ...)
 		if (this.IsUnclickable and this:IsUnclickable()) then return end
-		if (this.IsEnabled and !this:IsEnabled()) then return end
-		if (this.GetDisabled and this:GetDisabled()) then return end
-		if (this.m_bDisabled or this.Disabled) then return end
 
 		surface.PlaySound("helix/ui/rollover.wav")
 		if (oldOnCursorEntered) then oldOnCursorEntered(this, ...) end
@@ -55,13 +52,9 @@ local function SetupButtonSounds(btn, isTransition)
 	local oldDoClick = btn.DoClick
 	btn.DoClick = function(this, ...)
 		if (this.IsUnclickable and this:IsUnclickable()) then return end
-		if (this.IsEnabled and !this:IsEnabled()) then return end
-		if (this.GetDisabled and this:GetDisabled()) then return end
-		if (this.m_bDisabled or this.Disabled) then return end
 
 		if (isTransition) then
-			local randSound = "helix/ui/whoosh" .. math.random(1, 6) .. ".wav"
-			surface.PlaySound(randSound)
+			surface.PlaySound("helix/ui/whoosh" .. math.random(1, 6) .. ".wav")
 		else
 			surface.PlaySound("helix/ui/press.wav")
 		end
@@ -83,7 +76,8 @@ function PANEL:Init()
 		draw.RoundedBox(0, 0, 0, w, h, C.bgHeader)
 		surface.SetDrawColor(C.borderMed)
 		surface.DrawRect(0, h - 1, w, 1)
-		draw.SimpleText("GAS STOVE CONTROLS", "BlackwatchTitleFont16", 16, h / 2, C.text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		local title = IsValid(self.entity) and self.entity:GetClass() == "ix_gasoven" and "GAS OVEN" or "DIRTY OVEN"
+		draw.SimpleText(title, "BlackwatchTitleFont16", 16, h / 2, C.text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
 
 	-- Tab Container inside Header (aligned to the right)
@@ -103,18 +97,19 @@ function PANEL:Init()
 		surface.DrawRect(w - 1, 0, 1, h)
 	end
 
-	self.stationLabel = self.sidebar:Add("DLabel")
-	self.stationLabel:SetFont("BlackwatchTitleFont14")
-	self.stationLabel:SetTextColor(C.textSecondary)
-	self.stationLabel:SetText("GAS STOVE")
-	self.stationLabel:SizeToContents()
-	self.stationLabel:Dock(TOP)
-	self.stationLabel:DockMargin(0, 0, 0, 16)
-
 	self.statusLabel = self.sidebar:Add("DLabel")
 	self.statusLabel:SetFont("BlackwatchGenericFont10")
 	self.statusLabel:SetTextColor(C.textMuted)
-	self.statusLabel:SetText("STOVE STATUS")
+	self.statusLabel:SetText("STATUS")
+	self.statusLabel.Think = function(this)
+		if (!IsValid(self.entity)) then return end
+		local isGas = self.entity:GetClass() == "ix_gasoven"
+		local desired = isGas and "STATUS" or "STATUS"
+		if (this:GetText() != desired) then
+			this:SetText(desired)
+			this:SizeToContents()
+		end
+	end
 	self.statusLabel:SizeToContents()
 	self.statusLabel:Dock(TOP)
 	self.statusLabel:DockMargin(0, 0, 0, 6)
@@ -126,6 +121,7 @@ function PANEL:Init()
 	self.statusIndicator.Paint = function(_, w, h)
 		if (!IsValid(self.entity)) then return end
 		local active = self.entity:GetNetVar("active", false)
+		local isGas = self.entity:GetClass() == "ix_gasoven"
 		
 		if (active) then
 			local pulse = (math.sin(RealTime() * 3) * 0.5 + 0.5) * 15 + 10
@@ -137,7 +133,7 @@ function PANEL:Init()
 		draw.RoundedBox(8, 0, 0, w, h, active and C.borderBright or C.border)
 		draw.RoundedBox(8, 1, 1, w - 2, h - 2, active and Color(25, 25, 25, 220) or Color(18, 18, 18, 200))
 
-		local txt = active and "STOVE RUNNING / HOT" or "STOVE INACTIVE / COLD"
+		local txt = active and (isGas and "RUNNING / HOT" or "RUNNING / HOT") or (isGas and "INACTIVE / COLD" or "INACTIVE / COLD")
 		local clr = active and C.accent or C.textMuted
 		draw.SimpleText(txt, "BlackwatchGenericFont10", w / 2, h / 2, clr, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
@@ -149,11 +145,21 @@ function PANEL:Init()
 	self.fuelLabel:SizeToContents()
 	self.fuelLabel:Dock(TOP)
 	self.fuelLabel:DockMargin(0, 0, 0, 6)
+	self.fuelLabel.Think = function(this)
+		if (!IsValid(self.entity)) then return end
+		local isGas = self.entity:GetClass() == "ix_gasoven"
+		this:SetVisible(!isGas)
+	end
 
 	self.fuelBar = self.sidebar:Add("Panel")
 	self.fuelBar:Dock(TOP)
 	self.fuelBar:SetTall(20)
 	self.fuelBar:DockMargin(0, 0, 0, 16)
+	self.fuelBar.Think = function(this)
+		if (!IsValid(self.entity)) then return end
+		local isGas = self.entity:GetClass() == "ix_gasoven"
+		this:SetVisible(!isGas)
+	end
 	self.fuelBar.Paint = function(_, w, h)
 		if (!IsValid(self.entity)) then return end
 		local propaneItem = self.entity:GetNetVar("propaneItem")
@@ -181,6 +187,11 @@ function PANEL:Init()
 	self.ejectBtn:SetTall(40)
 	self.ejectBtn:Dock(TOP)
 	self.ejectBtn:DockMargin(0, 0, 0, 8)
+	self.ejectBtn.Think = function(this)
+		if (!IsValid(self.entity)) then return end
+		local isGas = self.entity:GetClass() == "ix_gasoven"
+		this:SetVisible(!isGas)
+	end
 	self.ejectBtn.Paint = function(this, w, h)
 		if (!IsValid(self.entity)) then return end
 		local propaneItem = self.entity:GetNetVar("propaneItem")
@@ -217,6 +228,40 @@ function PANEL:Init()
 	end
 	SetupButtonSounds(self.ejectBtn)
 
+	-- Install Propane button (shown when no propane is installed)
+	self.installPropaneBtn = self.sidebar:Add("DButton")
+	self.installPropaneBtn:SetText("")
+	self.installPropaneBtn:SetTall(40)
+	self.installPropaneBtn:Dock(TOP)
+	self.installPropaneBtn:DockMargin(0, 0, 0, 8)
+	self.installPropaneBtn.Think = function(this)
+		if (!IsValid(self.entity)) then return end
+		local isGas = self.entity:GetClass() == "ix_gasoven"
+		local propaneItem = self.entity:GetNetVar("propaneItem")
+		this:SetVisible(!isGas and !propaneItem)
+	end
+	self.installPropaneBtn.Paint = function(this, w, h)
+		local hover = this:IsHovered()
+		local bg = hover and C.bgButtonHover or C.bgButton
+		draw.RoundedBox(4, 0, 2, w, h - 2, C.shadowLight)
+		draw.RoundedBox(4, 0, 0, w, h, bg)
+		draw.RoundedBox(4, 0, 0, w, h / 2, Color(50, 50, 50, hover and 50 or 30))
+		local border = hover and C.borderBright or C.borderMed
+		draw.RoundedBox(4, 0, 0, w, h, border)
+		draw.RoundedBox(4, 1, 1, w - 2, h - 2, bg)
+		surface.SetDrawColor(hover and Color(180, 180, 180, 60) or Color(140, 140, 140, 40))
+		surface.DrawRect(0, 4, 3, h - 8)
+		draw.SimpleText("INSTALL PROPANE", "BlackwatchGenericFont10", w / 2, h / 2, hover and C.textBright or C.text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+	self.installPropaneBtn.DoClick = function()
+		if (!IsValid(self.entity)) then return end
+		net.Start("ixCookingStoveInstallPropane")
+			net.WriteEntity(self.entity)
+		net.SendToServer()
+		timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+	end
+	SetupButtonSounds(self.installPropaneBtn)
+
 	-- Close button at bottom of sidebar
 	self.closeBtn = self.sidebar:Add("DButton")
 	self.closeBtn:SetText("")
@@ -249,8 +294,8 @@ function PANEL:Init()
 		draw.RoundedBox(0, 0, 0, w, h, C.bgContent)
 	end
 
-	-- Setup Active Tab Variable
-	self.activeTab = "recipes"
+	-- Setup Active Tab Variable (restore from last session if available)
+	self.activeTab = ix.gui.lastStoveTab or "recipes"
 
 	local function CreateTabButton(label, tabID)
 		local btn = tabContainer:Add("DButton")
@@ -295,6 +340,7 @@ end
 
 function PANEL:OnRemove()
 	ix.gui.stoveMenu = nil
+	ix.gui.lastStoveTab = self.activeTab
 end
 
 function PANEL:BuildActiveTab()
@@ -313,7 +359,7 @@ function PANEL:BuildActiveTab()
 		self.recipesLabel = self.content:Add("DLabel")
 		self.recipesLabel:SetFont("BlackwatchTitleFont14")
 		self.recipesLabel:SetTextColor(C.text)
-		self.recipesLabel:SetText("AVAILABLE STOVE & OVEN RECIPES")
+		self.recipesLabel:SetText("AVAILABLE RECIPES")
 		self.recipesLabel:SizeToContents()
 		self.recipesLabel:Dock(TOP)
 		self.recipesLabel:DockMargin(0, 0, 0, 12)
@@ -432,10 +478,19 @@ function DIAL:Think()
 	end
 end
 
+function DIAL:OnCursorEntered()
+	if (self.locked or self.dragging) then return end
+	if (RealTime() < (self.nextHoverSoundTime or 0)) then return end
+
+	self.nextHoverSoundTime = RealTime() + 0.5
+	surface.PlaySound("helix/ui/rollover.wav")
+end
+
 function DIAL:OnMousePressed(mouseCode)
 	if (mouseCode == MOUSE_LEFT and !self.locked) then
 		self.dragging = true
 		self:MouseCapture(true)
+		surface.PlaySound("helix/ui/press.wav")
 		self:UpdateValueFromMouse()
 	end
 end
@@ -604,9 +659,10 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 		-- ----------------------------------------------------
 		local propaneItem = self.entity:GetNetVar("propaneItem")
 		local hasPropane = propaneItem != nil
+		local isGasOven = self.entity:GetClass() == "ix_gasoven"
 
-		-- Lockout banner if propane is missing
-		if (!hasPropane) then
+		-- Lockout banner if propane is missing (skip for gas oven)
+		if (!hasPropane and !isGasOven) then
 			local banner = self.content:Add("Panel")
 			banner:Dock(TOP)
 			banner:SetTall(32)
@@ -639,6 +695,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 		local gridW = (self:GetWide() - 260 - 48 - 14) / 2
 
 		for i = 1, 4 do
+			local burnerID = i
 			local burner = self.burnerGrid:Add("Panel")
 			burner:SetSize(gridW, 190)
 			burner.Paint = function(_, w, h)
@@ -646,7 +703,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 				draw.RoundedBox(6, 0, 0, w, h, C.border)
 				draw.RoundedBox(6, 1, 1, w - 2, h - 2, C.bgCard)
 				
-				local target = burnerTargets[i] or 20
+				local target = burnerTargets[burnerID] or 20
 				if (target > 20) then
 					surface.SetDrawColor(240, 100, 30, 40)
 					surface.DrawRect(0, 6, 3, h - 12)
@@ -656,7 +713,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			local title = burner:Add("DLabel")
 			title:SetFont("BlackwatchTitleFont10")
 			title:SetTextColor(C.accent)
-			title:SetText(string.format("STOVE BURNER %d", i))
+			title:SetText(string.format("BURNER %d", i))
 			title:SizeToContents()
 			title:SetPos(12, 10)
 
@@ -665,8 +722,8 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			tempBar:SetSize(gridW - 24, 18)
 			tempBar:SetPos(12, 32)
 			tempBar.Paint = function(_, w, h)
-				local cur = burnerTemps[i] or 20
-				local tar = burnerTargets[i] or 20
+				local cur = burnerTemps[burnerID] or 20
+				local tar = burnerTargets[burnerID] or 20
 
 				draw.RoundedBox(4, 0, 0, w, h, C.bgInput)
 				draw.RoundedBox(4, 0, 0, w, h, C.borderDim)
@@ -682,7 +739,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 
 				local labels = {"OFF", "LOW", "MED", "HIGH"}
 				local burnerSettings = self.entity:GetNetVar("burnerSettings", {0, 0, 0, 0})
-				local currentSetting = burnerSettings[i] or 0
+				local currentSetting = burnerSettings[burnerID] or 0
 				local settingStr = labels[currentSetting + 1] or "OFF"
 				draw.SimpleText(string.format("%d°C / Dial: %s (%d°C)", cur, settingStr, tar), "BlackwatchGenericFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
@@ -696,11 +753,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			dial:SetPos(16, 56)
 			dial:SetDiscrete(true)
 			dial:SetValue(currentSetting)
-			dial:SetLocked(!hasPropane)
+			dial:SetLocked(!hasPropane and !isGasOven)
 			dial.OnValueChanged = function(s, val)
 				net.Start("ixCookingStoveSetBurnerTarget")
 					net.WriteEntity(self.entity)
-					net.WriteUInt(i, 3)
+					net.WriteUInt(burnerID, 3)
 					net.WriteUInt(val, 3)
 				net.SendToServer()
 			end
@@ -712,7 +769,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			toolBtn:SetText("")
 			toolBtn.Paint = function(this, w, h)
 				local hover = this:IsHovered()
-				local slot = slots[i]
+				local slot = slots[burnerID]
 				local toolID = slot and slot.tool
 				local bg = hover and C.bgButtonHover or C.bgButton
 
@@ -729,12 +786,12 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 				draw.SimpleText(txt, "BlackwatchGenericFont8", w / 2, h / 2, txtCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
 			toolBtn.DoClick = function()
-				local slot = slots[i]
+				local slot = slots[burnerID]
 				local toolID = slot and slot.tool
 				if (toolID) then
 					net.Start("ixCookingStoveSlotTool")
 						net.WriteEntity(self.entity)
-						net.WriteUInt(i, 4)
+						net.WriteUInt(burnerID, 4)
 						net.WriteString("eject")
 					net.SendToServer()
 					timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
@@ -750,17 +807,38 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							end
 						end
 
+						local curPots = 0
+						local curFryingPans = 0
+						for k = 1, 4 do
+							local s = slots[k]
+							if (s and s.tool) then
+								if (s.tool == "cooking_pot") then
+									curPots = curPots + 1
+								elseif (s.tool == "frying_pan") then
+									curFryingPans = curFryingPans + 1
+								end
+							end
+						end
+
 						for uid, name in pairs(found) do
 							hasAny = true
-							menu:AddOption(name, function()
+							local opt = menu:AddOption(name, function()
 								net.Start("ixCookingStoveSlotTool")
 									net.WriteEntity(self.entity)
-									net.WriteUInt(i, 4)
+									net.WriteUInt(burnerID, 4)
 									net.WriteString("insert")
 									net.WriteString(uid)
 								net.SendToServer()
-								timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+									timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 							end)
+
+							if (burnerID >= 1 and burnerID <= 4) then
+								if (uid == "cooking_pot" and (curPots >= 1 or curFryingPans > 2)) then
+									opt:SetDisabled(true)
+								elseif (uid == "frying_pan" and curPots >= 1 and curFryingPans >= 2) then
+									opt:SetDisabled(true)
+								end
+							end
 						end
 					end
 
@@ -843,10 +921,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, Color(240, 100 + flash, 30))
 							draw.SimpleText(slot.actionType:upper() .. " NOW!", "BlackwatchTitleFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 						end
+						local slotID = i
 						actBtn.DoClick = function()
 							net.Start("ixCookingStoveActiveAction")
 								net.WriteEntity(self.entity)
-								net.WriteUInt(i, 4)
+								net.WriteUInt(slotID, 4)
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
@@ -862,10 +941,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
 							draw.SimpleText("RETRIEVE", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 						end
+						local retrieveSlotID = i
 						takeOut.DoClick = function()
 							net.Start("ixCookingStoveRetrieveSlot")
 								net.WriteEntity(self.entity)
-								net.WriteUInt(i, 4)
+								net.WriteUInt(retrieveSlotID, 4)
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
@@ -881,10 +961,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
 							draw.SimpleText("TAKE OUT FOOD", "BlackwatchGenericFont8", w / 2, h / 2, C.accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 						end
+						local retrieveSlotID = i
 						takeOut.DoClick = function()
 							net.Start("ixCookingStoveRetrieveSlot")
 								net.WriteEntity(self.entity)
-								net.WriteUInt(i, 4)
+								net.WriteUInt(retrieveSlotID, 4)
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
@@ -918,29 +999,29 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, bg)
 							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
 							draw.SimpleText("PREP WITH OIL", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-						end
 					end
-					oilBtn.DoClick = function()
-						if (hasOil) then
-							return
-						end
-
-						net.Start("ixCookingStoveAddOil")
-							net.WriteEntity(self.entity)
-							net.WriteUInt(i, 4)
-						net.SendToServer()
-						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
-					end
-					SetupButtonSounds(oilBtn)
-				else
-					local empty = burner:Add("DLabel")
-					empty:SetFont("BlackwatchGenericFont10")
-					empty:SetTextColor(C.textMuted)
-					empty:SetText("BURNER EMPTY")
-					empty:SetSize(gridW - 131, 24)
-					empty:SetPos(115, 110)
-					empty:SetContentAlignment(5)
 				end
+				oilBtn.DoClick = function()
+					if (hasOil) then
+						return
+					end
+
+					net.Start("ixCookingStoveAddOil")
+						net.WriteEntity(self.entity)
+						net.WriteUInt(burnerID, 4)
+					net.SendToServer()
+					timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
+				end
+				SetupButtonSounds(oilBtn)
+			else
+				local empty = burner:Add("DLabel")
+				empty:SetFont("BlackwatchGenericFont10")
+				empty:SetTextColor(C.textMuted)
+				empty:SetText("BURNER EMPTY")
+				empty:SetSize(gridW - 131, 24)
+				empty:SetPos(115, 110)
+				empty:SetContentAlignment(5)
+			end
 			end
 		end
 
@@ -959,9 +1040,10 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 		-- ----------------------------------------------------
 		local propaneItem = self.entity:GetNetVar("propaneItem")
 		local hasPropane = propaneItem != nil
+		local isGasOven = self.entity:GetClass() == "ix_gasoven"
 
-		-- Lockout banner if propane is missing
-		if (!hasPropane) then
+		-- Lockout banner if propane is missing (skip for gas oven)
+		if (!hasPropane and !isGasOven) then
 			local banner = self.content:Add("Panel")
 			banner:Dock(TOP)
 			banner:SetTall(32)
@@ -1005,7 +1087,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			draw.RoundedBox(6, 1, 1, w - 2, h - 2, C.bgInput)
 			
 			-- Left status readout
-			draw.SimpleText("OVEN CAVITY TEMP", "BlackwatchGenericFont10", 24, h / 2 - 10, C.textSecondary, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText("CAVITY TEMP", "BlackwatchGenericFont10", 24, h / 2 - 10, C.textSecondary, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 			draw.SimpleText(string.format("%d°C", ovenTemp), "BlackwatchTitleFont16", 24, h / 2 + 12, C.accent, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 			-- Right status readout
@@ -1013,7 +1095,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			local rStr = string.format("%d°C", ovenTarget)
 			if (bIsBaking) then
 				rStr = "[DIAL LOCKED]"
-			elseif (!hasPropane) then
+			elseif (!hasPropane and !isGasOven) then
 				rStr = "[NO PROPANE]"
 			end
 			draw.SimpleText(rStr, "BlackwatchTitleFont16", w - 24, h / 2 + 12, bIsBaking and Color(220, 100, 100) or C.textBright, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
@@ -1028,7 +1110,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 		dial:SetPos((contentWidth - 100) / 2, 12)
 		dial:SetMinMax(20, 250)
 		dial:SetValue(ovenTarget)
-		dial:SetLocked(bIsBaking or !hasPropane)
+		dial:SetLocked(bIsBaking or (!hasPropane and !isGasOven))
 		dial.OnValueChanged = function(s, val)
 			net.Start("ixCookingStoveSetOvenTarget")
 				net.WriteEntity(self.entity)
@@ -1046,6 +1128,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 		local gridW = (self:GetWide() - 260 - 48 - 14) / 2
 
 		for i = 5, 8 do
+			local ovenSlotID = i
 			local slotIndex = i - 4
 			local ovenSlot = self.ovenGrid:Add("Panel")
 			ovenSlot:SetSize(gridW, 140)
@@ -1058,7 +1141,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			local title = ovenSlot:Add("DLabel")
 			title:SetFont("BlackwatchTitleFont10")
 			title:SetTextColor(C.accent)
-			title:SetText(string.format("OVEN CAVITY SLOT %d", slotIndex))
+			title:SetText(string.format("CAVITY SLOT %d", slotIndex))
 			title:SizeToContents()
 			title:SetPos(12, 10)
 
@@ -1069,7 +1152,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 			toolBtn:SetText("")
 			toolBtn.Paint = function(this, w, h)
 				local hover = this:IsHovered()
-				local slot = slots[i]
+				local slot = slots[ovenSlotID]
 				local toolID = slot and slot.tool
 
 				draw.RoundedBox(4, 0, 0, w, h, hover and C.bgButtonHover or C.bgButton)
@@ -1085,12 +1168,12 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 				draw.SimpleText(txt, "BlackwatchGenericFont8", w / 2, h / 2, txtCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
 			toolBtn.DoClick = function()
-				local slot = slots[i]
+				local slot = slots[ovenSlotID]
 				local toolID = slot and slot.tool
 				if (toolID) then
 					net.Start("ixCookingStoveSlotTool")
 						net.WriteEntity(self.entity)
-						net.WriteUInt(i, 4)
+						net.WriteUInt(ovenSlotID, 4)
 						net.WriteString("eject")
 					net.SendToServer()
 					timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
@@ -1111,7 +1194,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							menu:AddOption(name, function()
 								net.Start("ixCookingStoveSlotTool")
 									net.WriteEntity(self.entity)
-									net.WriteUInt(i, 4)
+									net.WriteUInt(ovenSlotID, 4)
 									net.WriteString("insert")
 									net.WriteString(uid)
 								net.SendToServer()
@@ -1200,10 +1283,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, Color(240, 100 + flash, 30))
 							draw.SimpleText(slot.actionType:upper() .. " NOW!", "BlackwatchTitleFont8", w / 2, h / 2, C.textBright, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 						end
+						local ovenSlotID = i
 						actBtn.DoClick = function()
 							net.Start("ixCookingStoveActiveAction")
 								net.WriteEntity(self.entity)
-								net.WriteUInt(i, 4)
+								net.WriteUInt(ovenSlotID, 4)
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
@@ -1219,10 +1303,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
 							draw.SimpleText("RETRIEVE", "BlackwatchGenericFont8", w / 2, h / 2, C.textSecondary, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 						end
+						local ovenRetrieveSlotID = i
 						takeOut.DoClick = function()
 							net.Start("ixCookingStoveRetrieveSlot")
 								net.WriteEntity(self.entity)
-								net.WriteUInt(i, 4)
+								net.WriteUInt(ovenRetrieveSlotID, 4)
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
@@ -1238,10 +1323,11 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 							draw.RoundedBox(4, 0, 0, w, h, C.borderMed)
 							draw.SimpleText("TAKE OUT FOOD", "BlackwatchGenericFont8", w / 2, h / 2, C.accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 						end
+						local ovenRetrieveSlotID = i
 						takeOut.DoClick = function()
 							net.Start("ixCookingStoveRetrieveSlot")
 								net.WriteEntity(self.entity)
-								net.WriteUInt(i, 4)
+								net.WriteUInt(ovenRetrieveSlotID, 4)
 							net.SendToServer()
 							timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 						end
@@ -1292,7 +1378,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 
 						net.Start("ixCookingStoveAddOil")
 							net.WriteEntity(self.entity)
-							net.WriteUInt(i, 4)
+							net.WriteUInt(ovenSlotID, 4)
 						net.SendToServer()
 						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
 					end
@@ -1301,7 +1387,7 @@ vgui.Register("ixCookingStoveDial", DIAL, "Panel")
 					local empty = ovenSlot:Add("DLabel")
 					empty:SetFont("BlackwatchGenericFont10")
 					empty:SetTextColor(C.textMuted)
-					empty:SetText("OVEN SLOT EMPTY")
+					empty:SetText("SLOT EMPTY")
 					empty:SetSize(gridW - 24, 24)
 					empty:SetPos(12, 84)
 					empty:SetContentAlignment(5)
@@ -1393,7 +1479,7 @@ function PANEL:PopulateRecipes()
 		local timeLbl = card:Add("DLabel")
 		timeLbl:SetFont("BlackwatchGenericFont8")
 		timeLbl:SetTextColor(C.textMuted)
-		timeLbl:SetText(string.format("Optimal Cook Time: %d min | Optimal Temp: %d°C", recipe.cookTime, PLUGIN:GetRecipeOptimalTemp(recipe)))
+		timeLbl:SetText(string.format("Optimal Cook Time: %d min | Optimal Temp: %d°C%s", recipe.cookTime, PLUGIN:GetRecipeOptimalTemp(recipe), recipe.requiresOil and " | Recommends Oil" or ""))
 
 		-- Right panel (ingredients + button)
 		local rightPanel = card:Add("Panel")
@@ -1464,21 +1550,26 @@ function PANEL:PopulateRecipes()
 
 			if (bIsOven) then
 				for i = 5, 8 do
-					local slotID = i - 4
+					local slotID = i
+					local slotIndex = i - 4
 					local slot = slots[i]
-					local name = "Oven Cavity Slot " .. slotID
+					local name = "Oven Cavity Slot " .. slotIndex
 					if (slot and slot.recipeID) then
 						name = name .. " (BUSY)"
 					elseif (slot and !slot.tool) then
 						name = name .. " (NO COOKWARE)"
-					elseif (recipe.requiresOil and slot and !slot.hasOil) then
-						name = name .. " (NEEDS OIL PREP)"
+					elseif (recipe.requiresOil and slot) then
+						if (slot.hasOil) then
+							name = name .. " (Oil Prepped)"
+						else
+							name = name .. " (No Oil - Recommends Oil)"
+						end
 					end
 
 					local option = menu:AddOption(name, function()
 						net.Start("ixCookingStoveCookInSlot")
 							net.WriteEntity(self.entity)
-							net.WriteUInt(i, 4)
+							net.WriteUInt(slotID, 4)
 							net.WriteString(recipe.uniqueID)
 						net.SendToServer()
 						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
@@ -1487,26 +1578,29 @@ function PANEL:PopulateRecipes()
 						option:SetDisabled(true)
 					elseif (slot and !slot.tool) then
 						option:SetDisabled(true)
-					elseif (recipe.requiresOil and slot and !slot.hasOil) then
-						option:SetDisabled(true)
 					end
 				end
 			else
 				for i = 1, 4 do
+					local slotID = i
 					local slot = slots[i]
 					local name = "Stove Burner " .. i
 					if (slot and slot.recipeID) then
 						name = name .. " (BUSY)"
 					elseif (slot and !slot.tool) then
 						name = name .. " (NO COOKWARE)"
-					elseif (recipe.requiresOil and slot and !slot.hasOil) then
-						name = name .. " (NEEDS OIL PREP)"
+					elseif (recipe.requiresOil and slot) then
+						if (slot.hasOil) then
+							name = name .. " (Oil Prepped)"
+						else
+							name = name .. " (No Oil - Recommends Oil)"
+						end
 					end
 
 					local option = menu:AddOption(name, function()
 						net.Start("ixCookingStoveCookInSlot")
 							net.WriteEntity(self.entity)
-							net.WriteUInt(i, 4)
+							net.WriteUInt(slotID, 4)
 							net.WriteString(recipe.uniqueID)
 						net.SendToServer()
 						timer.Simple(0.2, function() if (IsValid(self)) then self:BuildActiveTab() end end)
@@ -1515,17 +1609,15 @@ function PANEL:PopulateRecipes()
 						option:SetDisabled(true)
 					elseif (slot and !slot.tool) then
 						option:SetDisabled(true)
-					elseif (recipe.requiresOil and slot and !slot.hasOil) then
-						option:SetDisabled(true)
 					end
 				end
 			end
 
-			menu:Open()
-		end
-		SetupButtonSounds(cookBtn)
+		menu:Open()
+	end
+	-- COOK button intentionally has no sound per design
 
-		-- Responsive PerformLayout
+	-- Responsive PerformLayout
 		card.PerformLayout = function(this, w, h)
 			local pad = 12
 			local iconY = math.max(14, (h - 68) / 2)

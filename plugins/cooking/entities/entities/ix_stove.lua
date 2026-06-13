@@ -1,5 +1,5 @@
 ENT.Type = "anim"
-ENT.PrintName = "Gas Stove"
+ENT.PrintName = "Dirty Oven"
 ENT.Category = "Helix"
 ENT.Spawnable = true
 ENT.AdminOnly = true
@@ -7,6 +7,7 @@ ENT.AdminOnly = true
 function ENT:Initialize()
 	if (SERVER) then
 		self:SetModel("models/hls/hawke/stove_01_body.mdl")
+		self:SetSkin(1)
 		self:SetUseType(SIMPLE_USE)
 		self:PhysicsInit(SOLID_VPHYSICS)
 		self:SetSolid(SOLID_VPHYSICS)
@@ -93,7 +94,7 @@ else
 	function ENT:OnPopulateEntityInfo(container)
 		local name = container:AddRow("name")
 		name:SetImportant()
-		name:SetText("Gas Stove")
+		name:SetText("Dirty Oven")
 		name:SizeToContents()
 
 		local active = self:GetNetVar("active", false)
@@ -116,7 +117,7 @@ else
 
 		local useTip = container:AddRow("useTip")
 		local useKey = input.LookupBinding("+use") or "E"
-		useTip:SetText(string.format("Press [%s] to open stove controls.", useKey:upper()))
+		useTip:SetText(string.format("Press [%s] to open dirty oven controls.", useKey:upper()))
 		useTip:SizeToContents()
 	end
 
