@@ -48,7 +48,7 @@ local CPF_HOLDTYPE_CATEGORIES = {
 	pistol = {pistol = true}
 }
 
-local DOOR_OPEN_SEQ = "open_door_away"
+local DOOR_OPEN_SEQ = "action_dooropen"
 PLUGIN.DOOR_OPEN_SEQ = DOOR_OPEN_SEQ
 
 local PICKUP_SEQ = "pickup"

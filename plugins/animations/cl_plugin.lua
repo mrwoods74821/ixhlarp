@@ -1,6 +1,22 @@
 local PLUGIN = PLUGIN
 
 -- ============================================================================
+-- DOOR GESTURE
+-- ============================================================================
+
+net.Receive("ixDoorGesture", function()
+	local client = net.ReadEntity()
+	local seqName = net.ReadString()
+
+	if (!IsValid(client)) then return end
+
+	local seqId = client:LookupSequence(seqName)
+	if (!seqId or seqId <= 0) then return end
+
+	client:AddVCDSequenceToGestureSlot(GESTURE_SLOT_CUSTOM, seqId, 0, true)
+end)
+
+-- ============================================================================
 -- BUTTON GESTURE
 -- ============================================================================
 

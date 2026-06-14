@@ -4,6 +4,7 @@ local PLUGIN = PLUGIN
 -- SERVER-SIDE ANIMATION STATE MANAGEMENT
 -- ============================================================================
 
+util.AddNetworkString("ixDoorGesture")
 util.AddNetworkString("ixButtonGesture")
 
 -- ============================================================================
@@ -184,7 +185,9 @@ hook.Add("PlayerInteractItem", "ixPickupAnimation", function(client, action, ite
 end)
 
 -- ============================================================================
--- DOOR OPEN ANIMATION
+-- DOOR OPEN GESTURE
+-- ============================================================================
+-- Plays action_dooropen as a gesture so the player can move freely.
 -- ============================================================================
 
 function PLUGIN:PlayerUseDoor(client, door)
@@ -195,39 +198,11 @@ function PLUGIN:PlayerUseDoor(client, door)
 	local seqId = client:LookupSequence(self.DOOR_OPEN_SEQ)
 	if (!seqId or seqId <= 0) then return end
 
-	local duration = client:SequenceDuration(seqId)
-	if (duration <= 0) then return end
-
-	-- If moving, cancel any existing door animation and don't start a new one
-	if (client:GetVelocity():Length2D() > 10) then
-		if (client:GetNetVar("forcedSequence") == self.DOOR_OPEN_SEQ) then
-			client:LeaveSequence()
-			timer.Remove("ixDoorAnim" .. client:EntIndex())
-		end
-		return
-	end
-
-	client:LeaveSequence()
-	timer.Remove("ixDoorAnim" .. client:EntIndex())
-
-	client:ForceSequence(self.DOOR_OPEN_SEQ, function()
-		if (IsValid(client)) then
-			timer.Remove("ixDoorAnim" .. client:EntIndex())
-		end
-	end, duration, false)
-
-	-- Monitor movement: cancel animation if player starts moving
-	local timerName = "ixDoorAnim" .. client:EntIndex()
-	timer.Create(timerName, 0, 0, function()
-		if (!IsValid(client)) then
-			timer.Remove(timerName)
-			return
-		end
-		if (client:GetVelocity():Length2D() > 10) then
-			client:LeaveSequence()
-			timer.Remove(timerName)
-		end
-	end)
+	-- Broadcast gesture to all clients so movement is never blocked
+	net.Start("ixDoorGesture")
+		net.WriteEntity(client)
+		net.WriteString(self.DOOR_OPEN_SEQ)
+	net.Broadcast()
 end
 
 -- ============================================================================
