@@ -1,3 +1,4 @@
+local PLUGIN = PLUGIN
 
 PLUGIN.name = "Weapon Select"
 PLUGIN.author = "dayflare"

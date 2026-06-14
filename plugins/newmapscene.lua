@@ -1,3 +1,5 @@
+local PLUGIN = PLUGIN
+
 PLUGIN.name = "Map Scene"
 PLUGIN.description = "Custom mapscene camera for character menu"
 PLUGIN.author = "dayflare"

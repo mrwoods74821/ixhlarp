@@ -1,6 +1,8 @@
+local PLUGIN = PLUGIN
+
 PLUGIN.name = "Footsteps"
 PLUGIN.description = "Rewrites and improves on Source's handling of footsteps."
-PLUGIN.author = "TankNut & Dayflare"
+PLUGIN.author = "Dayflare"
 
 ix.config.Add("footstepVolumeMultiplier", 1, "A volume multiplier to use for footsteps.", nil, {
     data = {min = 0, max = 2, decimals = 1},

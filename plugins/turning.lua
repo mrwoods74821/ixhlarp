@@ -1,3 +1,5 @@
+local PLUGIN = PLUGIN
+
 PLUGIN.name = "Turning"
 PLUGIN.description = "Adds support for playermodels playing turning animations."
 PLUGIN.author = "TankNut"

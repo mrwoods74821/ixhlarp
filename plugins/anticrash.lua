@@ -1,3 +1,5 @@
+local PLUGIN = PLUGIN
+
 PLUGIN.name     = 'Item\'s collide disabler'
 PLUGIN.author   = 'Bilwin'
 

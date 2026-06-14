@@ -1,3 +1,5 @@
+local PLUGIN = PLUGIN
+
 -- Ranks plugin
 -- Per-faction rank system. Ranks are authored per faction (e.g. CPF ranks like
 -- Recruit → Officer → Elite) and stored on the character. The registry below is

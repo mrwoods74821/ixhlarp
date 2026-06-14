@@ -1,3 +1,5 @@
+local PLUGIN = PLUGIN
+
 -- Traits plugin
 -- Project-Zomboid-style trait system: positive traits cost points, negative
 -- traits refund points. A character's point budget must be balanced (sum of

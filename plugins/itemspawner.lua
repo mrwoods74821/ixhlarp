@@ -1,3 +1,5 @@
+local PLUGIN = PLUGIN
+
 PLUGIN.name = "Item Spawner"
 PLUGIN.description = "Adds a beautiful custom item spawner tab under the settings menu for admins."
 PLUGIN.author = "dayflare"
