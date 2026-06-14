@@ -198,13 +198,36 @@ function PLUGIN:PlayerUseDoor(client, door)
 	local duration = client:SequenceDuration(seqId)
 	if (duration <= 0) then return end
 
-	-- Adjust duration for the sped-up playback rate so both client and server
-	-- agree on how long the forced sequence lasts.
-	local adjustedDuration = duration / self.DOOR_OPEN_RATE
+	-- If moving, cancel any existing door animation and don't start a new one
+	if (client:GetVelocity():Length2D() > 10) then
+		if (client:GetNetVar("forcedSequence") == self.DOOR_OPEN_SEQ) then
+			client:LeaveSequence()
+			timer.Remove("ixDoorAnim" .. client:EntIndex())
+		end
+		return
+	end
 
 	client:LeaveSequence()
-	client:ForceSequence(self.DOOR_OPEN_SEQ, nil, adjustedDuration, false)
-	client:SetPlaybackRate(self.DOOR_OPEN_RATE)
+	timer.Remove("ixDoorAnim" .. client:EntIndex())
+
+	client:ForceSequence(self.DOOR_OPEN_SEQ, function()
+		if (IsValid(client)) then
+			timer.Remove("ixDoorAnim" .. client:EntIndex())
+		end
+	end, duration, false)
+
+	-- Monitor movement: cancel animation if player starts moving
+	local timerName = "ixDoorAnim" .. client:EntIndex()
+	timer.Create(timerName, 0, 0, function()
+		if (!IsValid(client)) then
+			timer.Remove(timerName)
+			return
+		end
+		if (client:GetVelocity():Length2D() > 10) then
+			client:LeaveSequence()
+			timer.Remove(timerName)
+		end
+	end)
 end
 
 -- ============================================================================
@@ -226,22 +249,10 @@ function PLUGIN:PlayerUse(client, entity)
 
 	local seqName = (faction == FACTION_CPF) and "buttonfront" or "gesturebutton"
 
-	-- End any existing forced sequence to avoid conflicts
-	if (client:GetNetVar("forcedSequence")) then
-		timer.Remove("ixSeq" .. client:EntIndex())
-		client:LeaveSequence()
+	-- If moving, don't play the gesture
+	if (client:GetVelocity():Length2D() > 10) then
+		return
 	end
-
-	-- Freeze briefly while pressing the button
-	client:SetMoveType(MOVETYPE_NONE)
-
-	local timerName = "ixBtnFreeze" .. client:EntIndex()
-	timer.Remove(timerName)
-	timer.Create(timerName, 1, 1, function()
-		if (IsValid(client)) then
-			client:SetMoveType(MOVETYPE_WALK)
-		end
-	end)
 
 	-- Broadcast gesture to all clients
 	net.Start("ixButtonGesture")

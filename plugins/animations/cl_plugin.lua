@@ -13,7 +13,36 @@ net.Receive("ixButtonGesture", function()
 	local seqId = client:LookupSequence(seqName)
 	if (!seqId or seqId <= 0) then return end
 
+	-- Suppress sounds from the embedded animation events for this gesture
+	local duration = client:SequenceDuration(seqId)
+	if (duration > 0) then
+		client.ixSuppressButtonSound = CurTime() + duration
+		client.ixButtonGestureEnd = CurTime() + duration
+	end
+
 	client:AddVCDSequenceToGestureSlot(GESTURE_SLOT_CUSTOM, seqId, 0, true)
+end)
+
+hook.Add("EntityEmitSound", "ixSuppressButtonGesture", function(data)
+	local ent = data.Entity
+	if (!IsValid(ent) or !ent:IsPlayer()) then return end
+
+	if (ent.ixSuppressButtonSound and ent.ixSuppressButtonSound > CurTime()) then
+		return false
+	end
+end)
+
+hook.Add("Think", "ixButtonGestureCancel", function()
+	local curTime = CurTime()
+	for _, client in ipairs(player.GetAll()) do
+		if (!IsValid(client) or !client:Alive()) then continue end
+		if (!client.ixButtonGestureEnd or curTime >= client.ixButtonGestureEnd) then continue end
+
+		if (client:GetVelocity():Length2D() > 10) then
+			client:AnimResetGestureSlot(GESTURE_SLOT_CUSTOM)
+			client.ixButtonGestureEnd = nil
+		end
+	end
 end)
 
 -- ============================================================================
