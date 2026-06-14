@@ -83,6 +83,16 @@ hook.Add("PlayerInteractItem", "ixItemAnimation", function(client, action, item)
 	end
 end)
 
+hook.Add("PlayerInteractItem", "ixDropAnimationStop", function(client, action, item)
+	if (!IsValid(client) or !item) then return end
+	
+	local lowerAction = string.lower(action)
+	if (lowerAction == "drop" or lowerAction == "unequip") then
+		client:SetNW2Float("itemAnimEnd", 0)
+		client:SetNW2String("itemAnimModel", "")
+	end
+end)
+
 -- ============================================================================
 -- THINK: GRUNT RAISE/LOWER + ITEM ANIMATIONS
 -- ============================================================================
