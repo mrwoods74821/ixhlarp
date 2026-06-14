@@ -32,46 +32,11 @@ end
 
 function SWEP:Deploy()
     self:SendWeaponAnim(ACT_VM_DRAW)
-    
-    local owner = self:GetOwner()
-    if (IsValid(owner) and owner:LookupSequence("idle_all_sponge") != -1) then
-        owner:SetSequence("idle_all_sponge")
-    end
-    
     return true
 end
 
 function SWEP:Holster()
     return true
-end
-
-function SWEP:Think()
-    local owner = self:GetOwner()
-    if (!IsValid(owner)) then return end
-    
-    if (self:GetNextPrimaryFire() > CurTime()) then return end
-    
-    local vel = owner:GetVelocity():Length()
-    local isCrouching = owner:Crouching()
-    local seq
-    
-    if (isCrouching) then
-        if (vel > 10) then
-            seq = "crouch_walk_sponge"
-        else
-            seq = "crouchidlehide_sponge"
-        end
-    elseif (vel > 250) then
-        seq = "run_all_sponge"
-    elseif (vel > 10) then
-        seq = "walk_all_sponge"
-    else
-        seq = "idle_all_sponge"
-    end
-    
-    if (owner:LookupSequence(seq) != -1 and owner:GetSequenceName(owner:GetSequence()) != seq) then
-        owner:SetSequence(seq)
-    end
 end
 
 function SWEP:PrimaryAttack()

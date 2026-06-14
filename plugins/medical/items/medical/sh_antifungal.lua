@@ -1,3 +1,5 @@
+local ITEM = ITEM
+
 ITEM.name = "Antifungal Pills"
 ITEM.description = "A bottle of antifungal medication. Used to treat and neutralize spore-related infections. The treatment takes time to fully take effect."
 ITEM.model = "models/synapse/misc_props/synapse_medicine_bottles_2.mdl"
@@ -28,6 +30,14 @@ ITEM.functions.Consume = {
 			return false
 		end
 
+		-- Play pill sound and trigger animation
+		client:EmitSound("foley/inventory/inv_pills.wav", 60, 100)
+
+		local animPlugin = ix and ix.plugin and ix.plugin.Get and ix.plugin.Get("animations")
+		if (animPlugin and animPlugin.PlayItemAnimation) then
+			animPlugin:PlayItemAnimation(client, item, 5)
+		end
+
 		-- Start treatment
 		local existingTreatment = client:GetNW2Float("sporeTreatment", 0)
 		local newTreatment = CurTime() + 60
@@ -52,6 +62,6 @@ ITEM.functions.Consume = {
 		return false -- Keep item
 	end,
 	OnCanRun = function(item)
-		return !IsValid(item.entity) and !item:GetData("consumed", false)
+		return !IsValid(item.entity)
 	end
 }

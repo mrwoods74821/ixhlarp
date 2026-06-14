@@ -1,23 +1,23 @@
 AddCSLuaFile()
 
 SWEP.Base = "weapon_base"
-SWEP.PrintName = "Bandage"
+SWEP.PrintName = "Medical Kit"
 SWEP.Author = "dayflare"
 SWEP.Category = "Medical"
 SWEP.Spawnable = false
 SWEP.AdminSpawnable = false
 
-SWEP.ViewModel = "models/synapse/vm/c_synapse_medicalrag.mdl"
-SWEP.WorldModel = "models/synapse/props/medical_rag.mdl"
+SWEP.ViewModel = "models/synapse/vm/c_synapse_healthkit.mdl"
+SWEP.WorldModel = "models/synapse/props/healthkit.mdl"
 SWEP.UseHands = false
 SWEP.ViewModelFOV = 54
 SWEP.Slot = 5
-SWEP.SlotPos = 1
+SWEP.SlotPos = 4
 
 SWEP.Primary.Automatic = false
-SWEP.Primary.Delay = 2.0
-SWEP.Primary.HealAmount = 15
-SWEP.Primary.Sound = "foley/inventory/inv_bandage.wav"
+SWEP.Primary.Delay = 2.5
+SWEP.Primary.HealAmount = 45
+SWEP.Primary.Sound = "items/smallmedkit1.wav"
 
 SWEP.HoldType = "passive"
 SWEP.IsAlwaysRaised = true
@@ -28,46 +28,11 @@ end
 
 function SWEP:Deploy()
     self:SendWeaponAnim(ACT_VM_DRAW)
-    
-    local owner = self:GetOwner()
-    if (IsValid(owner) and owner:LookupSequence("idle_all_sponge") != -1) then
-        owner:SetSequence("idle_all_sponge")
-    end
-    
     return true
 end
 
 function SWEP:Holster()
     return true
-end
-
-function SWEP:Think()
-    local owner = self:GetOwner()
-    if (!IsValid(owner)) then return end
-    
-    if (self:GetNextPrimaryFire() > CurTime()) then return end
-    
-    local vel = owner:GetVelocity():Length()
-    local isCrouching = owner:Crouching()
-    local seq
-    
-    if (isCrouching) then
-        if (vel > 10) then
-            seq = "crouch_walk_sponge"
-        else
-            seq = "crouchidlehide_sponge"
-        end
-    elseif (vel > 250) then
-        seq = "run_all_sponge"
-    elseif (vel > 10) then
-        seq = "walk_all_sponge"
-    else
-        seq = "idle_all_sponge"
-    end
-    
-    if (owner:LookupSequence(seq) != -1 and owner:GetSequenceName(owner:GetSequence()) != seq) then
-        owner:SetSequence(seq)
-    end
 end
 
 function SWEP:PrimaryAttack()
@@ -87,14 +52,6 @@ function SWEP:PrimaryAttack()
         local health = owner:Health()
         local maxHealth = owner:GetMaxHealth()
         owner:SetHealth(math.min(maxHealth, health + self.Primary.HealAmount))
-        
-        -- Stop bleeding if buffs plugin exists
-        if (ix and ix.plugin and ix.plugin.Get) then
-            local buffsPlugin = ix.plugin.Get("buffs")
-            if (buffsPlugin and buffsPlugin.RemoveBuff) then
-                buffsPlugin:RemoveBuff(owner, "bleeding")
-            end
-        end
         
         -- Sound
         owner:EmitSound(self.Primary.Sound, 60, 100)

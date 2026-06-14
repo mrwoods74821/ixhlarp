@@ -1,23 +1,23 @@
 AddCSLuaFile()
 
 SWEP.Base = "weapon_base"
-SWEP.PrintName = "Medical Kit"
+SWEP.PrintName = "Medical Vial"
 SWEP.Author = "dayflare"
 SWEP.Category = "Medical"
 SWEP.Spawnable = false
 SWEP.AdminSpawnable = false
 
-SWEP.ViewModel = "models/synapse/vm/c_synapse_healthkit.mdl"
-SWEP.WorldModel = "models/synapse/props/healthkit.mdl"
+SWEP.ViewModel = "models/synapse/vm/c_synapse_healthvial.mdl"
+SWEP.WorldModel = "models/synapse/props/healthvial.mdl"
 SWEP.UseHands = false
 SWEP.ViewModelFOV = 54
 SWEP.Slot = 5
-SWEP.SlotPos = 4
+SWEP.SlotPos = 3
 
 SWEP.Primary.Automatic = false
-SWEP.Primary.Delay = 2.5
-SWEP.Primary.HealAmount = 45
-SWEP.Primary.Sound = "items/smallmedkit1.wav"
+SWEP.Primary.Delay = 2.0
+SWEP.Primary.HealAmount = 30
+SWEP.Primary.Sound = "items/medshot4.wav"
 
 SWEP.HoldType = "passive"
 SWEP.IsAlwaysRaised = true
@@ -28,46 +28,11 @@ end
 
 function SWEP:Deploy()
     self:SendWeaponAnim(ACT_VM_DRAW)
-    
-    local owner = self:GetOwner()
-    if (IsValid(owner) and owner:LookupSequence("idle_all_sponge") != -1) then
-        owner:SetSequence("idle_all_sponge")
-    end
-    
     return true
 end
 
 function SWEP:Holster()
     return true
-end
-
-function SWEP:Think()
-    local owner = self:GetOwner()
-    if (!IsValid(owner)) then return end
-    
-    if (self:GetNextPrimaryFire() > CurTime()) then return end
-    
-    local vel = owner:GetVelocity():Length()
-    local isCrouching = owner:Crouching()
-    local seq
-    
-    if (isCrouching) then
-        if (vel > 10) then
-            seq = "crouch_walk_sponge"
-        else
-            seq = "crouchidlehide_sponge"
-        end
-    elseif (vel > 250) then
-        seq = "run_all_sponge"
-    elseif (vel > 10) then
-        seq = "walk_all_sponge"
-    else
-        seq = "idle_all_sponge"
-    end
-    
-    if (owner:LookupSequence(seq) != -1 and owner:GetSequenceName(owner:GetSequence()) != seq) then
-        owner:SetSequence(seq)
-    end
 end
 
 function SWEP:PrimaryAttack()

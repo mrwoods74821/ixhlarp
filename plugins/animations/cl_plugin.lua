@@ -68,3 +68,56 @@ hook.Add("Think", "ixGruntFireGesture", function()
 		end
 	end
 end)
+
+-- ============================================================================
+-- ITEM ANIMATION MODELS
+-- ============================================================================
+
+local itemModels = {}
+
+hook.Add("PostPlayerDraw", "ixItemAnimModel", function(client)
+	if (!IsValid(client) or !client:Alive()) then return end
+
+	local animEnd = client:GetNW2Float("itemAnimEnd", 0)
+	local model = client:GetNW2String("itemAnimModel", "")
+	local entIndex = client:EntIndex()
+
+	if (animEnd <= CurTime() or model == "") then
+		if (IsValid(itemModels[entIndex])) then
+			itemModels[entIndex]:Remove()
+			itemModels[entIndex] = nil
+		end
+		return
+	end
+
+	if (!IsValid(itemModels[entIndex])) then
+		itemModels[entIndex] = ClientsideModel(model, RENDERGROUP_OPAQUE)
+		if (IsValid(itemModels[entIndex])) then
+			itemModels[entIndex]:SetNoDraw(true)
+		end
+	end
+
+	local mdl = itemModels[entIndex]
+	if (!IsValid(mdl)) then return end
+
+	local bone = client:LookupBone("ValveBiped.Bip01_R_Hand")
+	if (!bone) then return end
+
+	local pos, ang = client:GetBonePosition(bone)
+	pos = pos + ang:Forward() * 2 + ang:Right() * -3 + ang:Up() * -2
+	ang:RotateAroundAxis(ang:Up(), 180)
+	ang:RotateAroundAxis(ang:Forward(), 90)
+
+	mdl:SetPos(pos)
+	mdl:SetAngles(ang)
+	mdl:DrawModel()
+end)
+
+hook.Add("EntityRemoved", "ixItemAnimCleanup", function(ent)
+	if (!ent:IsPlayer()) then return end
+	local entIndex = ent:EntIndex()
+	if (IsValid(itemModels[entIndex])) then
+		itemModels[entIndex]:Remove()
+		itemModels[entIndex] = nil
+	end
+end)

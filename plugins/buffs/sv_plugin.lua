@@ -147,8 +147,8 @@ function PLUGIN:PlayerTick(ply)
 	-- Bleeding damage and speed (slow, gradually increasing)
 	if (self:HasBuff(ply, "bleeding")) then
 		if (!bleedingTimers[ply] or bleedingTimers[ply] < CurTime()) then
-			local bleedStart = ply:GetNW2Float("bleedStart", CurTime())
-			if (bleedStart == 0) then
+		local bleedStart = ply:GetNW2Float("bleedStart", 0)
+		if (bleedStart == 0) then
 				bleedStart = CurTime()
 				ply:SetNW2Float("bleedStart", bleedStart)
 			end
@@ -162,7 +162,7 @@ function PLUGIN:PlayerTick(ply)
 		end
 
 		-- Movement speed slowdown (100% -> 40% over 5 minutes)
-		local bleedStart = ply:GetNW2Float("bleedStart", CurTime())
+		local bleedStart = ply:GetNW2Float("bleedStart", 0)
 		local elapsed = CurTime() - bleedStart
 		local speedMult = math.max(0.4, 1 - (elapsed / 300))
 

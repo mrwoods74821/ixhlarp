@@ -98,6 +98,12 @@ ITEM.functions.Consume = {
 			client:EmitSound(useSound, 60, 100)
 		end
 
+		-- Item use animation
+		local animPlugin = ix and ix.plugin and ix.plugin.Get and ix.plugin.Get("animations")
+		if (animPlugin and animPlugin.PlayItemAnimation) then
+			animPlugin:PlayItemAnimation(client, item, 5)
+		end
+
 		-- Restore survival attributes
 		local hungerRestore = item.hungerRestore or 0
 		local thirstRestore = item.thirstRestore or 0

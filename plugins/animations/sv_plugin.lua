@@ -27,9 +27,64 @@ local GRUNT_GRENADE_THROW_SEQ = "com_grunt_grenade_throw_all"
 -- are computed locally in TranslateActivity on both client and server.
 -- ============================================================================
 
+function PLUGIN:PlayItemAnimation(client, item, duration, sound)
+	if (!IsValid(client)) then return end
+	
+	local model = item.model or ""
+	local isSWEP = item.class and item.class != "" and weapons.Get(item.class) != nil
+	
+	client:SetNW2Float("itemAnimEnd", CurTime() + (duration or 5))
+	
+	if (!isSWEP and model != "") then
+		client:SetNW2String("itemAnimModel", model)
+	else
+		client:SetNW2String("itemAnimModel", "")
+	end
+	
+	if (sound) then
+		client:EmitSound(sound, 60, 100)
+	end
+end
+
+-- ============================================================================
+-- THINK: GRUNT RAISE/LOWER + ITEM ANIMATIONS
+-- ============================================================================
+
 function PLUGIN:Think()
 	for _, client in ipairs(player.GetAll()) do
 		if (!IsValid(client) or !client:Alive()) then continue end
+
+		-- Item animation sequence override
+		local animEnd = client:GetNW2Float("itemAnimEnd", 0)
+		if (animEnd > 0) then
+			if (CurTime() < animEnd) then
+				local vel = client:GetVelocity():Length()
+				local isCrouching = client:Crouching()
+				local seq
+
+				if (isCrouching) then
+					if (vel > 10) then
+						seq = "crouch_walk_sponge"
+					else
+						seq = "crouchidlehide_sponge"
+					end
+				elseif (vel > 250) then
+					seq = "run_all_sponge"
+				elseif (vel > 10) then
+					seq = "walk_all_sponge"
+				else
+					seq = "idle_all_sponge"
+				end
+
+				local seqID = client:LookupSequence(seq)
+				if (seqID != -1 and client:GetSequence() != seqID) then
+					client:SetSequence(seqID)
+				end
+			else
+				client:SetNW2Float("itemAnimEnd", 0)
+				client:SetNW2String("itemAnimModel", "")
+			end
+		end
 
 		local character = client:GetCharacter()
 		if (!character) then continue end
