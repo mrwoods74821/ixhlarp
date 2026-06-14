@@ -131,6 +131,8 @@ ITEM.functions.Consume = {
 			item:OnConsumed(client)
 		end
 
+		hook.Run("PlayerItemConsumed", client, item)
+
 		return true -- Consume and delete the item from inventory
 	end,
 	OnCanRun = function(item)

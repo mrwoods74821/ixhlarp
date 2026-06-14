@@ -318,9 +318,12 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             local barGap = ScreenScale(3)
             local totalBarsWidth = 4 * barWidth + 3 * barGap
             local barsSpacing = ScreenScale(6)
+            local buffIconWidth = ScreenScale(24)
+            local buffIconGap = ScreenScale(4)
+            local leftOffset = buffIconWidth + buffIconGap
 
             local panel = inventoryGroup:Add("ixInventory")
-            panel:SetPos(totalBarsWidth + barsSpacing, 0)
+            panel:SetPos(leftOffset + totalBarsWidth + barsSpacing, 0)
             panel:SetDraggable(false)
             panel:SetSizable(false)
             panel:SetTitle(nil)
@@ -335,10 +338,15 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
 
             ix.gui.inv1 = panel
 
+            // Create buff icons panel to the left of stat bars
+            local buffPanel = inventoryGroup:Add("ixBuffIcons")
+            buffPanel:SetSize(buffIconWidth, panel:GetTall())
+            buffPanel:SetPos(0, 0)
+
             // Create vertical stat bars beside the inventory
             local statBarsPanel = inventoryGroup:Add("DPanel")
             statBarsPanel:SetSize(totalBarsWidth, panel:GetTall())
-            statBarsPanel:SetPos(0, 0)
+            statBarsPanel:SetPos(leftOffset, 0)
             statBarsPanel.Paint = nil
 
             local stats = {
@@ -473,7 +481,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             clothingBg:SetSizable(false)
             clothingBg:SetTitle(nil)
             clothingBg.bNoBackgroundBlur = true
-            clothingBg:SetPos(totalBarsWidth + barsSpacing, clothingY)
+            clothingBg:SetPos(leftOffset + totalBarsWidth + barsSpacing, clothingY)
 
             local clothingSlots = {
                 { name = "Head", icon = "icons/icon_headgear.png" },
@@ -541,7 +549,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
             equipmentBg:SetSizable(false)
             equipmentBg:SetTitle(nil)
             equipmentBg.bNoBackgroundBlur = true
-            equipmentBg:SetPos(totalBarsWidth + barsSpacing, equipmentY)
+            equipmentBg:SetPos(leftOffset + totalBarsWidth + barsSpacing, equipmentY)
 
             local equipmentSlots = {
                 { name = "Key", icon = "mrp/icons/key.png" },
@@ -602,7 +610,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
 
             // Set the size of the entire group panel
             local totalHeight = equipmentY + bgHeight + rowSpacing
-            local totalWidth = math.max(panel:GetWide(), 6 * iconSize + 8) + totalBarsWidth + barsSpacing
+            local totalWidth = math.max(panel:GetWide(), 6 * iconSize + 8) + leftOffset + totalBarsWidth + barsSpacing
             inventoryGroup:SetSize(totalWidth, totalHeight)
 
             if (ix.option.Get("openBags", true)) then

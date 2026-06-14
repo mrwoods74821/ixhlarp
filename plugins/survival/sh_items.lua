@@ -95,11 +95,13 @@ local function CreateConsumeFunction(isDrink)
 				char:SetSleep(math.Clamp(current + sleepRestore, 0, 100))
 			end
 
-			if (item.OnConsumed) then
-				item:OnConsumed(client)
-			end
+		if (item.OnConsumed) then
+			item:OnConsumed(client)
+		end
 
-			return true
+		hook.Run("PlayerItemConsumed", client, item)
+
+		return true
 		end,
 		OnCanRun = function(item)
 			local client = item.player
