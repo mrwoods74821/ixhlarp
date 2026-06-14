@@ -247,13 +247,20 @@ function PLUGIN:PlayerStartSleeping(ply, bed)
 	ply:SetMoveType(MOVETYPE_NONE)
 	
 	-- Teleport to the middle of the bed, elevated more
-	local pos = bed:GetPos() + bed:GetUp() * 12
+	local model = string.lower(bed:GetModel() or "")
+	local elevation = 12
+	if (string.find(model, "bed.mdl")) then
+		elevation = 32
+	end
+	local pos = bed:GetPos() + bed:GetUp() * elevation
 	ply:SetPos(pos)
 	
 	local angles = bed:GetAngles()
 	local model = string.lower(bed:GetModel() or "")
 	if (string.find(model, "survival_mattress")) then
 		angles.y = angles.y - 90
+	elseif (string.find(model, "bed.mdl")) then
+		angles.y = angles.y + 90
 	end
 	ply:SetAngles(angles)
 	

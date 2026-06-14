@@ -113,6 +113,8 @@ function PLUGIN:UpdateAnimation(ply, velocity, maxseqgroundspeed)
 		local model = string.lower(bed:GetModel() or "")
 		if (string.find(model, "survival_mattress")) then
 			angles.y = angles.y + 90
+		elseif (string.find(model, "bed.mdl")) then
+			angles.y = angles.y - 90
 		end
 		ply:SetRenderAngles(angles)
 		
