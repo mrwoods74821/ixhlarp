@@ -75,6 +75,39 @@ end)
 
 local itemModels = {}
 
+-- Robust right-hand bone lookup for various player models
+local RIGHT_HAND_BONES = {
+	"ValveBiped.Bip01_R_Hand",
+	"Bip01_R_Hand",
+	"ValveBiped.Bip01_R_Hand",
+	"hand_r",
+	"Hand_R"
+}
+
+local function GetRightHandBone(client)
+	for _, boneName in ipairs(RIGHT_HAND_BONES) do
+		local bone = client:LookupBone(boneName)
+		if (bone and bone > 0) then
+			return bone
+		end
+	end
+	return nil
+end
+
+local function GetHandPosition(client, bone)
+	local pos, ang = client:GetBonePosition(bone)
+	if (pos and ang) then
+		return pos, ang
+	end
+	
+	local matrix = client:GetBoneMatrix(bone)
+	if (matrix) then
+		return matrix:GetTranslation(), matrix:GetAngles()
+	end
+	
+	return nil, nil
+end
+
 hook.Add("PostPlayerDraw", "ixItemAnimModel", function(client)
 	if (!IsValid(client) or !client:Alive()) then return end
 
@@ -91,22 +124,29 @@ hook.Add("PostPlayerDraw", "ixItemAnimModel", function(client)
 	end
 
 	if (!IsValid(itemModels[entIndex])) then
-		itemModels[entIndex] = ClientsideModel(model, RENDERGROUP_OPAQUE)
-		if (IsValid(itemModels[entIndex])) then
-			itemModels[entIndex]:SetNoDraw(true)
+		-- Only try to create the model once per animation cycle
+		if (itemModels[entIndex] == nil) then
+			itemModels[entIndex] = ClientsideModel(model, RENDERGROUP_OPAQUE)
+			if (IsValid(itemModels[entIndex])) then
+				itemModels[entIndex]:SetNoDraw(true)
+			else
+				itemModels[entIndex] = false -- mark as failed so we don't retry
+			end
 		end
 	end
 
 	local mdl = itemModels[entIndex]
 	if (!IsValid(mdl)) then return end
 
-	local bone = client:LookupBone("ValveBiped.Bip01_R_Hand")
+	local bone = GetRightHandBone(client)
 	if (!bone) then return end
 
-	local pos, ang = client:GetBonePosition(bone)
-	pos = pos + ang:Forward() * 2 + ang:Right() * -3 + ang:Up() * -2
-	ang:RotateAroundAxis(ang:Up(), 180)
-	ang:RotateAroundAxis(ang:Forward(), 90)
+	local pos, ang = GetHandPosition(client, bone)
+	if (!pos or !ang) then return end
+
+	pos = pos + ang:Forward() * 3 + ang:Right() * 0.5 + ang:Up() * 0.5
+	ang:RotateAroundAxis(ang:Up(), 90)
+	ang:RotateAroundAxis(ang:Forward(), 180)
 
 	mdl:SetPos(pos)
 	mdl:SetAngles(ang)

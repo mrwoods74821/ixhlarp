@@ -27,11 +27,27 @@ function SWEP:Initialize()
 end
 
 function SWEP:Deploy()
+    local owner = self:GetOwner()
+    if (IsValid(owner)) then
+        owner:SetNW2Float("itemAnimEnd", CurTime() + 0.5)
+    end
     self:SendWeaponAnim(ACT_VM_DRAW)
     return true
 end
 
+function SWEP:Think()
+    local owner = self:GetOwner()
+    if (!IsValid(owner)) then return end
+    
+    -- Keep the sponge animation active while the weapon is equipped
+    owner:SetNW2Float("itemAnimEnd", CurTime() + 0.5)
+end
+
 function SWEP:Holster()
+    local owner = self:GetOwner()
+    if (IsValid(owner)) then
+        owner:SetNW2Float("itemAnimEnd", 0)
+    end
     return true
 end
 
@@ -117,24 +133,48 @@ function SWEP:DrawWorldModel()
         return
     end
     
-    local bone = owner:LookupBone("ValveBiped.Bip01_R_Hand")
+    local bone = nil
+    local boneNames = {
+        "ValveBiped.Bip01_R_Hand",
+        "Bip01_R_Hand",
+        "ValveBiped.Bip01_R_Hand",
+        "hand_r",
+        "Hand_R"
+    }
+    
+    for _, boneName in ipairs(boneNames) do
+        bone = owner:LookupBone(boneName)
+        if (bone and bone > 0) then
+            break
+        end
+    end
+    
     if (!bone) then
         self:DrawModel()
         return
     end
     
     local pos, ang = owner:GetBonePosition(bone)
+    if (!pos or !ang) then
+        local matrix = owner:GetBoneMatrix(bone)
+        if (matrix) then
+            pos = matrix:GetTranslation()
+            ang = matrix:GetAngles()
+        end
+    end
     
-    pos = pos + ang:Forward() * 2 + ang:Right() * -3 + ang:Up() * -2
-    ang:RotateAroundAxis(ang:Up(), 180)
-    ang:RotateAroundAxis(ang:Forward(), 90)
+    if (!pos or !ang) then
+        self:DrawModel()
+        return
+    end
     
-    local oldPos = self:GetPos()
-    local oldAng = self:GetAngles()
+    pos = pos + ang:Forward() * 3 + ang:Right() * 0.5 + ang:Up() * 0.5
+    ang:RotateAroundAxis(ang:Up(), 90)
+    ang:RotateAroundAxis(ang:Forward(), 180)
     
-    self:SetPos(pos)
-    self:SetAngles(ang)
+    self:SetRenderOrigin(pos)
+    self:SetRenderAngles(ang)
     self:DrawModel()
-    self:SetPos(oldPos)
-    self:SetAngles(oldAng)
+    self:SetRenderOrigin(nil)
+    self:SetRenderAngles(nil)
 end

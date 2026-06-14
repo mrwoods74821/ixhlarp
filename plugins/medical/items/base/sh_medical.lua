@@ -27,11 +27,6 @@ ITEM.functions.Equip = {
             item:SetData("equipped", true)
         end
         
-        local animPlugin = ix and ix.plugin and ix.plugin.Get and ix.plugin.Get("animations")
-        if (animPlugin and animPlugin.PlayItemAnimation) then
-            animPlugin:PlayItemAnimation(client, item, 5)
-        end
-        
         return false
     end,
     OnCanRun = function(item)

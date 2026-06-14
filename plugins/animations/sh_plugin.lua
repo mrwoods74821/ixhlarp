@@ -230,6 +230,35 @@ function PLUGIN:TranslateActivity(client, act)
 		return
 	end
 
+	-- Item animation override (sponge sequences for medical/consumable items)
+	local animEnd = client:GetNW2Float("itemAnimEnd", 0)
+	if (animEnd > CurTime() and !client:InVehicle() and client:GetMoveType() != MOVETYPE_NOCLIP and !client:GetNetVar("forcedSequence")) then
+		local isCrouching = client:Crouching()
+		local vel2d = client:GetVelocity():Length2D()
+		local seqName
+
+		if (isCrouching) then
+			if (act == ACT_MP_CROUCHWALK or vel2d > 10) then
+				seqName = "crouch_walk_sponge"
+			else
+				seqName = "crouchidlehide_sponge"
+			end
+		elseif (act == ACT_MP_RUN or vel2d > 250) then
+			seqName = "run_all_sponge"
+		elseif (act == ACT_MP_WALK or vel2d > 10) then
+			seqName = "walk_all_sponge"
+		else
+			seqName = "idle_all_sponge"
+		end
+
+		local seqId = client:LookupSequence(seqName)
+		if (seqId and seqId > 0) then
+			client.CalcSeqOverride = seqId
+			AnimDebug(client, "ItemAnim act=" .. act .. " seq=" .. SeqName(client, seqId))
+			return act
+		end
+	end
+
 	local faction = character:GetFaction()
 
 	-- Return a non-nil value whenever we set CalcSeqOverride so Helix's

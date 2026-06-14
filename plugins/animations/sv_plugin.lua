@@ -30,6 +30,9 @@ local GRUNT_GRENADE_THROW_SEQ = "com_grunt_grenade_throw_all"
 function PLUGIN:PlayItemAnimation(client, item, duration, sound)
 	if (!IsValid(client)) then return end
 	
+	-- Respect opt-out
+	if (item.noHandAnimation) then return end
+	
 	local model = item.model or ""
 	local isSWEP = item.class and item.class != "" and weapons.Get(item.class) != nil
 	
@@ -47,6 +50,40 @@ function PLUGIN:PlayItemAnimation(client, item, duration, sound)
 end
 
 -- ============================================================================
+-- GENERIC ITEM USE ANIMATION
+-- ============================================================================
+-- Triggers the sponge animation + model-in-hand for ANY item that is used,
+-- consumed, or equipped. Excludes take, drop, and unequip actions.
+-- ============================================================================
+
+hook.Add("PlayerInteractItem", "ixItemAnimation", function(client, action, item)
+	if (!IsValid(client) or !item) then return end
+	
+	local lowerAction = string.lower(action)
+	-- Skip pickup, drop, and unequip actions
+	if (lowerAction == "take" or lowerAction == "drop" or lowerAction == "unequip") then
+		return
+	end
+	
+	-- For "equip" actions, skip only if the item has a SWEP class (SWEP Deploy will handle animation)
+	if (lowerAction == "equip") then
+		local isSWEP = item.class and item.class != "" and weapons.Get(item.class) != nil
+		if (isSWEP) then return end
+	end
+	
+	-- Don't animate for items that opt out
+	if (item.noHandAnimation) then return end
+	
+	-- Don't animate for items that don't have a model
+	if (!item.model or item.model == "") then return end
+	
+	local animPlugin = ix and ix.plugin and ix.plugin.Get and ix.plugin.Get("animations")
+	if (animPlugin and animPlugin.PlayItemAnimation) then
+		animPlugin:PlayItemAnimation(client, item, 5)
+	end
+end)
+
+-- ============================================================================
 -- THINK: GRUNT RAISE/LOWER + ITEM ANIMATIONS
 -- ============================================================================
 
@@ -54,36 +91,11 @@ function PLUGIN:Think()
 	for _, client in ipairs(player.GetAll()) do
 		if (!IsValid(client) or !client:Alive()) then continue end
 
-		-- Item animation sequence override
+		-- Item animation cleanup when expired
 		local animEnd = client:GetNW2Float("itemAnimEnd", 0)
-		if (animEnd > 0) then
-			if (CurTime() < animEnd) then
-				local vel = client:GetVelocity():Length()
-				local isCrouching = client:Crouching()
-				local seq
-
-				if (isCrouching) then
-					if (vel > 10) then
-						seq = "crouch_walk_sponge"
-					else
-						seq = "crouchidlehide_sponge"
-					end
-				elseif (vel > 250) then
-					seq = "run_all_sponge"
-				elseif (vel > 10) then
-					seq = "walk_all_sponge"
-				else
-					seq = "idle_all_sponge"
-				end
-
-				local seqID = client:LookupSequence(seq)
-				if (seqID != -1 and client:GetSequence() != seqID) then
-					client:SetSequence(seqID)
-				end
-			else
-				client:SetNW2Float("itemAnimEnd", 0)
-				client:SetNW2String("itemAnimModel", "")
-			end
+		if (animEnd > 0 and CurTime() >= animEnd) then
+			client:SetNW2Float("itemAnimEnd", 0)
+			client:SetNW2String("itemAnimModel", "")
 		end
 
 		local character = client:GetCharacter()

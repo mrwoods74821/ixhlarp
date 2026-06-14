@@ -30,13 +30,8 @@ ITEM.functions.Consume = {
 			return false
 		end
 
-		-- Play pill sound and trigger animation
+		-- Play pill sound
 		client:EmitSound("foley/inventory/inv_pills.wav", 60, 100)
-
-		local animPlugin = ix and ix.plugin and ix.plugin.Get and ix.plugin.Get("animations")
-		if (animPlugin and animPlugin.PlayItemAnimation) then
-			animPlugin:PlayItemAnimation(client, item, 5)
-		end
 
 		-- Start treatment
 		local existingTreatment = client:GetNW2Float("parasiteTreatment", 0)
