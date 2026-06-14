@@ -39,15 +39,15 @@ function PLUGIN:CanGetBuffs(ply)
 end
 
 function PLUGIN:GetBuffs(ply)
-	local char = ply:GetCharacter()
-	if (!char) then return {} end
+	if (!IsValid(ply)) then return {} end
 
 	local buffs = {}
 	local now = os.time()
 
 	for buffID, buffData in pairs(self.buffs) do
-		local expires = char:GetNetVar(buffID .. "Expires", 0)
-		if (expires > now) then
+		local expires = ply:GetNetVar(buffID .. "Expires", 0)
+		if (expires == 0) then continue end
+		if (expires >= 9999999999 or expires > now) then
 			buffs[buffID] = buffData
 		end
 	end
@@ -56,30 +56,27 @@ function PLUGIN:GetBuffs(ply)
 end
 
 function PLUGIN:HasBuff(ply, buffID)
-	local char = ply:GetCharacter()
-	if (!char) then return false end
+	if (!IsValid(ply)) then return false end
 
-	local expires = char:GetNetVar(buffID .. "Expires", 0)
+	local expires = ply:GetNetVar(buffID .. "Expires", 0)
+	if (expires == 0) then return false end
+	if (expires >= 9999999999) then return true end
 	return expires > os.time()
 end
 
 function PLUGIN:ApplyBuff(ply, buffID, duration)
 	if (!self:CanGetBuffs(ply)) then return false end
 
-	local char = ply:GetCharacter()
-	if (!char) then return false end
-
 	local expires = os.time() + duration
-	char:SetNetVar(buffID .. "Expires", expires)
+	ply:SetNetVar(buffID .. "Expires", expires)
 
 	return true
 end
 
 function PLUGIN:RemoveBuff(ply, buffID)
-	local char = ply:GetCharacter()
-	if (!char) then return false end
+	if (!IsValid(ply)) then return false end
 
-	char:SetNetVar(buffID .. "Expires", 0)
+	ply:SetNetVar(buffID .. "Expires", 0)
 	return true
 end
 

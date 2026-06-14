@@ -8,7 +8,7 @@ function PLUGIN:EntityTakeDamage(target, dmgInfo)
 
 	local damage = dmgInfo:GetDamage()
 	if (damage > 20 and !self:HasBuff(target, "bleeding")) then
-		self:ApplyBuff(target, "bleeding", 120) -- 2 minutes
+		self:ApplyBuff(target, "bleeding", 9999999999) -- infinite (until manually removed)
 	end
 end
 
