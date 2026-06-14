@@ -19,7 +19,7 @@ SWEP.Primary.Delay = 2.5
 SWEP.Primary.HealAmount = 45
 SWEP.Primary.Sound = "items/smallmedkit1.wav"
 
-SWEP.HoldType = "normal"
+SWEP.HoldType = "passive"
 SWEP.IsAlwaysRaised = true
 
 function SWEP:Initialize()
@@ -28,11 +28,46 @@ end
 
 function SWEP:Deploy()
     self:SendWeaponAnim(ACT_VM_DRAW)
+    
+    local owner = self:GetOwner()
+    if (IsValid(owner) and owner:LookupSequence("idle_all_sponge") != -1) then
+        owner:SetSequence("idle_all_sponge")
+    end
+    
     return true
 end
 
 function SWEP:Holster()
     return true
+end
+
+function SWEP:Think()
+    local owner = self:GetOwner()
+    if (!IsValid(owner)) then return end
+    
+    if (self:GetNextPrimaryFire() > CurTime()) then return end
+    
+    local vel = owner:GetVelocity():Length()
+    local isCrouching = owner:Crouching()
+    local seq
+    
+    if (isCrouching) then
+        if (vel > 10) then
+            seq = "crouch_walk_sponge"
+        else
+            seq = "crouchidlehide_sponge"
+        end
+    elseif (vel > 250) then
+        seq = "run_all_sponge"
+    elseif (vel > 10) then
+        seq = "walk_all_sponge"
+    else
+        seq = "idle_all_sponge"
+    end
+    
+    if (owner:LookupSequence(seq) != -1 and owner:GetSequenceName(owner:GetSequence()) != seq) then
+        owner:SetSequence(seq)
+    end
 end
 
 function SWEP:PrimaryAttack()
@@ -43,7 +78,6 @@ function SWEP:PrimaryAttack()
     
     -- Play animation
     self:SendWeaponAnim(ACT_VM_PRIMARYATTACK)
-    owner:SetAnimation(PLAYER_ATTACK1)
     
     -- Timer for healing after animation
     timer.Simple(0.8, function()
@@ -109,4 +143,33 @@ function SWEP:ConsumeItem()
             end
         end
     end
+end
+
+function SWEP:DrawWorldModel()
+    local owner = self:GetOwner()
+    if (!IsValid(owner)) then
+        self:DrawModel()
+        return
+    end
+    
+    local bone = owner:LookupBone("ValveBiped.Bip01_R_Hand")
+    if (!bone) then
+        self:DrawModel()
+        return
+    end
+    
+    local pos, ang = owner:GetBonePosition(bone)
+    
+    pos = pos + ang:Forward() * 2 + ang:Right() * -3 + ang:Up() * -2
+    ang:RotateAroundAxis(ang:Up(), 180)
+    ang:RotateAroundAxis(ang:Forward(), 90)
+    
+    local oldPos = self:GetPos()
+    local oldAng = self:GetAngles()
+    
+    self:SetPos(pos)
+    self:SetAngles(ang)
+    self:DrawModel()
+    self:SetPos(oldPos)
+    self:SetAngles(oldAng)
 end

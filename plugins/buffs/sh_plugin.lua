@@ -7,17 +7,17 @@ PLUGIN.author = "dayflare"
 PLUGIN.buffs = {
 	bleeding = {
 		name = "Bleeding",
-		icon = "vgui/buffs/bleeding.png",
+		icon = "icons/buffs/bleeding.png",
 		overlay = "overlays/blood_vignette.png",
 		overlayVort = "overlays/blood_vignette_xen.png"
 	},
 	parasites = {
 		name = "Parasites",
-		icon = "vgui/buffs/parasites.png"
+		icon = "icons/buffs/parasites.png"
 	},
 	spores = {
 		name = "Spores",
-		icon = "vgui/buffs/spores.png"
+		icon = "icons/buffs/spores.png"
 	}
 }
 
@@ -34,7 +34,7 @@ function PLUGIN:CanGetBuffs(ply)
 	local char = ply:GetCharacter()
 	if (!char) then return false end
 
-	local faction = ix.faction.GetByID(char:GetFaction())
+	local faction = ix.faction.indices[char:GetFaction()]
 	if (!faction) then return false end
 
 	return self.affectedFactions[faction.name] or false
@@ -59,7 +59,9 @@ function PLUGIN:HasBuff(ply, buffID)
 end
 
 function PLUGIN:ApplyBuff(ply, buffID, duration)
-	if (!self:CanGetBuffs(ply)) then return false end
+	if (!self:CanGetBuffs(ply)) then
+		return false
+	end
 
 	ply:SetNW2Bool("buff_" .. buffID, true)
 
@@ -134,3 +136,6 @@ if (CLIENT) then
 
 	vgui.Register("ixBuffIcons", PANEL, "Panel")
 end
+
+ix.util.Include("sv_plugin.lua")
+ix.util.Include("cl_plugin.lua")

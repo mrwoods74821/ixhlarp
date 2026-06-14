@@ -29,14 +29,14 @@ ITEM.functions.Consume = {
 		end
 
 		-- Start treatment
-		local existingTreatment = client:GetNetVar("parasiteTreatment", 0)
+		local existingTreatment = client:GetNW2Float("parasiteTreatment", 0)
 		local newTreatment = CurTime() + 60
 
 		if (existingTreatment > CurTime()) then
 			newTreatment = existingTreatment + 30
 		end
 
-		client:SetNetVar("parasiteTreatment", newTreatment)
+		client:SetNW2Float("parasiteTreatment", newTreatment)
 		client:EmitSound("items/suitchargeok1.wav", 60, 100)
 		client:Notify("You have taken antiparasitic medication. The treatment will take effect in 60 seconds.")
 

@@ -32,7 +32,7 @@ function PLUGIN:HUDPaint()
 		local char = ply:GetCharacter()
 		local isVort = false
 		if (char) then
-			local faction = ix.faction.GetByID(char:GetFaction())
+			local faction = ix.faction.indices[char:GetFaction()]
 			isVort = faction and faction.name == "Vortigaunt"
 		end
 
@@ -50,6 +50,8 @@ function PLUGIN:HUDPaint()
 	end
 end
 
+local bleedingBlurIntensity = 0
+
 function PLUGIN:Think()
 	local ply = LocalPlayer()
 	if (!IsValid(ply)) then return end
@@ -58,10 +60,32 @@ function PLUGIN:Think()
 	if (self:HasBuff(ply, "parasites") and math.random(1, 500) == 1) then
 		parasiteBlurEnd = CurTime() + math.random(2, 4)
 	end
+
+	-- Bleeding blur (smoothly increasing over time)
+	if (self:HasBuff(ply, "bleeding")) then
+		local bleedStart = ply:GetNW2Float("bleedStart", CurTime())
+		local elapsed = CurTime() - bleedStart
+		bleedingBlurIntensity = math.min(elapsed / 300, 1)
+	else
+		bleedingBlurIntensity = 0
+	end
 end
 
 function PLUGIN:RenderScreenspaceEffects()
+	local activeBlur = false
+	local blurAmount = 0
+
 	if (CurTime() < parasiteBlurEnd) then
-		DrawMotionBlur(0.1, 0.8, 0.01)
+		activeBlur = true
+		blurAmount = 0.8
+	end
+
+	if (bleedingBlurIntensity > 0.05) then
+		activeBlur = true
+		blurAmount = math.max(blurAmount, 0.1 + bleedingBlurIntensity * 0.6)
+	end
+
+	if (activeBlur) then
+		DrawMotionBlur(0.1, blurAmount, 0.01)
 	end
 end
