@@ -1,0 +1,133 @@
+AddCSLuaFile()
+
+SWEP.Base = "weapon_base"
+SWEP.PrintName = "Stimdose"
+SWEP.Author = "dayflare"
+SWEP.Category = "Medical"
+SWEP.Spawnable = false
+SWEP.AdminSpawnable = false
+
+SWEP.ViewModel = "models/synapse/vm/c_syn_hlastimdose.mdl"
+SWEP.WorldModel = "models/hls/alyxports/hla_stimdose.mdl"
+SWEP.UseHands = false
+SWEP.ViewModelFOV = 54
+SWEP.Slot = 5
+SWEP.SlotPos = 2
+
+SWEP.Primary.Automatic = false
+SWEP.Primary.Delay = 2.5
+SWEP.Primary.HealAmount = 20
+SWEP.Primary.Range = 64
+SWEP.Primary.Sounds = {
+    "combine_tech/healthpen/syringe_inject1.mp3",
+    "combine_tech/healthpen/syringe_inject2.mp3"
+}
+
+SWEP.HoldType = "slam"
+
+function SWEP:Initialize()
+    self:SetHoldType(self.HoldType)
+end
+
+function SWEP:Deploy()
+    self:SendWeaponAnim(ACT_VM_DRAW)
+    return true
+end
+
+function SWEP:Holster()
+    return true
+end
+
+function SWEP:PrimaryAttack()
+    if (self:GetNextPrimaryFire() > CurTime()) then return end
+    
+    local owner = self:GetOwner()
+    if (!IsValid(owner)) then return end
+    
+    -- Trace for target player
+    local tr = util.TraceLine({
+        start = owner:GetShootPos(),
+        endpos = owner:GetShootPos() + owner:GetAimVector() * self.Primary.Range,
+        filter = owner,
+        mask = MASK_SHOT_HULL
+    })
+    
+    local target = tr.Entity
+    local isTargetPlayer = IsValid(target) and target:IsPlayer()
+    
+    -- Play animation based on target
+    if (isTargetPlayer) then
+        self:SendWeaponAnim(ACT_VM_SECONDARYATTACK)
+    else
+        self:SendWeaponAnim(ACT_VM_PRIMARYATTACK)
+    end
+    owner:SetAnimation(PLAYER_ATTACK1)
+    
+    -- Store target for timer
+    local healTarget = isTargetPlayer and target or owner
+    
+    -- Timer for healing after animation
+    timer.Simple(0.8, function()
+        if (!IsValid(self) or !IsValid(owner)) then return end
+        
+        if (IsValid(healTarget)) then
+            local health = healTarget:Health()
+            local maxHealth = healTarget:GetMaxHealth()
+            healTarget:SetHealth(math.min(maxHealth, health + self.Primary.HealAmount))
+        end
+        
+        -- Sound
+        local sound = self.Primary.Sounds[math.random(1, #self.Primary.Sounds)]
+        owner:EmitSound(sound, 60, 100)
+        
+        -- Consume item
+        self:ConsumeItem()
+    end)
+    
+    self:SetNextPrimaryFire(CurTime() + self.Primary.Delay)
+    
+    -- Remove weapon after use
+    timer.Simple(1.5, function()
+        if (IsValid(self) and IsValid(owner)) then
+            owner:StripWeapon(self:GetClass())
+        end
+    end)
+end
+
+function SWEP:ConsumeItem()
+    if (CLIENT) then return end
+    
+    local owner = self:GetOwner()
+    if (!IsValid(owner)) then return end
+    
+    local char = owner:GetCharacter()
+    if (!char) then return end
+    
+    local inv = char:GetInventory()
+    if (!inv) then return end
+    
+    local items = inv:GetItems()
+    local consumed = false
+    
+    -- Find the equipped item matching this SWEP class
+    for _, item in pairs(items) do
+        if (item.isMedical and item.class == self:GetClass() and item:GetData("equipped", false)) then
+            item:SetData("equipped", false)
+            item:Remove()
+            consumed = true
+            break
+        end
+    end
+    
+    -- Fallback: find any item of this class
+    if (!consumed) then
+        for _, item in pairs(items) do
+            if (item.class == self:GetClass()) then
+                item:SetData("equipped", false)
+                item:Remove()
+                consumed = true
+                break
+            end
+        end
+    end
+end

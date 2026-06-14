@@ -28,6 +28,8 @@ PLUGIN.affectedFactions = {
 	["Security Council"] = true
 }
 
+PLUGIN.buffExpires = {}
+
 function PLUGIN:CanGetBuffs(ply)
 	local char = ply:GetCharacter()
 	if (!char) then return false end
@@ -42,12 +44,8 @@ function PLUGIN:GetBuffs(ply)
 	if (!IsValid(ply)) then return {} end
 
 	local buffs = {}
-	local now = os.time()
-
 	for buffID, buffData in pairs(self.buffs) do
-		local expires = ply:GetNetVar(buffID .. "Expires", 0)
-		if (expires == 0) then continue end
-		if (expires >= 9999999999 or expires > now) then
+		if (self:HasBuff(ply, buffID)) then
 			buffs[buffID] = buffData
 		end
 	end
@@ -57,18 +55,18 @@ end
 
 function PLUGIN:HasBuff(ply, buffID)
 	if (!IsValid(ply)) then return false end
-
-	local expires = ply:GetNetVar(buffID .. "Expires", 0)
-	if (expires == 0) then return false end
-	if (expires >= 9999999999) then return true end
-	return expires > os.time()
+	return ply:GetNW2Bool("buff_" .. buffID, false)
 end
 
 function PLUGIN:ApplyBuff(ply, buffID, duration)
 	if (!self:CanGetBuffs(ply)) then return false end
 
-	local expires = os.time() + duration
-	ply:SetNetVar(buffID .. "Expires", expires)
+	ply:SetNW2Bool("buff_" .. buffID, true)
+
+	if (duration < 9999999999) then
+		self.buffExpires[ply] = self.buffExpires[ply] or {}
+		self.buffExpires[ply][buffID] = CurTime() + duration
+	end
 
 	return true
 end
@@ -76,7 +74,12 @@ end
 function PLUGIN:RemoveBuff(ply, buffID)
 	if (!IsValid(ply)) then return false end
 
-	ply:SetNetVar(buffID .. "Expires", 0)
+	ply:SetNW2Bool("buff_" .. buffID, false)
+
+	if (self.buffExpires[ply]) then
+		self.buffExpires[ply][buffID] = nil
+	end
+
 	return true
 end
 
