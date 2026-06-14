@@ -19,7 +19,8 @@ SWEP.Primary.Delay = 2.0
 SWEP.Primary.HealAmount = 15
 SWEP.Primary.Sound = "foley/inventory/inv_bandage.wav"
 
-SWEP.HoldType = "slam"
+SWEP.HoldType = "normal"
+SWEP.IsAlwaysRaised = true
 
 function SWEP:Initialize()
     self:SetHoldType(self.HoldType)
@@ -73,7 +74,9 @@ function SWEP:PrimaryAttack()
     -- Remove weapon after use
     timer.Simple(1.5, function()
         if (IsValid(self) and IsValid(owner)) then
-            owner:StripWeapon(self:GetClass())
+            if (SERVER) then
+                owner:StripWeapon(self:GetClass())
+            end
         end
     end)
 end

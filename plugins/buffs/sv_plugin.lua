@@ -80,6 +80,15 @@ function PLUGIN:PlayerItemConsumed(client, item)
 		end
 	end
 
+	-- Check for dirty water (30% chance of parasites)
+	if (item.uniqueID == "dirty_water") then
+		local dirtyChance = 30
+		if (dirtyChance > chance) then
+			chance = dirtyChance
+			reason = "dirty_water"
+		end
+	end
+
 	if (chance > 0 and math.random(1, 100) <= chance) then
 		self:ApplyBuff(client, "parasites", 300) -- 5 minutes
 	end
