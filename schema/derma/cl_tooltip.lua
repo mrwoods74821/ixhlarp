@@ -15,6 +15,69 @@ surface.CreateFont("ixTooltipText", {
 	antialias = true
 })
 
+-- Helper to check if a panel is inside an inventory
+local function IsInInventory(panel)
+	local current = panel
+
+	while (IsValid(current)) do
+		if (current.invID != nil) then
+			return true
+		end
+
+		current = current:GetParent()
+	end
+
+	return false
+end
+
+-- Store references to the old tooltip functions before overriding
+local oldChangeTooltip = ChangeTooltip
+local oldRemoveTooltip = RemoveTooltip
+local tooltip
+local lastHover
+local SCHEMA_TIMER_NAME = "ixTooltipSchema"
+
+function ChangeTooltip(panel, ...) -- luacheck: globals ChangeTooltip
+	if (!IsValid(panel)) then
+		return oldChangeTooltip(panel, ...)
+	end
+
+	-- Suppress ALL tooltips outside of inventory panels
+	if (!IsInInventory(panel)) then
+		return
+	end
+
+	if (!panel.ixTooltip) then
+		return oldChangeTooltip(panel, ...)
+	end
+
+	oldRemoveTooltip()
+
+	timer.Create(SCHEMA_TIMER_NAME, 0.1, 1, function()
+		if (!IsValid(panel) or lastHover != panel) then
+			return
+		end
+
+		tooltip = vgui.Create("ixTooltip")
+		panel.ixTooltip(tooltip)
+		tooltip:SizeToContents()
+	end)
+
+	lastHover = panel
+end
+
+function RemoveTooltip() -- luacheck: globals RemoveTooltip
+	if (IsValid(tooltip)) then
+		tooltip:Remove()
+		tooltip = nil
+	end
+
+	timer.Remove(SCHEMA_TIMER_NAME)
+	lastHover = nil
+
+	return oldRemoveTooltip()
+end
+
 -- Override ixTooltipRow (individual text rows)
 local ROW = vgui.GetControlTable("ixTooltipRow")
 if (ROW) then

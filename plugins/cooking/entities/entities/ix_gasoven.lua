@@ -89,26 +89,6 @@ if (SERVER) then
 		end
 	end
 else
-	ENT.PopulateEntityInfo = true
-
-	function ENT:OnPopulateEntityInfo(container)
-		local name = container:AddRow("name")
-		name:SetImportant()
-		name:SetText("Gas Oven")
-		name:SizeToContents()
-
-		local active = self:GetNetVar("active", false)
-
-		local status = container:AddRow("status")
-		status:SetText(string.format("Status: %s", active and "ACTIVE" or "OFF"))
-		status:SetTextColor(active and Color(100, 220, 100) or Color(220, 100, 100))
-		status:SizeToContents()
-
-		local useTip = container:AddRow("useTip")
-		local useKey = input.LookupBinding("+use") or "E"
-		useTip:SetText(string.format("Press [%s] to open gas oven controls.", useKey:upper()))
-		useTip:SizeToContents()
-	end
 
 	function ENT:Think()
 		if (self:GetNetVar("active", false)) then

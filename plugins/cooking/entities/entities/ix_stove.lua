@@ -89,37 +89,6 @@ if (SERVER) then
 		end
 	end
 else
-	ENT.PopulateEntityInfo = true
-
-	function ENT:OnPopulateEntityInfo(container)
-		local name = container:AddRow("name")
-		name:SetImportant()
-		name:SetText("Dirty Oven")
-		name:SizeToContents()
-
-		local active = self:GetNetVar("active", false)
-		local propaneItem = self:GetNetVar("propaneItem")
-
-		local status = container:AddRow("status")
-		status:SetText(string.format("Status: %s", active and "ACTIVE" or "OFF"))
-		status:SetTextColor(active and Color(100, 220, 100) or Color(220, 100, 100))
-		status:SizeToContents()
-
-		local fuelRow = container:AddRow("fuel")
-		if (propaneItem) then
-			fuelRow:SetText(string.format("Propane Gas Level: %d%%", propaneItem.fuel or 0))
-			fuelRow:SetTextColor((propaneItem.fuel or 0) > 20 and Color(200, 200, 200) or Color(220, 100, 100))
-		else
-			fuelRow:SetText("Propane Canister: NOT INSTALLED")
-			fuelRow:SetTextColor(Color(220, 100, 100))
-		end
-		fuelRow:SizeToContents()
-
-		local useTip = container:AddRow("useTip")
-		local useKey = input.LookupBinding("+use") or "E"
-		useTip:SetText(string.format("Press [%s] to open dirty oven controls.", useKey:upper()))
-		useTip:SizeToContents()
-	end
 
 	function ENT:Think()
 		if (self:GetNetVar("active", false)) then

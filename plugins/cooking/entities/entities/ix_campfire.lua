@@ -87,32 +87,6 @@ if (SERVER) then
 		end
 	end
 else
-	ENT.PopulateEntityInfo = true
-
-	function ENT:OnPopulateEntityInfo(container)
-		local name = container:AddRow("name")
-		name:SetImportant()
-		name:SetText("Campfire")
-		name:SizeToContents()
-
-		local active = self:GetNetVar("active", false)
-		local fuel = self:GetNetVar("fuel", 0)
-
-		local status = container:AddRow("status")
-		status:SetText(string.format("Status: %s", active and "LIT" or "UNLIT"))
-		status:SetTextColor(active and Color(255, 150, 50) or Color(150, 150, 150))
-		status:SizeToContents()
-
-		local fuelRow = container:AddRow("fuel")
-		fuelRow:SetText(string.format("Wood Fuel: %d%%", fuel))
-		fuelRow:SetTextColor(fuel > 20 and Color(200, 200, 200) or Color(220, 100, 50))
-		fuelRow:SizeToContents()
-
-		local useTip = container:AddRow("useTip")
-		local useKey = input.LookupBinding("+use") or "E"
-		useTip:SetText(string.format("Press [%s] to manage the campfire.", useKey:upper()))
-		useTip:SizeToContents()
-	end
 
 	function ENT:Think()
 		if (self:GetNetVar("active", false)) then
