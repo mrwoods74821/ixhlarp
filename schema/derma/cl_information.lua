@@ -419,6 +419,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     end
                 end
 
+                barPnl.ixTooltipOverride = true
                 barPnl:SetHelixTooltip(function(tooltip)
                     local title = tooltip:AddRow("name")
                     title:SetFont("BlackwatchGenericFont10")

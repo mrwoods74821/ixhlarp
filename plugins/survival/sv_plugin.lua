@@ -1,3 +1,5 @@
+util.AddNetworkString("ixSleepWarning")
+
 local PLUGIN = PLUGIN
 
 function PLUGIN:PlayerLoadedCharacter(ply, char, lastChar)
@@ -213,15 +215,18 @@ function PLUGIN:Think()
 				elseif (chosen == "thirst") then
 					local snd = "ambient/voices/cough" .. math.random(1, 4) .. ".wav"
 					ply:EmitSound(snd, 65, 100)
-				elseif (chosen == "sleep") then
-					local model = string.lower(ply:GetModel() or "")
-					local isFemale = string.find(model, "female") != nil
-					if (isFemale) then
-						ply:EmitSound("needs/energy_female_yawn_01.wav", 65, 100)
-					else
-						ply:EmitSound("needs/energy_male_yawn_0" .. math.random(1, 5) .. ".wav", 65, 100)
-					end
+			elseif (chosen == "sleep") then
+				local model = string.lower(ply:GetModel() or "")
+				local isFemale = string.find(model, "female") != nil
+				if (isFemale) then
+					ply:EmitSound("needs/energy_female_yawn_01.wav", 65, 100)
+				else
+					ply:EmitSound("needs/energy_male_yawn_0" .. math.random(1, 5) .. ".wav", 65, 100)
 				end
+
+				net.Start("ixSleepWarning")
+				net.Send(ply)
+			end
 			end
 		end
 	end

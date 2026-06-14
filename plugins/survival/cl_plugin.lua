@@ -29,8 +29,6 @@ local scarySounds = {
 	"ambient/creatures/town_scared_sob2.wav"
 }
 
-local nextScarySound = 0
-
 -- Eye-blinking / fading effect for sleep-deprived players
 function PLUGIN:HUDPaint()
 	local ply = LocalPlayer()
@@ -48,29 +46,47 @@ function PLUGIN:HUDPaint()
 		draw.SimpleText("SLEEPING", "ixSleepingTitle", ScrW() / 2, ScrH() / 2 - 50, titleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		draw.SimpleText("PRESS SPACE TO WAKE UP", "ixSleepingSubTitle", ScrW() / 2, ScrH() / 2 + 50, subColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-		-- If actually sleeping or screen is still fading, return so other sleep visual effect is hidden
-		if (ply:GetNetVar("isSleeping") or alpha > 1) then
+		-- If actually sleeping in bed, hide other effects
+		if (ply:GetNetVar("isSleeping")) then
 			return
 		end
 	end
 
 	local char = ply:GetCharacter()
+	local hunger = char:GetHunger() or 100
+	local thirst = char:GetThirst() or 100
 	local sleep = char:GetSleep() or 100
-	
-	if (sleep < 30) then
-		local sleepAlpha = 0
-		if (sleep == 0) then
-			-- Constant heavy darkness / unconsciousness (near complete blackness)
-			sleepAlpha = 245
+
+	-- Low Hunger: Blurry Screen
+	if (hunger < 30) then
+		local blurAmount = math.Remap(hunger, 30, 0, 1, 6)
+		ix.util.DrawBlurAt(0, 0, ScrW(), ScrH(), blurAmount)
+	end
+
+	-- Low Thirst: Blurry Screen
+	if (thirst < 30) then
+		local blurAmount = math.Remap(thirst, 30, 0, 1, 6)
+		ix.util.DrawBlurAt(0, 0, ScrW(), ScrH(), blurAmount)
+	end
+
+	-- Low Sleep: Eye-blinking fade synced to yawn sounds
+	if (self.blinkStart) then
+		local elapsed = CurTime() - self.blinkStart
+		local blinkAlpha = 0
+		
+		if (elapsed < self.blinkFadeIn) then
+			blinkAlpha = math.Remap(elapsed, 0, self.blinkFadeIn, 0, 200)
+		elseif (elapsed < self.blinkFadeIn + self.blinkHold) then
+			blinkAlpha = 200
+		elseif (elapsed < self.blinkFadeIn + self.blinkHold + self.blinkFadeOut) then
+			blinkAlpha = math.Remap(elapsed, self.blinkFadeIn + self.blinkHold, self.blinkFadeIn + self.blinkHold + self.blinkFadeOut, 200, 0)
 		else
-			-- Slowly blink / fade in and out from black
-			local maxAlpha = math.Remap(sleep, 30, 0, 60, 220)
-			local sinVal = math.sin(CurTime() * 1.0) -- blink frequency
-			sleepAlpha = math.max(0, sinVal) * maxAlpha
+			self.blinkStart = nil
+			blinkAlpha = 0
 		end
 		
-		if (sleepAlpha > 0) then
-			blackColor.a = sleepAlpha
+		if (blinkAlpha > 0) then
+			blackColor.a = blinkAlpha
 			surface.SetDrawColor(blackColor)
 			surface.DrawRect(0, 0, ScrW(), ScrH())
 		end
@@ -97,13 +113,14 @@ function PLUGIN:Think()
 	local ply = LocalPlayer()
 	if (!ply:Alive() or !ply:GetCharacter()) then return end
 	
-	-- 1. Auditory hallucinations when sleep is exactly 0
 	local char = ply:GetCharacter()
 	local sleep = char:GetSleep() or 100
+	local curTime = CurTime()
 	
+	-- 1. Auditory hallucinations when sleep is exactly 0
 	if (sleep == 0) then
-		if (CurTime() >= nextScarySound) then
-			nextScarySound = CurTime() + math.random(15, 45) -- hallucination frequency
+		if (curTime >= nextScarySound) then
+			nextScarySound = curTime + math.random(15, 45) -- hallucination frequency
 			
 			local snd = table.Random(scarySounds)
 			ply:EmitSound(snd, 45, 100, 1, CHAN_AUTO)
@@ -167,3 +184,14 @@ function PLUGIN:OnReloaded()
 		self.sleepMusic = nil
 	end
 end
+
+-- Synced eye-blink from server-side yawn sounds
+net.Receive("ixSleepWarning", function()
+	local ply = LocalPlayer()
+	if (!IsValid(ply) or !ply:Alive() or !ply:GetCharacter()) then return end
+
+	PLUGIN.blinkStart = CurTime()
+	PLUGIN.blinkFadeIn = 0.35
+	PLUGIN.blinkHold = 0.15
+	PLUGIN.blinkFadeOut = 0.45
+end)

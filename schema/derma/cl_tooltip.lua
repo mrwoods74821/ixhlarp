@@ -15,12 +15,16 @@ surface.CreateFont("ixTooltipText", {
 	antialias = true
 })
 
--- Helper to check if a panel is inside an inventory
+-- Helper to check if a panel is inside an inventory or explicitly allowed
 local function IsInInventory(panel)
 	local current = panel
 
 	while (IsValid(current)) do
 		if (current.invID != nil) then
+			return true
+		end
+
+		if (current.ixTooltipOverride) then
 			return true
 		end
 
