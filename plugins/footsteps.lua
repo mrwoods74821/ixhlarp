@@ -1,5 +1,7 @@
 local PLUGIN = PLUGIN
 
+local IsEmittingPlayerStep = false
+
 PLUGIN.name = "Footsteps"
 PLUGIN.description = "Rewrites and improves on Source's handling of footsteps."
 PLUGIN.author = "Dayflare"
@@ -47,22 +49,40 @@ end
 
 if CLIENT then
     local FOOTSTEP_ROOT_CANDIDATES = {
-        "ixhlarp/footsteps"
+        "borealalyph/footsteps/player",
+        "borealalyph/player/step"
+    }
+
+    local COMBINE_ROOT = "borealalyph/footsteps/combine_soldier"
+    local COMBINE_FOLDER_MAP = {
+        concrete = "pave",
+        dirt = "dirt",
+        intwood = "wood",
+        metal = "metal",
+        water = "water"
     }
 
     local surfaceToFolder = {
-        cardboard = "cardboard",
-        carpet = "carpet",
-        concrete = "concrete",
-        concrete_block = "concrete",
-        dirt = "earth",
-        mud = "earth",
-        gravel = "concrete gritty",
-        rock = "concrete gritty",
-        foliage = "leaves",
-        grass = "leaves",
-        tile = "marble",
-        ceiling_tile = "marble",
+        cardboard = "wood",
+        carpet = "grass",
+        cloth = "grass",
+        concrete = "pave",
+        concrete_block = "pave",
+        dirt = "dirt",
+        mud = "dirt",
+        earth = "dirt",
+        gravel = "gravel",
+        rock = "gravel",
+        dirtrock = "gravel",
+        baserock = "gravel",
+        foliage = "grass",
+        leaves = "grass",
+        grass = "grass",
+        tile = "tile",
+        ceiling_tile = "tile",
+        porcelain = "tile",
+        pottery = "tile",
+        glass = "tile",
         chainlink = "metal",
         combine_metal = "metal",
         metal = "metal",
@@ -70,20 +90,26 @@ if CLIENT then
         metal_bouncy = "metal",
         metal_seafloorcar = "metal",
         metalgrate = "metal",
-        metalpanel = "panel",
+        metalpanel = "metal",
         metalvehicle = "metal",
         slipperymetal = "metal",
         solidmetal = "metal",
-        metalvent = "vent",
-        plaster = "plaster",
-        plastic = "plastic",
-        plastic_barrel = "plastic",
-        plastic_barrel_buoyant = "plastic",
-        rubber = "rubber",
-        sand = "sand",
-        antlionsand = "sand",
-        quicksand = "sand",
-        snow = "sand",
+        metalvent = "metal",
+        plaster = "pave",
+        plastic = "pave",
+        plastic_barrel = "wood",
+        plastic_barrel_buoyant = "wood",
+        rubber = "pave",
+        sand = "dirt",
+        antlionsand = "dirt",
+        quicksand = "dirt",
+        sandbarrel = "dirt",
+        snow = "snow",
+        snowice = "snow",
+        ice = "snow",
+        slosh = "dirt",
+        puddle = "dirt",
+        slime = "dirt",
         wood = "wood",
         wood_box = "wood",
         wood_crate = "wood",
@@ -91,33 +117,48 @@ if CLIENT then
         wood_lowdensity = "wood",
         wood_panel = "wood",
         wood_plank = "wood",
-        wood_solid = "wood"
+        wood_solid = "wood",
+        paper = "grass",
+        flesh = "grass",
+        zombieflesh = "grass",
+        alienflesh = "grass",
+        bloodyflesh = "grass",
+        armorflesh = "metal",
+        watermelon = "grass",
+        pavement = "pave",
+        asphalt = "pave",
+        brick = "pave"
     }
 
-    local matToFolder = {
-        [MAT_CONCRETE] = "concrete",
-        [MAT_DIRT] = "earth",
-        [MAT_GRATE] = "metal",
-        [MAT_PLASTIC] = "plastic",
-        [MAT_METAL] = "metal",
-        [MAT_SAND] = "sand",
-        [MAT_FOLIAGE] = "leaves",
-        [MAT_TILE] = "marble",
-        [MAT_VENT] = "vent",
-        [MAT_WOOD] = "wood",
-        [MAT_SNOW] = "sand",
-        [MAT_SLOSH] = "sand"
-    }
+    local matToFolder = {}
 
-    local function findExistingFootstepRoot()
-        for _, candidate in ipairs(FOOTSTEP_ROOT_CANDIDATES) do
-            if file.IsDir("sound/" .. candidate, "GAME") then
-                return candidate
-            end
+    local function setMat(mat, folder)
+        if mat ~= nil then
+            matToFolder[mat] = folder
         end
-
-        return FOOTSTEP_ROOT_CANDIDATES[1]
     end
+
+    setMat(MAT_CONCRETE, "pave")
+    setMat(MAT_DIRT, "dirt")
+    setMat(MAT_GRATE, "metal")
+    setMat(MAT_PLASTIC, "pave")
+    setMat(MAT_METAL, "metal")
+    setMat(MAT_SAND, "dirt")
+    setMat(MAT_FOLIAGE, "grass")
+    setMat(MAT_TILE, "tile")
+    setMat(MAT_VENT, "metal")
+    setMat(MAT_WOOD, "wood")
+    setMat(MAT_SNOW, "snow")
+    setMat(MAT_SLOSH, "dirt")
+    setMat(MAT_GLASS, "tile")
+    setMat(MAT_GRASS, "grass")
+    setMat(MAT_ICE, "snow")
+    setMat(MAT_ROCK, "gravel")
+    setMat(MAT_FLESH, "grass")
+    setMat(MAT_BLOODYFLESH, "grass")
+    setMat(MAT_ALIENFLESH, "grass")
+    setMat(MAT_ZOMBIEFLESH, "grass")
+    setMat(MAT_COMPUTER, "metal")
 
     local function appendAll(target, source)
         for i = 1, #source do
@@ -128,61 +169,258 @@ if CLIENT then
     local function classifySoundType(fileName)
         local lower = string.lower(fileName)
 
+        if lower:find("land", 1, true) then
+            return "land"
+        end
+
         if lower:find("jump", 1, true) then
             return "jump"
         end
 
-        if lower:find("land", 1, true) then
-            return "land"
+        if lower:find("run_left", 1, true) then
+            return "run_left"
+        end
+
+        if lower:find("run_right", 1, true) then
+            return "run_right"
+        end
+
+        if lower:find("walk_left", 1, true) then
+            return "walk_left"
+        end
+
+        if lower:find("walk_right", 1, true) then
+            return "walk_right"
         end
 
         return "step"
     end
 
-    function PLUGIN:BuildMaterialSoundSets()
-        local root = findExistingFootstepRoot()
-        local _, folders = file.Find("sound/" .. root .. "/*", "GAME")
+    -- Foley sounds
+    local foleySounds = {
+        cloth = {},
+        parka = {},
+        gear_rattle = {}
+    }
 
+    local function buildFoleySounds()
+        local files = file.Find("sound/borealalyph/foley/*.wav", "GAME")
+        for _, f in ipairs(files) do
+            local lower = string.lower(f)
+            if lower:find("cloth", 1, true) then
+                table.insert(foleySounds.cloth, "borealalyph/foley/" .. f)
+            elseif lower:find("parka", 1, true) then
+                table.insert(foleySounds.parka, "borealalyph/foley/" .. f)
+            elseif lower:find("gear_rattle", 1, true) then
+                table.insert(foleySounds.gear_rattle, "borealalyph/foley/" .. f)
+            end
+        end
+    end
+
+    local function playFoley(client, running)
+        local char = client:GetCharacter()
+        if not char then return end
+
+        local faction = char:GetFaction()
+        local foleyType
+        local volume = 0.15
+
+        if faction == FACTION_CITIZEN or faction == FACTION_SECURITYCOUNCIL then
+            foleyType = "cloth"
+        elseif faction == FACTION_CPF or faction == FACTION_IRT then
+            foleyType = "parka"
+            if running then
+                local gear = foleySounds.gear_rattle
+                if gear and #gear > 0 then
+                    local snd = gear[math.random(#gear)]
+                    EmitSound(snd, client:GetPos(), client:EntIndex(), CHAN_AUTO, volume * 0.6)
+                end
+            end
+        elseif faction == FACTION_VORTIGAUNT then
+            return
+        end
+
+        if foleyType then
+            local pool = foleySounds[foleyType]
+            if pool and #pool > 0 then
+                local snd = pool[math.random(#pool)]
+                EmitSound(snd, client:GetPos(), client:EntIndex(), CHAN_AUTO, volume)
+            end
+        end
+    end
+
+    function PLUGIN:BuildMaterialSoundSets()
         self.materialSoundSets = {}
 
+        for _, root in ipairs(FOOTSTEP_ROOT_CANDIDATES) do
+            if not file.IsDir("sound/" .. root, "GAME") then
+                continue
+            end
+
+            self:ScanFootstepRoot(root, "")
+        end
+
+        -- Merge woodcreaky into wood for extra variety (creaky sounds + jump sounds)
+        if self.materialSoundSets["woodcreaky"] and self.materialSoundSets["wood"] then
+            local wood = self.materialSoundSets["wood"]
+            local creaky = self.materialSoundSets["woodcreaky"]
+            for _, soundType in ipairs({"step", "jump", "land", "run_left", "run_right", "walk_left", "walk_right"}) do
+                appendAll(wood[soundType], creaky[soundType])
+            end
+            self.materialSoundSets["woodcreaky"] = nil
+        end
+
+        for _, set in pairs(self.materialSoundSets) do
+            if #set.run_left == 0 then
+                appendAll(set.run_left, set.walk_left)
+            end
+            if #set.run_right == 0 then
+                appendAll(set.run_right, set.walk_right)
+            end
+            if #set.walk_left == 0 then
+                appendAll(set.walk_left, set.run_left)
+            end
+            if #set.walk_right == 0 then
+                appendAll(set.walk_right, set.run_right)
+            end
+            if #set.step == 0 then
+                appendAll(set.step, set.walk_left)
+                appendAll(set.step, set.walk_right)
+                appendAll(set.step, set.run_left)
+                appendAll(set.step, set.run_right)
+            end
+            if #set.jump == 0 then
+                appendAll(set.jump, set.land)
+                appendAll(set.jump, set.step)
+            end
+            if #set.land == 0 then
+                appendAll(set.land, set.step)
+            end
+        end
+
+        self.footstepRoot = FOOTSTEP_ROOT_CANDIDATES[1]
+        self:BuildCombineMaterialSoundSets()
+    end
+
+    function PLUGIN:BuildCombineMaterialSoundSets()
+        self.combineMaterialSoundSets = {}
+
+        if not file.IsDir("sound/" .. COMBINE_ROOT, "GAME") then
+            return
+        end
+
+        local _, folders = file.Find("sound/" .. COMBINE_ROOT .. "/*", "GAME")
+
         for _, folder in ipairs(folders) do
+            local targetFolder = COMBINE_FOLDER_MAP[string.lower(folder)]
+            if not targetFolder then continue end
+
             local set = {
                 step = {},
                 jump = {},
-                land = {}
+                land = {},
+                run_left = {},
+                run_right = {},
+                walk_left = {},
+                walk_right = {}
             }
 
-            local wav = file.Find("sound/" .. root .. "/" .. folder .. "/*.wav", "GAME")
-            local ogg = file.Find("sound/" .. root .. "/" .. folder .. "/*.ogg", "GAME")
-            local mp3 = file.Find("sound/" .. root .. "/" .. folder .. "/*.mp3", "GAME")
+            local wav = file.Find("sound/" .. COMBINE_ROOT .. "/" .. folder .. "/*.wav", "GAME")
+            local ogg = file.Find("sound/" .. COMBINE_ROOT .. "/" .. folder .. "/*.ogg", "GAME")
+            local mp3 = file.Find("sound/" .. COMBINE_ROOT .. "/" .. folder .. "/*.mp3", "GAME")
 
             appendAll(wav, ogg)
             appendAll(wav, mp3)
 
             for _, fileName in ipairs(wav) do
-                local soundPath = root .. "/" .. folder .. "/" .. fileName
+                local soundPath = COMBINE_ROOT .. "/" .. folder .. "/" .. fileName
                 local soundType = classifySoundType(fileName)
                 set[soundType][#set[soundType] + 1] = soundPath
             end
 
-            -- If a folder lacks a category, fall back to steps.
-            if #set.step == 0 then
-                appendAll(set.step, set.jump)
-                appendAll(set.step, set.land)
+            if #set.run_left == 0 then
+                appendAll(set.run_left, set.walk_left)
             end
-
+            if #set.run_right == 0 then
+                appendAll(set.run_right, set.walk_right)
+            end
+            if #set.walk_left == 0 then
+                appendAll(set.walk_left, set.run_left)
+            end
+            if #set.walk_right == 0 then
+                appendAll(set.walk_right, set.run_right)
+            end
+            if #set.step == 0 then
+                appendAll(set.step, set.walk_left)
+                appendAll(set.step, set.walk_right)
+                appendAll(set.step, set.run_left)
+                appendAll(set.step, set.run_right)
+            end
             if #set.jump == 0 then
+                appendAll(set.jump, set.land)
                 appendAll(set.jump, set.step)
             end
-
             if #set.land == 0 then
                 appendAll(set.land, set.step)
             end
 
-            self.materialSoundSets[string.lower(folder)] = set
+            if not self.combineMaterialSoundSets[targetFolder] then
+                self.combineMaterialSoundSets[targetFolder] = set
+            else
+                for _, soundType in ipairs({"step", "jump", "land", "run_left", "run_right", "walk_left", "walk_right"}) do
+                    appendAll(self.combineMaterialSoundSets[targetFolder][soundType], set[soundType])
+                end
+            end
+        end
+    end
+
+    function PLUGIN:ScanFootstepRoot(root, relativePath)
+        local fullPath = relativePath ~= "" and root .. "/" .. relativePath or root
+        local _, folders = file.Find("sound/" .. fullPath .. "/*", "GAME")
+        local wav = file.Find("sound/" .. fullPath .. "/*.wav", "GAME")
+        local ogg = file.Find("sound/" .. fullPath .. "/*.ogg", "GAME")
+        local mp3 = file.Find("sound/" .. fullPath .. "/*.mp3", "GAME")
+
+        appendAll(wav, ogg)
+        appendAll(wav, mp3)
+
+        local targetFolder
+        if relativePath == "" then
+            targetFolder = nil
+        else
+            local firstSlash = relativePath:find("/")
+            if firstSlash then
+                targetFolder = string.lower(relativePath:sub(1, firstSlash - 1))
+            else
+                targetFolder = string.lower(relativePath)
+            end
         end
 
-        self.footstepRoot = root
+        if targetFolder and #wav > 0 then
+            if not self.materialSoundSets[targetFolder] then
+                self.materialSoundSets[targetFolder] = {
+                    step = {},
+                    jump = {},
+                    land = {},
+                    run_left = {},
+                    run_right = {},
+                    walk_left = {},
+                    walk_right = {}
+                }
+            end
+
+            local set = self.materialSoundSets[targetFolder]
+            for _, fileName in ipairs(wav) do
+                local soundPath = fullPath .. "/" .. fileName
+                local soundType = classifySoundType(fileName)
+                set[soundType][#set[soundType] + 1] = soundPath
+            end
+        end
+
+        for _, folder in ipairs(folders) do
+            local nextPath = relativePath ~= "" and relativePath .. "/" .. folder or folder
+            self:ScanFootstepRoot(root, nextPath)
+        end
     end
 
     function PLUGIN:GetMaterialFolderFromSurface(client)
@@ -201,7 +439,7 @@ if CLIENT then
         return matToFolder[matType]
     end
 
-    function PLUGIN:GetMaterialSound(client, soundType)
+    function PLUGIN:GetMaterialSound(client, soundType, running, side)
         if not self.materialSoundSets then
             self:BuildMaterialSoundSets()
         end
@@ -211,12 +449,48 @@ if CLIENT then
             return nil
         end
 
-        local set = self.materialSoundSets[string.lower(folder)]
+        folder = string.lower(folder)
+        local set = self.materialSoundSets[folder]
+
+        -- Faction-specific combine soldier sounds for CPF and IRT
+        if self.combineMaterialSoundSets then
+            local char = client:GetCharacter()
+            if char then
+                local faction = char:GetFaction()
+                if faction == FACTION_CPF or faction == FACTION_IRT then
+                    local combineSet = self.combineMaterialSoundSets[folder]
+                    if combineSet and (#combineSet.step > 0 or #combineSet.run_left > 0 or #combineSet.walk_left > 0) then
+                        set = combineSet
+                    end
+                end
+            end
+        end
+
         if not set then
             return nil
         end
 
-        local pool = set[soundType] or set.step
+        local pool
+        if soundType == "step" then
+            if running then
+                pool = side and set.run_right or set.run_left
+                if not pool or #pool == 0 then
+                    pool = side and set.walk_right or set.walk_left
+                end
+            else
+                pool = side and set.walk_right or set.walk_left
+                if not pool or #pool == 0 then
+                    pool = side and set.run_right or set.run_left
+                end
+            end
+
+            if not pool or #pool == 0 then
+                pool = set.step
+            end
+        else
+            pool = set[soundType] or set.step
+        end
+
         if not pool or #pool == 0 then
             return nil
         end
@@ -224,29 +498,31 @@ if CLIENT then
         return pool[math.random(#pool)]
     end
 
-    function PLUGIN:EmitMaterialSound(client, soundType, volume)
-        local soundPath = self:GetMaterialSound(client, soundType)
+    function PLUGIN:EmitMaterialSound(client, soundType, volume, running, side)
+        local soundPath = self:GetMaterialSound(client, soundType, running, side)
         if not soundPath then
             return false
         end
 
         IsEmittingPlayerStep = true
         EmitSound(soundPath, client:GetPos(), client:EntIndex(), CHAN_AUTO, volume)
-        IsEmittingPlayerStep = nil
+        IsEmittingPlayerStep = false
 
         return true
     end
 
     function PLUGIN:InitPostEntity()
         self:BuildMaterialSoundSets()
+        buildFoleySounds()
     end
 
     function PLUGIN:OnReloaded()
         self:BuildMaterialSoundSets()
+        buildFoleySounds()
     end
 
     function PLUGIN:Think()
-        for _, client in pairs(player.GetAll()) do
+        for _, client in ipairs(player.GetAll()) do
             if not client.NextStepTime then
                 client.NextStepTime = 0
                 client.NextStepSide = false
@@ -398,7 +674,7 @@ if CLIENT then
         else
             local volume = client:IsRunning() and 0.5 or 0.2
             local plugin = ix.plugin and ix.plugin.Get and ix.plugin.Get("footsteps")
-            local custom = plugin and plugin.GetMaterialSound and plugin:GetMaterialSound(client, "step")
+            local custom = plugin and plugin.GetMaterialSound and plugin:GetMaterialSound(client, "step", client:IsRunning(), side)
 
             if custom then
                 return custom, volume
@@ -470,7 +746,9 @@ if CLIENT then
 
         IsEmittingPlayerStep = true
         EmitSound(data.snd, client:GetPos(), client:EntIndex(), CHAN_AUTO, volume)
-        IsEmittingPlayerStep = nil
+        IsEmittingPlayerStep = false
+
+        playFoley(client, client:IsRunning())
     end
 end
 

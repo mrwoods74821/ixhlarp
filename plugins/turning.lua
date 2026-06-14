@@ -37,5 +37,63 @@ function PLUGIN:TranslateActivity(client, act)
         client:AnimRestartGesture(GESTURE_SLOT_CUSTOM, gesture, true)
 
         client.NextTurn = CurTime() + client:SequenceDuration(client:SelectWeightedSequence(gesture))
+
+        if CLIENT then
+            PLUGIN:PlayTurnFoley(client)
+        end
     end
+end
+
+if CLIENT then
+    local foleySounds = {
+        cloth = {},
+        parka = {},
+        gear_rattle = {}
+    }
+
+    local function buildFoleySounds()
+        local files = file.Find("sound/borealalyph/foley/*.wav", "GAME")
+        for _, f in ipairs(files) do
+            local lower = string.lower(f)
+            if lower:find("cloth", 1, true) then
+                table.insert(foleySounds.cloth, "borealalyph/foley/" .. f)
+            elseif lower:find("parka", 1, true) then
+                table.insert(foleySounds.parka, "borealalyph/foley/" .. f)
+            elseif lower:find("gear_rattle", 1, true) then
+                table.insert(foleySounds.gear_rattle, "borealalyph/foley/" .. f)
+            end
+        end
+    end
+
+    local function getFoleyType(client)
+        local character = client:GetCharacter()
+        if not character then return nil end
+
+        local faction = character:GetFaction()
+
+        if faction == FACTION_CITIZEN or faction == FACTION_SECURITYCOUNCIL then
+            return "cloth"
+        elseif faction == FACTION_CPF or faction == FACTION_IRT then
+            return "parka"
+        elseif faction == FACTION_VORTIGAUNT then
+            return nil
+        end
+
+        return nil
+    end
+
+    function PLUGIN:PlayTurnFoley(client)
+        local foleyType = getFoleyType(client)
+        if not foleyType then return end
+
+        local pool = foleySounds[foleyType]
+        if not pool or #pool == 0 then
+            return
+        end
+
+        local snd = pool[math.random(#pool)]
+        EmitSound(snd, client:GetPos(), client:EntIndex(), CHAN_AUTO, 0.35)
+    end
+
+    buildFoleySounds()
 end
