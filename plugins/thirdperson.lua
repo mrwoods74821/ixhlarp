@@ -28,6 +28,11 @@ function PLUGIN:Think()
 end
 
 if (CLIENT) then
+	local crosshairLerpX = 0
+	local crosshairLerpY = 0
+	local secondCrosshairAlpha = 0
+	local crosshairAlpha = 40
+
 	local function isHidden()
 		return !ix.config.Get("thirdperson")
 	end
@@ -117,57 +122,57 @@ if (CLIENT) then
 		end
 	end
 
-	local crosshairAlpha = 0
+	local function IsDoorLocked(ent)
+		if (!IsValid(ent) or !ent:IsDoor()) then return false end
 
-	local function IsInteractable(ent)
-		if (!IsValid(ent)) then return false end
-		local class = ent:GetClass()
+		local locked = ent:GetInternalVariable("m_bLocked")
+		if (locked == true or locked == 1) then return true end
 
-		if (class == "ix_item" or class == "ix_money" or class == "ix_shipment") then return true end
-		if (ent:IsDoor()) then return true end
-		if (ent:IsPlayer()) then return true end
-		if (ent:IsNPC()) then return true end
-		if (string.find(class, "^prop_") and ent:GetMaxHealth() > 0) then return true end
-		if (ent:GetClass():find("ix_")) then return true end
+		if (ent:HasSpawnFlags(2048)) then return true end
 
 		return false
 	end
 
-	function PLUGIN:HUDPaint()
-		local owner = LocalPlayer()
-		if (!owner:CanOverrideView()) then return end
+local BUTTON_MODELS = {
+	["models/props_se/button_led.mdl"] = true,
+	["models/props_combine/combinebutton.mdl"] = true,
+	["models/props_mining/freightelevatorbutton02.mdl"] = true,
+	["models/static/nmrih_metal_button.mdl"] = true,
+	["models/props_se/elev_button_floor_static.mdl"] = true
+}
 
-		local eyeAng = owner:EyeAngles()
-		local camPos = owner:EyePos()
-		local trace = util_TraceLine({
-			start = camPos,
-			endpos = camPos + eyeAng:Forward() * 65535,
-			filter = owner
-		})
+local function IsButtonModel(ent)
+	if (!IsValid(ent)) then return false end
+	local mdl = ent:GetModel()
+	if (!mdl) then return false end
+	return BUTTON_MODELS[mdl:lower()] == true
+end
 
-		if (!trace.Hit) then return end
+local function IsInteractable(ent)
+	if (!IsValid(ent)) then return false end
+	local class = ent:GetClass()
 
-		local screenPos = trace.HitPos:ToScreen()
-		if (!screenPos.visible) then return end
+	if (class == "ix_item" or class == "ix_money" or class == "ix_shipment") then return true end
+	if (ent:IsPlayer()) then return true end
+	if (ent:IsNPC()) then return true end
+	if (ent:IsDoor()) then
+		return !IsDoorLocked(ent)
+	end
+	if (class == "func_button" or class == "func_rot_button" or class == "momentary_rot_button") then
+		return true
+	end
+	if (IsButtonModel(ent)) then
+		return true
+	end
+	if (class:find("ix_")) then return true end
 
-		local bInteractable = IsInteractable(trace.Entity)
-		local targetAlpha = 40
+	return false
+end
 
-		if (bInteractable) then
-			local dist = trace.HitPos:Distance(camPos)
-			local t = math.Clamp(1 - (dist / 150), 0, 1)
-			targetAlpha = 40 + 215 * t
-		end
-
-		crosshairAlpha = Lerp(FrameTime() * 8, crosshairAlpha, targetAlpha)
-
-		local x, y = screenPos.x, screenPos.y
-		local radius = 3
-
-		surface.SetDrawColor(255, 255, 255, crosshairAlpha)
-
+	local function DrawFilledCircle(x, y, radius, color)
 		local seg = 32
 		local step = math.rad(360 / seg)
+		surface.SetDrawColor(color)
 		for i = 0, seg - 1 do
 			local a = math.rad(i * (360 / seg))
 			local a2 = a + step
@@ -176,6 +181,179 @@ if (CLIENT) then
 				{ x = x + math.cos(a) * radius, y = y + math.sin(a) * radius },
 				{ x = x + math.cos(a2) * radius, y = y + math.sin(a2) * radius }
 			})
+		end
+	end
+
+	local function DrawRing(x, y, innerRadius, outerRadius, color)
+		local seg = 32
+		surface.SetDrawColor(color)
+		for i = 0, seg - 1 do
+			local a = math.rad(i * (360 / seg))
+			local a2 = math.rad((i + 1) * (360 / seg))
+
+			-- Triangle 1: inner_a -> inner_a2 -> outer_a2
+			surface.DrawPoly({
+				{ x = x + math.cos(a) * innerRadius, y = y + math.sin(a) * innerRadius },
+				{ x = x + math.cos(a2) * innerRadius, y = y + math.sin(a2) * innerRadius },
+				{ x = x + math.cos(a2) * outerRadius, y = y + math.sin(a2) * outerRadius }
+			})
+
+			-- Triangle 2: inner_a -> outer_a -> outer_a2
+			surface.DrawPoly({
+				{ x = x + math.cos(a) * innerRadius, y = y + math.sin(a) * innerRadius },
+				{ x = x + math.cos(a) * outerRadius, y = y + math.sin(a) * outerRadius },
+				{ x = x + math.cos(a2) * outerRadius, y = y + math.sin(a2) * outerRadius }
+			})
+		end
+	end
+
+	function PLUGIN:HUDPaint()
+		local owner = LocalPlayer()
+		if (!IsValid(owner) or !owner:Alive()) then return end
+
+		if (IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing() and ix.gui.characterMenu:IsVisible()) then
+			return
+		end
+
+		if (IsValid(ix.gui.menu) and ix.gui.menu:GetCharacterOverview()) then
+			return
+		end
+
+		local eyeAng = owner:EyeAngles()
+		local camPos = owner:EyePos()
+
+		local trace = util_TraceHull({
+			start = camPos,
+			endpos = camPos + eyeAng:Forward() * 65535,
+			filter = owner,
+			mask = bit.bor(MASK_SOLID, CONTENTS_DEBRIS, CONTENTS_PLAYERCLIP),
+			mins = Vector(-2, -2, -2),
+			maxs = Vector(2, 2, 2)
+		})
+
+		-- Determine main crosshair position
+		local mainX, mainY
+		if (trace.Hit) then
+			local screenPos = trace.HitPos:ToScreen()
+			if (screenPos.visible) then
+				mainX = screenPos.x
+				mainY = screenPos.y
+			else
+				mainX = ScrW() / 2
+				mainY = ScrH() / 2
+			end
+		else
+			mainX = ScrW() / 2
+			mainY = ScrH() / 2
+		end
+
+		-- Check if looking at interactable entity within range
+		local bInteractable = false
+		local targetX, targetY = mainX, mainY
+		local targetEnt = nil
+		local dist = 0
+
+		if (trace.Hit and IsValid(trace.Entity)) then
+			dist = trace.HitPos:Distance(camPos)
+			if (dist <= 100) then
+				local ent = trace.Entity
+
+				if (!IsInteractable(ent) and IsValid(ent:GetMoveParent())) then
+					ent = ent:GetMoveParent()
+				end
+
+				if (IsInteractable(ent)) then
+					bInteractable = true
+					targetEnt = ent
+					local entPos = ent:WorldSpaceCenter() or ent:GetPos()
+					local entScreen = entPos:ToScreen()
+					if (entScreen.visible) then
+						targetX = entScreen.x
+						targetY = entScreen.y
+					end
+				end
+			end
+		end
+
+		-- Fallback: if no interactable was hit, search for button models near the trace endpoint
+		if (!bInteractable) then
+			local searchPos = trace.HitPos
+			for _, v in ipairs(ents.FindInSphere(searchPos, 24)) do
+				if (IsButtonModel(v)) then
+					local vDist = v:GetPos():Distance(camPos)
+					if (vDist <= 100) then
+						bInteractable = true
+						targetEnt = v
+						local entPos = v:WorldSpaceCenter() or v:GetPos()
+						local entScreen = entPos:ToScreen()
+						if (entScreen.visible) then
+							targetX = entScreen.x
+							targetY = entScreen.y
+						end
+						break
+					end
+				end
+			end
+		end
+
+		-- Initialize lerp on first frame
+		if (crosshairLerpX == 0 and crosshairLerpY == 0) then
+			crosshairLerpX = mainX
+			crosshairLerpY = mainY
+		end
+
+		-- Lerp main crosshair position toward target
+		local lerpSpeed = FrameTime() * 12
+		if (bInteractable) then
+			crosshairLerpX = Lerp(lerpSpeed, crosshairLerpX, targetX)
+			crosshairLerpY = Lerp(lerpSpeed, crosshairLerpY, targetY)
+		else
+			crosshairLerpX = Lerp(lerpSpeed, crosshairLerpX, mainX)
+			crosshairLerpY = Lerp(lerpSpeed, crosshairLerpY, mainY)
+		end
+
+		-- Main crosshair alpha: always semi-transparent, fade out when 2nd crosshair appears
+		local targetAlpha = bInteractable and 0 or 40
+		crosshairAlpha = Lerp(FrameTime() * 10, crosshairAlpha, targetAlpha)
+
+		-- Draw main crosshair
+		local radius = 3
+		surface.SetDrawColor(255, 255, 255, crosshairAlpha)
+
+		local seg = 32
+		local step = math.rad(360 / seg)
+		for i = 0, seg - 1 do
+			local a = math.rad(i * (360 / seg))
+			local a2 = a + step
+			surface.DrawPoly({
+				{ x = crosshairLerpX, y = crosshairLerpY },
+				{ x = crosshairLerpX + math.cos(a) * radius, y = crosshairLerpY + math.sin(a) * radius },
+				{ x = crosshairLerpX + math.cos(a2) * radius, y = crosshairLerpY + math.sin(a2) * radius }
+			})
+		end
+
+		-- Update 2nd crosshair alpha
+		local targetSecondAlpha = bInteractable and 200 or 0
+		secondCrosshairAlpha = Lerp(FrameTime() * 10, secondCrosshairAlpha, targetSecondAlpha)
+
+		-- Draw 2nd crosshair if visible
+		if (secondCrosshairAlpha > 1 and targetEnt and IsValid(targetEnt)) then
+			local entPos = targetEnt:WorldSpaceCenter() or targetEnt:GetPos()
+			local entScreen = entPos:ToScreen()
+
+			if (entScreen.visible) then
+				local cx, cy = entScreen.x, entScreen.y
+				local pulse = (math.sin(CurTime() * 7) + 1) * 0.5
+				local innerRadius = 2 + pulse * 5 -- 2 to 7
+				local outerRadius = 12
+				local alpha = 150
+
+				-- Draw outer ring (NOT pulsing, 2px thick)
+				DrawRing(cx, cy, 10, 12, Color(255, 255, 255, alpha))
+
+				-- Draw pulsing inner filled circle
+				DrawFilledCircle(cx, cy, innerRadius, Color(255, 255, 255, alpha))
+			end
 		end
 	end
 end
