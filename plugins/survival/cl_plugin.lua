@@ -87,6 +87,11 @@ function PLUGIN:PlayerBindPress(client, bind, pressed)
 	end
 end
 
+local sleepMusicTracks = {
+	"sound/ixhlarp/misc/hla-classical1.mp3",
+	"sound/ixhlarp/misc/hla-classical2.mp3"
+}
+
 -- Auditory hallucinations and sleep music management
 function PLUGIN:Think()
 	local ply = LocalPlayer()
@@ -114,11 +119,18 @@ function PLUGIN:Think()
 		-- Start playing music if not already playing or loading
 		if (!IsValid(self.sleepMusic) and !self.sleepMusicLoading) then
 			self.sleepMusicLoading = true
-			sound.PlayFile("sound/ixhlarp/music/hla-peaceful.mp3", "noplay", function(channel, errorID, errorStr)
+			
+			-- Randomize which track starts first
+			if (!self.sleepMusicIndex) then
+				self.sleepMusicIndex = math.random(1, #sleepMusicTracks)
+			end
+			
+			local track = sleepMusicTracks[self.sleepMusicIndex]
+			
+			sound.PlayFile(track, "noplay", function(channel, errorID, errorStr)
 				self.sleepMusicLoading = false
 				if (IsValid(channel)) then
 					self.sleepMusic = channel
-					channel:EnableLooping(true)
 					channel:SetVolume(0)
 					channel:Play()
 				end
@@ -126,15 +138,24 @@ function PLUGIN:Think()
 		end
 	end
 
-	-- Smooth music fading
+	-- Smooth music fading and track switching
 	if (IsValid(self.sleepMusic)) then
 		local vol = (self.sleepAlpha / 255) * 0.5
 		self.sleepMusic:SetVolume(vol)
+		
+		-- Check if track finished, then play the next one
+		if (self.sleepMusic:GetState() == GMOD_CHANNEL_STOPPED) then
+			self.sleepMusic:Stop()
+			self.sleepMusic = nil
+			-- Advance to next track (loop between 1 and 2)
+			self.sleepMusicIndex = (self.sleepMusicIndex % #sleepMusicTracks) + 1
+		end
 		
 		-- Stop music fully when faded out and not sleeping anymore
 		if (vol <= 0 and !isSleeping) then
 			self.sleepMusic:Stop()
 			self.sleepMusic = nil
+			self.sleepMusicIndex = nil
 		end
 	end
 end

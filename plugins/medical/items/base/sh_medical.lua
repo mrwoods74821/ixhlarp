@@ -42,7 +42,9 @@ ITEM.functions.Unequip = {
         local client = item.player
         if (!IsValid(client)) then return false end
         
-        client:StripWeapon(item.class)
+        if (item.class) then
+            client:StripWeapon(item.class)
+        end
         item:SetData("equipped", false)
         
         return false
@@ -53,8 +55,14 @@ ITEM.functions.Unequip = {
 }
 
 function ITEM:CanTransfer(oldInventory, newInventory)
-    if (newInventory and self:GetData("equipped")) then
-        return false
+    if (self:GetData("equipped")) then
+        if (SERVER) then
+            local client = self.player
+            if (IsValid(client) and self.class) then
+                client:StripWeapon(self.class)
+            end
+        end
+        self:SetData("equipped", false)
     end
     return true
 end
