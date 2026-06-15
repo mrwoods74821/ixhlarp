@@ -8,16 +8,6 @@ local LUGGAGE_MODEL = Model("models/props_c17/SuitCase_Passenger_Physics.mdl")
 local LUGGAGE_BONE = "ValveBiped.Bip01_R_Hand"
 local luggageModels = {}
 
-local function HasLuggage(client)
-	local character = client:GetCharacter()
-	if (!character) then return false end
-
-	local inventory = character:GetInventory()
-	if (!inventory) then return false end
-
-	return inventory:HasItem("luggage") != false
-end
-
 local function RemoveLuggageModel(client)
 	if (luggageModels[client]) then
 		if (IsValid(luggageModels[client])) then
@@ -33,10 +23,14 @@ hook.Add("EntityRemoved", "ixLuggageCleanup", function(entity)
 	end
 end)
 
+-- ============================================================================
+-- LUGGAGE PROP DRAWING
+-- ============================================================================
+
 hook.Add("PostDrawTranslucentRenderables", "ixLuggageDraw", function()
 	for _, client in ipairs(player.GetAll()) do
 		if (!IsValid(client) or !client:Alive()) then continue end
-		if (!HasLuggage(client)) then continue end
+		if (!PLUGIN:HasLuggage(client)) then continue end
 
 		local modelClass = client.ixAnimModelClass or "player"
 		if (modelClass != "citizen_male" and modelClass != "citizen_female") then continue end

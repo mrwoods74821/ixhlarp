@@ -143,8 +143,7 @@ function PLUGIN:Think()
 			elseif (curTime >= ply.ixNextStarveDamage) then
 				ply.ixStarveTicks = (ply.ixStarveTicks or 0) + 1
 				
-				-- Damage starts at 5 and increases over time
-				local dmg = 5 + (ply.ixStarveTicks - 1) * 3
+				local dmg = 2 + (ply.ixStarveTicks - 1) * 1
 				local dmgInfo = DamageInfo()
 				dmgInfo:SetDamage(dmg)
 				dmgInfo:SetDamageType(DMG_GENERIC)
@@ -173,8 +172,7 @@ function PLUGIN:Think()
 			elseif (curTime >= ply.ixNextDehydrateDamage) then
 				ply.ixDehydrateTicks = (ply.ixDehydrateTicks or 0) + 1
 				
-				-- Damage starts at 5 and increases over time
-				local dmg = 5 + (ply.ixDehydrateTicks - 1) * 3
+				local dmg = 2 + (ply.ixDehydrateTicks - 1) * 1
 				local dmgInfo = DamageInfo()
 				dmgInfo:SetDamage(dmg)
 				dmgInfo:SetDamageType(DMG_GENERIC)
@@ -331,6 +329,20 @@ function PLUGIN:PlayerDeath(ply)
 	if (ply.ixIsSleeping) then
 		self:PlayerStopSleeping(ply)
 	end
+end
+
+function PLUGIN:PlayerSpawn(ply)
+	local char = ply:GetCharacter()
+	if (char) then
+		char:SetHunger(50)
+		char:SetThirst(50)
+		char:SetSleep(50)
+	end
+
+	ply.ixNextStarveDamage = nil
+	ply.ixStarveTicks = nil
+	ply.ixNextDehydrateDamage = nil
+	ply.ixDehydrateTicks = nil
 end
 
 function PLUGIN:PlayerDisconnected(ply)
