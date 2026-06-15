@@ -72,9 +72,17 @@ function PANEL:BeginIntro()
 
 	-- Play loading music
 	sound.PlayFile("sound/ixhlarp/hla-loading.mp3", "", function(channel, status, error)
-		if (IsValid(channel)) then
-			self.musicChannel = channel
+		if (!IsValid(channel)) then return end
+
+		-- If the intro was removed while this load was in flight (e.g. the
+		-- character menu appeared quickly), don't keep the loading track
+		-- playing orphaned underneath the menu music.
+		if (!IsValid(self) or self.bRemoved) then
+			channel:Stop()
+			return
 		end
+
+		self.musicChannel = channel
 	end)
 
 	-- Record when we started waiting for the character menu. The actual close
@@ -91,14 +99,23 @@ function PANEL:Paint(width, height)
 end
 
 function PANEL:OnRemove()
+	self.bRemoved = true
+
 	-- Stop music if it's still playing
 	if (IsValid(self.musicChannel)) then
 		self.musicChannel:Stop()
+		self.musicChannel = nil
 	end
 
 	-- Clear intro active flag and set intro complete flag
 	ix.introActive = false
 	ix.introComplete = true
+
+	-- Play the "loaded into server" cue. This fires unconditionally on intro
+	-- close so the player hears it even on the slow-DB path where the character
+	-- menu has not arrived yet when the intro times out (the appear/menu-open
+	-- sound is then played by ixCharMenu:Init once the menu is created).
+	surface.PlaySound("ui/hls_ui_toggle.wav")
 
 	-- Show character menu and play its sound now that intro is done
 	if (IsValid(ix.gui.characterMenu)) then

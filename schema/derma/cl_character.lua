@@ -874,11 +874,18 @@ function PANEL:Init()
 	
 	-- Play credits music
 	sound.PlayFile("sound/ixhlarp/hla-credits.mp3", "noplay", function(channel, errCode, errStr)
-		if IsValid(channel) then
-			self.creditsMusic = channel
-			channel:Play()
-			channel:SetVolume(0.7)
+		if (!IsValid(channel)) then return end
+
+		-- If the credits panel was closed while this load was in flight, don't
+		-- start an orphaned track on top of the menu music.
+		if (!IsValid(self) or self.bRemoved) then
+			channel:Stop()
+			return
 		end
+
+		self.creditsMusic = channel
+		channel:Play()
+		channel:SetVolume(0.7)
 	end)
 	
 	-- Final title image timing (after all pages complete)
@@ -1150,11 +1157,14 @@ function PANEL:OnKeyCodePressed(keyCode)
 end
 
 function PANEL:OnRemove()
+	self.bRemoved = true
+
 	-- Stop credits music
-	if self.creditsMusic then
+	if (IsValid(self.creditsMusic)) then
 		self.creditsMusic:Stop()
+		self.creditsMusic = nil
 	end
-	
+
 	-- Make sure to restore game UI when removed
 	gui.HideGameUI()
 end
@@ -1335,12 +1345,11 @@ function PANEL:Init()
 		mapscene.startTime = nil
 	end
 	
-	-- Play menu open sound only if intro is complete
-	-- Don't play if introComplete is explicitly false (meaning intro is about to show)
+	-- Play menu open sound only when intro has already completed (e.g. reopening
+	-- the menu via the logout button). During initial load, ix.introComplete is
+	-- false and the intro panel's OnRemove plays this sound once the intro
+	-- finishes -- so we must NOT play it here, otherwise it doubles.
 	if (ix.introComplete == true) then
-		surface.PlaySound("ui/hls_ui_appear.wav")
-	elseif (ix.introComplete == nil and !IsValid(ix.gui.intro)) then
-		-- Only play if intro system was never initialized
 		surface.PlaySound("ui/hls_ui_appear.wav")
 	end
 	
@@ -1385,13 +1394,34 @@ function PANEL:EnableCustomCursor()
 end
 
 function PANEL:PlayMusic()
+	-- Stop any currently playing menu music and clear the reference so an
+	-- in-flight async load from a previous call cannot resurrect it. This is
+	-- what previously caused the menu track to double up and phase/cut out.
+	if (IsValid(self.channel)) then
+		self.channel:Stop()
+		self.channel = nil
+	end
+
+	-- Generation token: only the most recent PlayMusic call is allowed to keep
+	-- its channel. Any stale callback (from a superseded, faster call) stops its
+	-- own channel instead of orphaning it on top of the new one.
+	self.musicLoadId = (self.musicLoadId or 0) + 1
+	local loadId = self.musicLoadId
+
 	local path = "sound/" .. ix.config.Get("music")
 	local url = path:match("http[s]?://.+")
 	local play = url and sound.PlayURL or sound.PlayFile
 	path = url and url or path
 
 	play(path, "noplay", function(channel, error, message)
-		if (!IsValid(self) or !IsValid(channel)) then
+		if (!IsValid(channel)) then
+			return
+		end
+
+		-- Reject stale loads: the menu was removed or a newer PlayMusic call
+		-- superseded this one. Stop this channel so it cannot play orphaned.
+		if (!IsValid(self) or loadId ~= self.musicLoadId) then
+			channel:Stop()
 			return
 		end
 
@@ -1896,6 +1926,7 @@ function PANEL:ShowCreditsPopup()
 	-- Stop menu music
 	if IsValid(self.channel) then
 		self.channel:Stop()
+		self.channel = nil
 	end
 	
 	-- Create fullscreen credits panel

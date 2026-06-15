@@ -193,8 +193,16 @@ net.Receive("ixPlayCharacterLoadSound", function()
 	surface.PlaySound("ui/hls_loading_enter.mp3")
 end)
 
--- Force intro to always show when config is initialized
+-- Force intro to always show when config is initialized.
+-- NOTE: InitializedConfig fires multiple times per session (once at client
+-- framework load via sh_config.lua:174, and again from the ixConfigList net
+-- message via sh_config.lua:290). Without an idempotency guard, the second
+-- fire resets ix.introComplete back to false AFTER the first intro has
+-- already closed, causing a second intro to be created — and its OnRemove
+-- plays the load-in cues (toggle + appear) a second time. The guard below
+-- ensures the intro logic only runs on the very first fire.
 function Schema:InitializedConfig()
+	if (ix.introComplete ~= nil) then return end
 	ix.introComplete = false
 
 	timer.Simple(0.5, function()
