@@ -86,8 +86,11 @@ function PLUGIN:Think()
 
 	for _, ply in ipairs(player.GetAll()) do
 		if (!IsValid(ply) or !ply:Alive() or !ply:GetCharacter()) then continue end
-		
+
 		local char = ply:GetCharacter()
+
+		-- FACTION_IRT is immune to all survival mechanics (decay, damage, warnings)
+		if (char:GetFaction() == FACTION_IRT) then continue end
 		
 		-- 1. General survival stats decline (every 30 seconds)
 		if (!ply.ixNextSurvivalTick or curTime >= ply.ixNextSurvivalTick) then
@@ -326,6 +329,10 @@ function PLUGIN:KeyPress(ply, key)
 end
 
 function PLUGIN:PlayerDeath(ply)
+	-- Mark for respawn reset so only actual deaths reset stats
+	-- (not initial spawn, reconnect, or character switch)
+	ply.ixDiedFromDeath = true
+
 	if (ply.ixIsSleeping) then
 		self:PlayerStopSleeping(ply)
 	end
@@ -333,10 +340,20 @@ end
 
 function PLUGIN:PlayerSpawn(ply)
 	local char = ply:GetCharacter()
-	if (char) then
-		char:SetHunger(50)
-		char:SetThirst(50)
-		char:SetSleep(50)
+
+	-- Only reset survival stats after an actual death-respawn.
+	-- ix.char.RegisterVar already persists hunger/thirst/sleep per-character
+	-- across reconnects and character switches, so we must NOT clobber them
+	-- on initial spawn or character-load spawns.
+	if (char and ply.ixDiedFromDeath) then
+		ply.ixDiedFromDeath = nil
+
+		-- FACTION_IRT does not participate in survival mechanics
+		if (char:GetFaction() != FACTION_IRT) then
+			char:SetHunger(50)
+			char:SetThirst(50)
+			char:SetSleep(50)
+		end
 	end
 
 	ply.ixNextStarveDamage = nil

@@ -219,3 +219,25 @@ function PLUGIN:PlayerDisconnected(ply)
 	parasiteTimers[ply] = nil
 	bleedingTimers[ply] = nil
 end
+
+function PLUGIN:PlayerSpawn(ply)
+	if (!IsValid(ply)) then return end
+
+	-- Status effects must NOT persist through death/respawn.
+	-- NW2 vars live on the player entity and survive death, so clear them all.
+	for buffID, _ in pairs(self.buffs) do
+		self:RemoveBuff(ply, buffID)
+	end
+
+	-- Clear all buff-related state
+	ply:SetNW2Float("bleedStart", 0)
+	ply:SetNW2Float("parasiteTreatment", 0)
+	ply:SetNW2Float("sporeTreatment", 0)
+	ply:SetNW2Float("bleedBaseWalk", 0)
+	ply:SetNW2Float("bleedBaseRun", 0)
+
+	-- Clear internal timer/expiry tables
+	parasiteTimers[ply] = nil
+	bleedingTimers[ply] = nil
+	self.buffExpires[ply] = nil
+end

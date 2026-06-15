@@ -188,7 +188,14 @@ function PANEL:Init()
 
     local size = self:GetWide() / 4 - 6
 
+    -- FACTION_IRT doesn't have survival stats; skip their status circles
+    local localChar = LocalPlayer():GetCharacter()
+    local isIRT = localChar and localChar:GetFaction() == FACTION_IRT or false
+    local survivalStatuses = { Hunger = true, Thirst = true, Sleep = true }
+
     for k, v in SortedPairs(statuses) do
+        if (isIRT and survivalStatuses[v.text]) then continue end
+
         local circle = layout:Add("DPanel")
         circle:SetSize(size, size)
         circle.Paint = function(this, width, height)
@@ -316,7 +323,13 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
 
             local barWidth = ScreenScale(4)
             local barGap = ScreenScale(3)
-            local totalBarsWidth = 4 * barWidth + 3 * barGap
+
+            -- FACTION_IRT only sees Health; other factions see Health/Hunger/Thirst/Sleep
+            local localChar = LocalPlayer():GetCharacter()
+            local isIRT = localChar and localChar:GetFaction() == FACTION_IRT or false
+            local numStats = isIRT and 1 or 4
+
+            local totalBarsWidth = numStats * barWidth + (numStats - 1) * barGap
             local barsSpacing = ScreenScale(6)
             local buffIconWidth = ScreenScale(24)
             local buffIconGap = ScreenScale(4)
@@ -358,8 +371,12 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                         return text or "Healthy", col or Color(200, 100, 100)
                     end,
                     color = Color(200, 100, 100)
-                },
-                {
+                }
+            }
+
+            -- Survival bars are hidden for FACTION_IRT
+            if (!isIRT) then
+                stats[#stats + 1] = {
                     name = "Hunger",
                     getValue = function()
                         local char = LocalPlayer():GetCharacter()
@@ -370,8 +387,8 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                         return text or "Satisfied", col or Color(200, 180, 100)
                     end,
                     color = Color(200, 180, 100)
-                },
-                {
+                }
+                stats[#stats + 1] = {
                     name = "Thirst",
                     getValue = function()
                         local char = LocalPlayer():GetCharacter()
@@ -382,8 +399,8 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                         return text or "Dry", col or Color(140, 180, 200)
                     end,
                     color = Color(140, 180, 200)
-                },
-                {
+                }
+                stats[#stats + 1] = {
                     name = "Sleep",
                     getValue = function()
                         local char = LocalPlayer():GetCharacter()
@@ -395,7 +412,7 @@ hook.Add("CreateMenuButtons", "ixInventoryTab", function(tabs)
                     end,
                     color = Color(120, 100, 180)
                 }
-            }
+            end
 
             for i, stat in ipairs(stats) do
                 local barPnl = statBarsPanel:Add("DPanel")

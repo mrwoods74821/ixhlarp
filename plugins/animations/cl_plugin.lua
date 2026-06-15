@@ -334,3 +334,58 @@ hook.Add("EntityRemoved", "ixLuggageGestureCleanup", function(entity)
 		ClearLuggageGesture(entity)
 	end
 end)
+
+-- ============================================================================
+-- LADDER CLIMB GESTURES (overlay on top of base animation)
+-- ============================================================================
+
+local LADDER_GESTURE_SLOT = GESTURE_SLOT_SWIM
+local ladderStates = {} -- [client] = sequence name currently playing
+
+local function ClearLadderGesture(client)
+	if (ladderStates[client]) then
+		client:AnimResetGestureSlot(LADDER_GESTURE_SLOT)
+		ladderStates[client] = nil
+	end
+end
+
+hook.Add("Think", "ixLadderGesture", function()
+	for _, client in ipairs(player.GetAll()) do
+		if (!IsValid(client) or !client:Alive()) then continue end
+
+		if (client:GetMoveType() != MOVETYPE_LADDER) then
+			ClearLadderGesture(client)
+			continue
+		end
+
+		if (client:GetNetVar("forcedSequence")) then
+			ClearLadderGesture(client)
+			continue
+		end
+
+		local velZ = client:GetVelocity().z
+		local seqName
+
+		if (velZ > 10) then
+			seqName = "ladder_ascend"
+		elseif (velZ < -10) then
+			seqName = "ladder_descend"
+		else
+			seqName = "ladder_idle"
+		end
+
+		if (ladderStates[client] != seqName) then
+			local seqId = client:LookupSequence(seqName)
+			if (seqId and seqId > 0) then
+				client:AddVCDSequenceToGestureSlot(LADDER_GESTURE_SLOT, seqId, 0, false)
+				ladderStates[client] = seqName
+			end
+		end
+	end
+end)
+
+hook.Add("EntityRemoved", "ixLadderGestureCleanup", function(entity)
+	if (entity:IsPlayer()) then
+		ClearLadderGesture(entity)
+	end
+end)

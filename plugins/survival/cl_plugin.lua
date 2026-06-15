@@ -53,6 +53,10 @@ function PLUGIN:HUDPaint()
 	end
 
 	local char = ply:GetCharacter()
+
+	-- FACTION_IRT is not affected by survival mechanics - no blur/blink effects
+	if (char:GetFaction() == FACTION_IRT) then return end
+
 	local hunger = char:GetHunger() or 100
 	local thirst = char:GetThirst() or 100
 	local sleep = char:GetSleep() or 100
@@ -75,11 +79,11 @@ function PLUGIN:HUDPaint()
 		local blinkAlpha = 0
 		
 		if (elapsed < self.blinkFadeIn) then
-			blinkAlpha = math.Remap(elapsed, 0, self.blinkFadeIn, 0, 200)
+			blinkAlpha = math.Remap(elapsed, 0, self.blinkFadeIn, 0, 255)
 		elseif (elapsed < self.blinkFadeIn + self.blinkHold) then
-			blinkAlpha = 200
+			blinkAlpha = 255
 		elseif (elapsed < self.blinkFadeIn + self.blinkHold + self.blinkFadeOut) then
-			blinkAlpha = math.Remap(elapsed, self.blinkFadeIn + self.blinkHold, self.blinkFadeIn + self.blinkHold + self.blinkFadeOut, 200, 0)
+			blinkAlpha = math.Remap(elapsed, self.blinkFadeIn + self.blinkHold, self.blinkFadeIn + self.blinkHold + self.blinkFadeOut, 255, 0)
 		else
 			self.blinkStart = nil
 			blinkAlpha = 0
@@ -112,8 +116,12 @@ local sleepMusicTracks = {
 function PLUGIN:Think()
 	local ply = LocalPlayer()
 	if (!ply:Alive() or !ply:GetCharacter()) then return end
-	
+
 	local char = ply:GetCharacter()
+
+	-- FACTION_IRT is immune to survival mechanics - no hallucinations
+	if (char:GetFaction() == FACTION_IRT) then return end
+
 	local sleep = char:GetSleep() or 100
 	local curTime = CurTime()
 	
