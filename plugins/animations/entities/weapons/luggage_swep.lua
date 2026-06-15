@@ -25,21 +25,10 @@ SWEP.Secondary.Ammo = "none"
 
 SWEP.HoldType = "normal"
 SWEP.IsAlwaysLowered = true
+SWEP.LowerAngles = Angle(0, 0, 0)
 
 function SWEP:Initialize()
 	self:SetHoldType(self.HoldType)
-end
-
-function SWEP:PlaySequence(name, fallbackAct)
-	local seq = self:LookupSequence(name)
-	if (seq >= 0) then
-		self:ResetSequence(seq)
-		self:SetPlaybackRate(1)
-		return self:SequenceDuration()
-	elseif (fallbackAct) then
-		return self:SendWeaponAnim(fallbackAct)
-	end
-	return 0
 end
 
 function SWEP:PrimaryAttack()
@@ -55,26 +44,10 @@ function SWEP:Reload()
 end
 
 function SWEP:Deploy()
-	self.NextIdle = nil
-	self.NextIdle = CurTime() + self:PlaySequence("lol_draw", ACT_VM_DRAW)
 	return true
 end
 
-function SWEP:Think()
-	if (self.NextIdle and CurTime() >= self.NextIdle) then
-		self.NextIdle = nil
-		self:PlaySequence("lol_idle", ACT_VM_IDLE)
-	end
-
-	-- Loop idle if it finishes (for non-looping sequences)
-	local idleSeq = self:LookupSequence("lol_idle")
-	if (idleSeq >= 0 and self:GetSequence() == idleSeq and self:GetCycle() >= 0.99) then
-		self:PlaySequence("lol_idle", ACT_VM_IDLE)
-	end
-end
-
 function SWEP:Holster()
-	self:PlaySequence("lol_hlst", ACT_VM_HOLSTER)
 	return true
 end
 

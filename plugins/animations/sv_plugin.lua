@@ -317,6 +317,75 @@ hook.Add("PlayerSpawn", "ixGruntDeathAnimCleanup", function(client)
 end)
 
 -- ============================================================================
+-- LUGGAGE SWEP SYNC + DROP ON SWITCH
+-- ============================================================================
+
+local droppingLuggage = {} -- [client] = "pending" | "finalizing"
+
+function PLUGIN:PlayerTick(client)
+	if (!client:Alive()) then return end
+
+	local hasLuggageItem = self:HasLuggage(client)
+	local hasLuggageSwep = client:HasWeapon("luggage_swep")
+
+	if (hasLuggageItem and !hasLuggageSwep) then
+		client:Give("luggage_swep")
+		client:SelectWeapon("luggage_swep")
+	elseif (!hasLuggageItem and hasLuggageSwep) then
+		client:StripWeapon("luggage_swep")
+	end
+end
+
+function PLUGIN:PlayerSwitchWeapon(client, oldWeapon, newWeapon)
+	if (!IsValid(oldWeapon) or !IsValid(newWeapon)) then return end
+
+	local state = droppingLuggage[client]
+
+	if (state == "pending") then
+		return true
+	end
+
+	if (state == "finalizing") then
+		return
+	end
+
+	if (oldWeapon:GetClass() != "luggage_swep" or newWeapon:GetClass() == "luggage_swep") then
+		return
+	end
+
+	local character = client:GetCharacter()
+	if (!character) then return end
+
+	local inventory = character:GetInventory()
+	local item = inventory:HasItem("luggage")
+	if (!item) then return end
+
+	local newClass = newWeapon:GetClass()
+	droppingLuggage[client] = "pending"
+
+	client:ForceSequence("d1_t01_luggage_drop", function()
+		if (!IsValid(client)) then
+			droppingLuggage[client] = nil
+			return
+		end
+
+		item:Transfer(nil, nil, nil, client)
+		client:EmitSound("npc/zombie/foot_slide" .. math.random(1, 3) .. ".wav", 75, math.random(90, 120), 1)
+
+		droppingLuggage[client] = "finalizing"
+
+		local target = client:GetWeapon(newClass)
+		if (IsValid(target)) then
+			client:SelectWeapon(newClass)
+		end
+
+		droppingLuggage[client] = nil
+	end, nil, true)
+
+	return true
+end
+
+-- ============================================================================
 -- GRUNT GRENADE THROW
 -- ============================================================================
 

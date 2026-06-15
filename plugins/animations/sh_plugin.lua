@@ -28,6 +28,9 @@ PLUGIN.GRUNT_LOWER_SEQ = GRUNT_LOWER_SEQ
 local GRUNT_LOWER_PLAYBACK_RATE = 5
 PLUGIN.GRUNT_LOWER_PLAYBACK_RATE = GRUNT_LOWER_PLAYBACK_RATE
 
+local LADDER_CLIMB_SPEED = 64
+local LADDER_VEL_THRESHOLD = 10
+
 local GRUNT_FIRE_GESTURE = "shoot_smg_gest"
 PLUGIN.GRUNT_FIRE_GESTURE = GRUNT_FIRE_GESTURE
 
@@ -97,6 +100,16 @@ end
 -- ============================================================================
 -- HELPERS
 -- ============================================================================
+
+function PLUGIN:HasLuggage(client)
+	local character = client:GetCharacter()
+	if (!character) then return false end
+
+	local inventory = character:GetInventory()
+	if (!inventory) then return false end
+
+	return inventory:HasItem("luggage") != false
+end
 
 function PLUGIN:GetIdleCategory(client)
 	local weapon = client:GetActiveWeapon()
@@ -217,6 +230,16 @@ local function ApplyGruntAnim(client, act)
 end
 
 -- ============================================================================
+-- LADDER CLIMB SPEED (SHARED)
+-- ============================================================================
+
+function PLUGIN:SetupMove(client, mv, cmd)
+	if (client:GetMoveType() == MOVETYPE_LADDER) then
+		mv:SetMaxClientSpeed(LADDER_CLIMB_SPEED)
+	end
+end
+
+-- ============================================================================
 -- TRANSLATE ACTIVITY (SHARED)
 -- ============================================================================
 
@@ -225,6 +248,27 @@ function PLUGIN:TranslateActivity(client, act)
 	if (!character) then
 		AnimDebug(client, "NoCharacter act=" .. act)
 		return
+	end
+
+	-- Ladder animation override
+	if (client:GetMoveType() == MOVETYPE_LADDER) then
+		local velZ = client:GetVelocity().z
+		local seqName
+
+		if (velZ > LADDER_VEL_THRESHOLD) then
+			seqName = "ladder_ascend"
+		elseif (velZ < -LADDER_VEL_THRESHOLD) then
+			seqName = "ladder_descend"
+		else
+			seqName = "ladder_idle"
+		end
+
+		local seqId = client:LookupSequence(seqName)
+		if (seqId and seqId > 0) then
+			client.CalcSeqOverride = seqId
+			AnimDebug(client, "Ladder act=" .. act .. " seq=" .. seqName)
+			return act
+		end
 	end
 
 	-- Item animation override (sponge sequences for medical/consumable items)

@@ -138,7 +138,8 @@ local BUTTON_MODELS = {
 	["models/props_combine/combinebutton.mdl"] = true,
 	["models/props_mining/freightelevatorbutton02.mdl"] = true,
 	["models/static/nmrih_metal_button.mdl"] = true,
-	["models/props_se/elev_button_floor_static.mdl"] = true
+	["models/props_se/elev_button_floor_static.mdl"] = true,
+	["models/resonance/urban/combine_locks01.mdl"] = true
 }
 
 local function IsButtonModel(ent)
