@@ -299,6 +299,38 @@ if (SERVER) then
         end
     end)
 
+    hook.Add("PlayerLoadedCharacter", "ixSlotsRestoreBodygroups", function(client, character, lastChar)
+        timer.Simple(0.5, function()
+            if (!IsValid(client) or !character) then return end
+
+            local clInv = ix.char.GetClothing(character)
+            if (clInv) then
+                for x = 1, 6 do
+                    local item = clInv:GetItemAt(x, 1)
+                    if (item and item:GetData("equip") == true and isfunction(item.AddOutfit)) then
+                        item.player = client
+                        item:AddOutfit(client)
+                    end
+                end
+            end
+
+            local eqInv = ix.char.GetEquipment(character)
+            if (eqInv) then
+                for x = 1, 5 do
+                    local item = eqInv:GetItemAt(x, 1)
+                    if (item and item:GetData("equip") == true) then
+                        item.player = client
+                        if (item.isWeapon and isfunction(item.Equip)) then
+                            item:Equip(client)
+                        elseif (isfunction(item.AddOutfit)) then
+                            item:AddOutfit(client)
+                        end
+                    end
+                end
+            end
+        end)
+    end)
+
     hook.Add("PrePlayerLoadedCharacter", "ixSlotsUnload", function(client, character, currentChar)
         if (IsValid(currentChar)) then
             local clothing = currentChar.vars.clothing
@@ -451,30 +483,65 @@ end
 if (SERVER) then
     hook.Add("InventoryItemAdded", "ixSlotsAutoEquip", function(oldInv, newInv, item)
         local isSlot = ix.slots.IsClothingInventory(newInv) or ix.slots.IsEquipmentInventory(newInv)
-        if (isSlot and !item:GetData("equip")) then
+        local wasSlot = oldInv and (ix.slots.IsClothingInventory(oldInv) or ix.slots.IsEquipmentInventory(oldInv))
+
+        if (item.isWeapon or isfunction(item.AddOutfit)) then
+            print("[ixSlots] ItemMoved: " .. item.uniqueID ..
+                " | wasSlot=" .. tostring(wasSlot) ..
+                " | isSlot=" .. tostring(isSlot) ..
+                " | equip=" .. tostring(item:GetData("equip")) ..
+                " | oldInvID=" .. (oldInv and oldInv:GetID() or "NIL") ..
+                " | newInvID=" .. (newInv and newInv:GetID() or "NIL"))
+        end
+
+        -- Auto-unequip: item moved FROM a slot inventory TO a non-slot inventory
+        if (wasSlot and !isSlot and item:GetData("equip")) then
+            local client = GetInventoryPlayer(newInv) or (oldInv and GetInventoryPlayer(oldInv))
+            if (IsValid(client)) then
+                item.player = client
+                if (item.isWeapon) then
+                    item:Unequip(client)
+                elseif (isfunction(item.RemoveOutfit)) then
+                    if (item._ixSkipEquipDelay) then
+                        item._ixSkipEquipDelay = nil
+                        item:RemoveOutfit(client)
+                    else
+                        ix.slots.PlayEquipSound(client)
+                        local animPlugin = ix and ix.plugin and ix.plugin.Get and ix.plugin.Get("animations")
+                        if (animPlugin and animPlugin.PlayItemAnimation) then
+                            animPlugin:PlayItemAnimation(client, item, ix.slots.equipDelay)
+                        end
+                        item:RemoveOutfit(client)
+                        client:SetAction("Unequipping...", ix.slots.equipDelay, function(player)
+                        end)
+                    end
+                end
+            end
+
+        -- Auto-equip: item moved TO a slot inventory
+        elseif (isSlot and !item:GetData("equip")) then
             local client = GetInventoryPlayer(newInv)
             if (IsValid(client)) then
                 item.player = client
                 if (item.isWeapon) then
                     item:Equip(client)
                 elseif (isfunction(item.AddOutfit)) then
-                    item:AddOutfit(client)
-                end
-            end
-        end
-    end)
-
-    hook.Add("CanTransferItem", "ixSlotsAutoUnequipCheck", function(item, curInv, targetInv)
-        if (curInv and (ix.slots.IsClothingInventory(curInv) or ix.slots.IsEquipmentInventory(curInv))) then
-            local targetIsSlot = targetInv and (ix.slots.IsClothingInventory(targetInv) or ix.slots.IsEquipmentInventory(targetInv))
-            if (!targetIsSlot and item:GetData("equip")) then
-                local client = GetInventoryPlayer(curInv)
-                if (IsValid(client)) then
-                    item.player = client
-                    if (item.isWeapon) then
-                        item:Unequip(client)
-                    elseif (isfunction(item.RemoveOutfit)) then
-                        item:RemoveOutfit(client)
+                    if (item._ixSkipEquipDelay) then
+                        item._ixSkipEquipDelay = nil
+                        item:AddOutfit(client)
+                    else
+                        hook.Run("PlayerInteractItem", client, "equip", item)
+                        ix.slots.PlayEquipSound(client)
+                        client:SetAction("Equipping...", ix.slots.equipDelay, function(player)
+                            if (!IsValid(player)) then return end
+                            if (!ix.item.instances[item:GetID()]) then return end
+                            if (item:GetData("equip") == true) then return end
+                            local currInv = ix.item.inventories[item.invID or 0]
+                            if (!currInv) then return end
+                            if (!ix.slots.IsClothingInventory(currInv) and !ix.slots.IsEquipmentInventory(currInv)) then return end
+                            item.player = player
+                            item:AddOutfit(player)
+                        end)
                     end
                 end
             end
@@ -518,6 +585,12 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
     for uniqueID, itemTable in pairs(ix.item.list) do
         if (CLIENT and itemTable.PaintOver and (IsWeapon(itemTable) or IsOutfit(itemTable))) then
             itemTable.PaintOver = nil
+        end
+
+        if (IsWeapon(itemTable) or IsOutfit(itemTable)) then
+            itemTable.CanTransfer = function(self, oldInventory, newInventory)
+                return true
+            end
         end
 
         if (IsWeapon(itemTable)) then
@@ -612,6 +685,7 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
                                     local mainInv = char:GetInventory()
                                     local fitX, fitY = mainInv:FindEmptySlot(currentItem.width, currentItem.height)
                                     if (fitX and fitY) then
+                                        currentItem._ixSkipEquipDelay = true
                                         currentItem:Transfer(mainInv:GetID(), fitX, fitY, player)
                                     else
                                         player:NotifyLocalized("noSpace")
@@ -620,6 +694,7 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
                                 end
 
                                 -- Transfer clothing to clothing slots
+                                item._ixSkipEquipDelay = true
                                 item:Transfer(clInv:GetID(), targetX, 1, player)
                             end
                         end
@@ -651,6 +726,7 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
                         local mainInv = char:GetInventory()
                         local fitX, fitY = mainInv:FindEmptySlot(item.originalWidth or item.width, item.originalHeight or item.height)
                         if (fitX and fitY) then
+                            item._ixSkipEquipDelay = true
                             item:Transfer(mainInv:GetID(), fitX, fitY, player)
                         else
                             player:NotifyLocalized("noSpace")
