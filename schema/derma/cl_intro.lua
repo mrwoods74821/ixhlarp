@@ -19,12 +19,29 @@ function PANEL:Init()
 
 	-- Load background image
 	self.backgroundMaterial = Material("transcend/transcend-loading.png", "smooth")
+
+	-- State for the Think poll. The intro closes when ix.gui.characterMenu
+	-- becomes valid (the authoritative "loaded into server" signal), not on a
+	-- fixed timer. maxWaitTime is a safety fallback in case the menu never
+	-- appears (e.g. an error during load).
+	self.beganIntro = false
+	self.loadStartTime = CurTime()
+	self.maxWaitTime = 15
 end
 
 function PANEL:Think()
-	if (IsValid(LocalPlayer())) then
-		self:BeginIntro()
-		self.Think = nil
+	if (!self.beganIntro) then
+		if (IsValid(LocalPlayer())) then
+			self.beganIntro = true
+			self:BeginIntro()
+		end
+	elseif (IsValid(ix.gui.characterMenu)) then
+		-- Loading complete: player has fully loaded into the server.
+		-- Close the loading screen immediately instead of waiting on a fixed timer.
+		self:Remove()
+	elseif (CurTime() - self.loadStartTime > self.maxWaitTime) then
+		-- Safety fallback: never keep the loading screen up longer than necessary.
+		self:Remove()
 	end
 end
 
@@ -60,19 +77,10 @@ function PANEL:BeginIntro()
 		end
 	end)
 
-	-- After 13 seconds, play toggle sound and close
-	timer.Simple(13, function()
-		if (IsValid(self)) then
-			surface.PlaySound("ui/hls_ui_toggle.wav")
-			
-			-- After 2 more seconds (for the toggle sound to finish), close the intro
-			timer.Simple(2, function()
-				if (IsValid(self)) then
-					self:Remove()
-				end
-			end)
-		end
-	end)
+	-- Record when we started waiting for the character menu. The actual close
+	-- is driven by ix.gui.characterMenu becoming valid in Think (as soon as
+	-- the player is loaded into the server), not by a fixed timer.
+	self.loadStartTime = CurTime()
 end
 
 function PANEL:Paint(width, height)
