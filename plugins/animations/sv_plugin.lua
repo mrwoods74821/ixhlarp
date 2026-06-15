@@ -86,12 +86,31 @@ end)
 
 hook.Add("PlayerInteractItem", "ixDropAnimationStop", function(client, action, item)
 	if (!IsValid(client) or !item) then return end
-	
+
 	local lowerAction = string.lower(action)
 	if (lowerAction == "drop" or lowerAction == "unequip") then
 		client:SetNW2Float("itemAnimEnd", 0)
 		client:SetNW2String("itemAnimModel", "")
 	end
+end)
+
+-- Play a drop gesture for resonance citizen models. Luggage is excluded because
+-- it has its own dedicated drop sequence (sh_luggage.lua + PlayerSwitchWeapon).
+-- ixDoorGesture is the plugin's generic gesture broadcaster (GESTURE_SLOT_CUSTOM).
+hook.Add("PlayerInteractItem", "ixDropGesture", function(client, action, item)
+	if (!IsValid(client) or !item) then return end
+
+	if (string.lower(action) != "drop") then return end
+
+	if (item.uniqueID == "luggage") then return end
+
+	local modelClass = client.ixAnimModelClass or "player"
+	if (modelClass != "citizen_male" and modelClass != "citizen_female") then return end
+
+	net.Start("ixDoorGesture")
+		net.WriteEntity(client)
+		net.WriteString("g_drop_meleeweapon")
+	net.Broadcast()
 end)
 
 -- ============================================================================
