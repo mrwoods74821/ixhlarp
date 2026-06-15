@@ -11,4 +11,19 @@ FACTION.models = {
 function FACTION:OnCharacterCreated(client, character)
 end
 
+if (SERVER) then
+	function FACTION:OnSpawn(client)
+		local character = client:GetCharacter()
+		if (character and ix.slots and ix.slots.EquipVortigauntSlaveGear) then
+			ix.slots.EquipVortigauntSlaveGear(character)
+		end
+	end
+
+	function FACTION:OnTransferred(character)
+		if (ix.slots and ix.slots.EquipVortigauntSlaveGear) then
+			ix.slots.EquipVortigauntSlaveGear(character)
+		end
+	end
+end
+
 FACTION_VORTIGAUNT = FACTION.index

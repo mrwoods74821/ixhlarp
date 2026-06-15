@@ -28,29 +28,33 @@ function ITEM:AddOutfit(client)
             client:SetBodygroup(k, v)
         end
     else
-        -- If item has explicit bodyGroups defined
-        if (istable(self.bodyGroups)) then
-            for k, v in pairs(self.bodyGroups) do
-                local index = client:FindBodygroupByName(k)
-                if (index > -1) then
-                    client:SetBodygroup(index, v)
-                end
-            end
+        -- Resolve which bodygroups to apply: faction override, explicit item table, else auto-detect by slot
+        local bgToApply = {}
+        local faction = character and character:GetFaction()
+        if (istable(self.factionBodyGroups) and faction and self.factionBodyGroups[faction]) then
+            bgToApply = self.factionBodyGroups[faction]
+        elseif (istable(self.bodyGroups)) then
+            bgToApply = self.bodyGroups
         else
-            -- Auto detect and apply standard WN bodygroup based on slot
             local slot = self.slot and self.slot:lower() or "torso"
             local bgInfo = slotBodygroups[slot]
             if (bgInfo) then
-                local index = client:FindBodygroupByName(bgInfo.name)
-                if (index > -1) then
-                    -- Save old bodygroup index so we can restore it on unequip
-                    local oldGroups = character:GetData("oldGroups" .. self.uniqueID, {})
-                    oldGroups[index] = client:GetBodygroup(index)
-                    character:SetData("oldGroups" .. self.uniqueID, oldGroups)
+                bgToApply = { [bgInfo.name] = self.bodyGroupIndex or bgInfo.value }
+            end
+        end
 
-                    client:SetBodygroup(index, self.bodyGroupIndex or bgInfo.value)
+        if (!table.IsEmpty(bgToApply)) then
+            local oldGroups = character:GetData("oldGroups" .. self.uniqueID, {})
+            for name, value in pairs(bgToApply) do
+                local index = client:FindBodygroupByName(name)
+                if (index > -1) then
+                    if (oldGroups[index] == nil) then
+                        oldGroups[index] = client:GetBodygroup(index)
+                    end
+                    client:SetBodygroup(index, value)
                 end
             end
+            character:SetData("oldGroups" .. self.uniqueID, oldGroups)
         end
     end
 
@@ -90,11 +94,23 @@ function ITEM:RemoveOutfit(client)
             end
             character:SetData("oldGroups" .. self.uniqueID, nil)
         else
-            -- If no old group saved, reset the matching bodygroup to 0
-            local slot = self.slot and self.slot:lower() or "torso"
-            local bgInfo = slotBodygroups[slot]
-            if (bgInfo) then
-                local index = client:FindBodygroupByName(bgInfo.name)
+            -- If no old group saved, reset all bodygroups this item would have applied
+            local bgToReset = {}
+            local vFaction = character and character:GetFaction()
+            if (istable(self.factionBodyGroups) and vFaction and self.factionBodyGroups[vFaction]) then
+                bgToReset = self.factionBodyGroups[vFaction]
+            else
+                bgToReset = self.bodyGroups or {}
+            end
+            if (table.IsEmpty(bgToReset)) then
+                local slot = self.slot and self.slot:lower() or "torso"
+                local bgInfo = slotBodygroups[slot]
+                if (bgInfo) then
+                    bgToReset = { [bgInfo.name] = 0 }
+                end
+            end
+            for name, _ in pairs(bgToReset) do
+                local index = client:FindBodygroupByName(name)
                 if (index > -1) then
                     client:SetBodygroup(index, 0)
                 end

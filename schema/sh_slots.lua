@@ -1,5 +1,48 @@
 ix.slots = ix.slots or {}
 
+-- Time in seconds for the equip/unequip progress bar.
+ix.slots.equipDelay = 5
+
+-- Sounds played when equipping/unequipping clothing.
+ix.slots.equipSounds = {
+    "foley/inventory/choreo_foley_jacket1.wav",
+    "foley/inventory/choreo_foley_jacket2.wav",
+    "foley/inventory/choreo_foley_jacket3.wav"
+}
+
+function ix.slots.PlayEquipSound(client)
+    if (!IsValid(client)) then return end
+    local sounds = ix.slots.equipSounds
+    client:EmitSound(sounds[math.random(1, #sounds)], 65, 100, 0.7)
+end
+
+-- Whitelist of citizen player models allowed to wear clothing (others blocked silently).
+-- CPF and vortigaunt items are exempt via guard logic in CanTransferItem.
+ix.slots.citizenModels = ix.slots.citizenModels or {}
+do
+    local modelNames = {
+        "male01", "male02", "male03", "male04", "male05",
+        "male06", "male07", "male08", "male09", "male10",
+        "female_01", "female_02", "female_03", "female_04",
+        "female_06", "female_07"
+    }
+    for _, name in ipairs(modelNames) do
+        ix.slots.citizenModels["models/resonance/citizens/" .. name .. ".mdl"] = true
+        ix.slots.citizenModels["models/willardnetworks/citizens/" .. name .. ".mdl"] = true
+    end
+end
+
+-- Whitelist of vortigaunt player models allowed to wear vortigaunt clothing.
+ix.slots.vortigauntModels = ix.slots.vortigauntModels or {}
+do
+    local vortModels = {
+        "models/c8reforged/aliens/vortigaunt.mdl"
+    }
+    for _, mdl in ipairs(vortModels) do
+        ix.slots.vortigauntModels[mdl] = true
+    end
+end
+
 local function GetInventoryPlayer(inventory)
 	if (!inventory) then return nil end
 
@@ -280,6 +323,27 @@ hook.Add("CanTransferItem", "ixSlotsTransfer", function(item, curInv, targetInv)
 
     if (targetIsSlot) then
         local bagType = ix.slots.IsClothingInventory(targetInv) and "clothing" or "equipment"
+        -- Clothing model/faction guard (silent block; CPF items exempt, handled by ixCPFClothingRestrictions)
+        if (bagType == "clothing") then
+            local itemUID = item.uniqueID
+            local isCPFItem = (itemUID == "cp_uniform" or itemUID == "cp_gas_mask")
+            if (!isCPFItem) then
+                local client = GetInventoryPlayer(targetInv)
+                if (IsValid(client)) then
+                    local model = string.lower(client:GetModel())
+                    local isCitizen = ix.slots.citizenModels[model]
+                    local isVortigaunt = ix.slots.vortigauntModels[model]
+
+                    if (item.vortigauntOnly) then
+                        if (!isVortigaunt) then return false end
+                    elseif (item.sharedClothing) then
+                        if (!isCitizen and !isVortigaunt) then return false end
+                    else
+                        if (!isCitizen) then return false end
+                    end
+                end
+            end
+        end
         -- Let's check if the item is valid for this slot type
         local itemSlot = ix.slots.GetItemSlot(item)
         if (!itemSlot) then
@@ -527,32 +591,39 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
                 icon = "icon16/tick.png",
                 OnRun = function(item)
                     local client = item.player
-                    local char = client:GetCharacter()
-                    local clInv = ix.char.GetClothing(char)
+                    if (!IsValid(client)) then return false end
 
-                    if (clInv) then
-                        local targetX = ix.slots.GetItemSlotX(item, "clothing")
-                        if (targetX) then
-                            local currentItem = clInv:GetItemAt(targetX, 1)
-                            if (currentItem) then
-                                -- Swap items!
-                                local mainInv = char:GetInventory()
-                                local fitX, fitY = mainInv:FindEmptySlot(currentItem.width, currentItem.height)
-                                if (fitX and fitY) then
-                                    currentItem:Transfer(mainInv:GetID(), fitX, fitY, client)
-                                else
-                                    client:NotifyLocalized("noSpace")
-                                    return false
+                    ix.slots.PlayEquipSound(client)
+                    client:SetAction("Equipping...", ix.slots.equipDelay, function(player)
+                        if (!IsValid(player)) then return end
+                        local char = player:GetCharacter()
+                        if (!char) then return end
+                        if (!ix.item.instances[item:GetID()]) then return end
+                        if (item:GetData("equip") == true) then return end
+
+                        local clInv = ix.char.GetClothing(char)
+
+                        if (clInv) then
+                            local targetX = ix.slots.GetItemSlotX(item, "clothing")
+                            if (targetX) then
+                                local currentItem = clInv:GetItemAt(targetX, 1)
+                                if (currentItem) then
+                                    -- Swap items!
+                                    local mainInv = char:GetInventory()
+                                    local fitX, fitY = mainInv:FindEmptySlot(currentItem.width, currentItem.height)
+                                    if (fitX and fitY) then
+                                        currentItem:Transfer(mainInv:GetID(), fitX, fitY, player)
+                                    else
+                                        player:NotifyLocalized("noSpace")
+                                        return
+                                    end
                                 end
+
+                                -- Transfer clothing to clothing slots
+                                item:Transfer(clInv:GetID(), targetX, 1, player)
                             end
-
-                            -- Transfer clothing to clothing slots
-                            item:Transfer(clInv:GetID(), targetX, 1, client)
-                            return false
                         end
-                    end
-
-                    item:AddOutfit(client)
+                    end)
                     return false
                 end,
                 OnCanRun = function(item)
@@ -567,15 +638,24 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
                 icon = "icon16/cross.png",
                 OnRun = function(item)
                     local client = item.player
-                    local char = client:GetCharacter()
-                    local mainInv = char:GetInventory()
+                    if (!IsValid(client)) then return false end
 
-                    local fitX, fitY = mainInv:FindEmptySlot(item.originalWidth or item.width, item.originalHeight or item.height)
-                    if (fitX and fitY) then
-                        item:Transfer(mainInv:GetID(), fitX, fitY, client)
-                    else
-                        client:NotifyLocalized("noSpace")
-                    end
+                    ix.slots.PlayEquipSound(client)
+                    client:SetAction("Unequipping...", ix.slots.equipDelay, function(player)
+                        if (!IsValid(player)) then return end
+                        local char = player:GetCharacter()
+                        if (!char) then return end
+                        if (!ix.item.instances[item:GetID()]) then return end
+                        if (item:GetData("equip") != true) then return end
+
+                        local mainInv = char:GetInventory()
+                        local fitX, fitY = mainInv:FindEmptySlot(item.originalWidth or item.width, item.originalHeight or item.height)
+                        if (fitX and fitY) then
+                            item:Transfer(mainInv:GetID(), fitX, fitY, player)
+                        else
+                            player:NotifyLocalized("noSpace")
+                        end
+                    end)
                     return false
                 end,
                 OnCanRun = function(item)
@@ -594,6 +674,16 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
                                     return false
                                 end
                             end
+
+                            local isVortigaunt = (factionTable and factionTable.uniqueID == "2_vortigaunt") or (FACTION_VORTIGAUNT and character:GetFaction() == FACTION_VORTIGAUNT)
+                            if (isVortigaunt) then
+                                local isSlaveItem = item.uniqueID == "restraining_collar" or
+                                                    item.uniqueID == "restraining_hooks" or
+                                                    item.uniqueID == "restraining_shackles"
+                                if (isSlaveItem) then
+                                    return false
+                                end
+                            end
                         end
                     end
                     return !IsValid(item.entity) and IsValid(client) and item:GetData("equip") == true
@@ -603,7 +693,8 @@ hook.Add("InitializedSchema", "ixSlotsInterceptors", function()
     end
 end)
 
-hook.Add("InitializedSchema", "ixSlotsFactionSafetyNet", function()
+	hook.Add("InitializedSchema", "ixSlotsFactionSafetyNet", function()
+	local slaveSlots = {{uid = "restraining_collar", x = 3}, {uid = "restraining_hooks", x = 4}, {uid = "restraining_shackles", x = 5}}
 	for _, faction in ipairs(ix.faction.indices) do
 		if (faction.uniqueID != "3_civilprotection") then
 			local oldOnTransferred = faction.OnTransferred
@@ -645,6 +736,32 @@ hook.Add("InitializedSchema", "ixSlotsFactionSafetyNet", function()
 					for _, item in pairs(mainInv:GetItems()) do
 						if (item.uniqueID == "cp_uniform" or item.uniqueID == "cp_gas_mask") then
 							item:Remove()
+						end
+					end
+				end
+
+				-- Force strip vortigaunt slave items upon transferring to non-vortigaunt faction
+				if (faction.uniqueID != "2_vortigaunt") then
+					if (clInv) then
+						for _, info in ipairs(slaveSlots) do
+							local slaveItem = clInv:GetItemAt(info.x, 1)
+							if (slaveItem and slaveItem.uniqueID == info.uid) then
+								if (IsValid(client)) then
+									slaveItem.player = client
+									if (isfunction(slaveItem.RemoveOutfit)) then
+										slaveItem:RemoveOutfit(client)
+									end
+								end
+								slaveItem:Remove()
+							end
+						end
+					end
+
+					if (mainInv) then
+						for _, item in pairs(mainInv:GetItems()) do
+							if (item.uniqueID == "restraining_collar" or item.uniqueID == "restraining_hooks" or item.uniqueID == "restraining_shackles") then
+								item:Remove()
+							end
 						end
 					end
 				end
@@ -729,6 +846,56 @@ if (SERVER) then
 		end)
 	end
 
+	function ix.slots.EquipVortigauntSlaveGear(character)
+		if (!character) then return end
+
+		timer.Simple(0.5, function()
+			if (!character) then return end
+			local client = character:GetPlayer()
+			if (!IsValid(client)) then return end
+
+			local clInv = ix.char.GetClothing(character)
+			if (!clInv) then return end
+
+			local slaveItems = {
+				{uid = "restraining_collar", slotX = 3},
+				{uid = "restraining_hooks", slotX = 4},
+				{uid = "restraining_shackles", slotX = 5}
+			}
+
+			for _, info in ipairs(slaveItems) do
+				local occupant = clInv:GetItemAt(info.slotX, 1)
+				if (occupant and occupant.uniqueID == info.uid) then
+					occupant.player = client
+					if (!occupant:GetData("equip")) then
+						occupant:SetData("equip", true)
+					end
+					if (isfunction(occupant.AddOutfit)) then
+						occupant:AddOutfit(client)
+					end
+				else
+					local mainInv = character:GetInventory()
+					if (occupant) then
+						local fitX, fitY = mainInv:FindEmptySlot(occupant.width, occupant.height)
+						if (fitX and fitY) then
+							occupant:Transfer(mainInv:GetID(), fitX, fitY, client)
+						else
+							occupant:Remove()
+						end
+					end
+
+					local foundItem = mainInv:HasItem(info.uid)
+					if (foundItem) then
+						foundItem.player = client
+						foundItem:Transfer(clInv:GetID(), info.slotX, 1)
+					else
+						clInv:Add(info.uid, 1, {}, info.slotX, 1)
+					end
+				end
+			end
+		end)
+	end
+
 	hook.Add("CharacterVarChanged", "ixCPFClothingFactionTransfer", function(character, key, oldValue, newValue)
 		if (key == "faction") then
 			local oldFaction = ix.faction.indices[oldValue] or ix.faction.teams[oldValue]
@@ -744,7 +911,6 @@ if (SERVER) then
 				local client = character:GetPlayer()
 				local clInv = ix.char.GetClothing(character)
 				local mainInv = character:GetInventory()
-
 				if (clInv) then
 					-- 1. Strip Torso (slot 3)
 					local torsoItem = clInv:GetItemAt(3, 1)
@@ -775,6 +941,37 @@ if (SERVER) then
 					-- Scan and remove any hoarded CP clothing items in the main bag
 					for _, item in pairs(mainInv:GetItems()) do
 						if (item.uniqueID == "cp_uniform" or item.uniqueID == "cp_gas_mask") then
+							item:Remove()
+						end
+					end
+				end
+			elseif (newFactionID == "2_vortigaunt") then
+				ix.slots.EquipVortigauntSlaveGear(character)
+			elseif (oldFactionID == "2_vortigaunt" and newFactionID != "2_vortigaunt") then
+				-- Stripping slave items upon leaving the vortigaunt faction
+				local client = character:GetPlayer()
+				local clInv = ix.char.GetClothing(character)
+				local mainInv = character:GetInventory()
+				local slaveUIDs = {restraining_collar = true, restraining_hooks = true, restraining_shackles = true}
+
+				if (clInv) then
+					for slotX = 1, 6 do
+						local slaveItem = clInv:GetItemAt(slotX, 1)
+						if (slaveItem and slaveUIDs[slaveItem.uniqueID]) then
+							if (IsValid(client)) then
+								slaveItem.player = client
+								if (isfunction(slaveItem.RemoveOutfit)) then
+									slaveItem:RemoveOutfit(client)
+								end
+							end
+							slaveItem:Remove()
+						end
+					end
+				end
+
+				if (mainInv) then
+					for _, item in pairs(mainInv:GetItems()) do
+						if (slaveUIDs[item.uniqueID]) then
 							item:Remove()
 						end
 					end
@@ -840,6 +1037,66 @@ hook.Add("CanPlayerDropItem", "ixCPFDisableDrop", function(client, item)
 		if (character and FACTION_CPF and character:GetFaction() == FACTION_CPF) then
 			local itemID = item.uniqueID
 			if (itemID == "cp_uniform" or itemID == "cp_gas_mask") then
+				return false
+			end
+		end
+	end
+end)
+
+hook.Add("CanTransferItem", "ixVortigauntSlaveRestrictions", function(item, curInv, targetInv)
+	local itemID = item.uniqueID
+	if (itemID != "restraining_collar" and itemID != "restraining_hooks" and itemID != "restraining_shackles") then return end
+
+	if (targetInv and ix.slots.IsClothingInventory(targetInv)) then
+		local client = GetInventoryPlayer(targetInv)
+		if (IsValid(client)) then
+			local character = client:GetCharacter()
+			if (character and FACTION_VORTIGAUNT and character:GetFaction() != FACTION_VORTIGAUNT) then
+				if (SERVER) then
+					client:Notify("Only Vortigaunts can wear these restraints!")
+				end
+				return false
+			end
+		end
+	end
+
+	if (curInv and ix.slots.IsClothingInventory(curInv)) then
+		local client = GetInventoryPlayer(curInv)
+		if (IsValid(client)) then
+			local character = client:GetCharacter()
+			if (character and FACTION_VORTIGAUNT and character:GetFaction() == FACTION_VORTIGAUNT) then
+				if (SERVER) then
+					client:Notify("You cannot remove your restraints!")
+				end
+				return false
+			end
+		end
+	end
+end)
+
+if (CLIENT) then
+	hook.Add("CreateItemInteractionMenu", "ixVortigauntDisableRightClick", function(icon, menu, itemTable)
+		if (itemTable) then
+			local client = LocalPlayer()
+			if (IsValid(client)) then
+				local character = client:GetCharacter()
+				if (character and FACTION_VORTIGAUNT and character:GetFaction() == FACTION_VORTIGAUNT) then
+					local itemID = itemTable.uniqueID
+					if (itemID == "restraining_collar" or itemID == "restraining_hooks" or itemID == "restraining_shackles") then
+						return true
+					end
+				end
+			end
+		end
+	end)
+end
+
+hook.Add("CanPlayerDropItem", "ixVortigauntDisableDrop", function(client, item)
+	if (item) then
+		local character = client:GetCharacter()
+		if (character and FACTION_VORTIGAUNT and character:GetFaction() == FACTION_VORTIGAUNT) then
+			local itemID = item.uniqueID
+			if (itemID == "restraining_collar" or itemID == "restraining_hooks" or itemID == "restraining_shackles") then
 				return false
 			end
 		end
