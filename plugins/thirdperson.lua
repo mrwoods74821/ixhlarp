@@ -32,6 +32,8 @@ if (CLIENT) then
 	local crosshairLerpY = 0
 	local secondCrosshairAlpha = 0
 	local crosshairAlpha = 40
+	local secondCrosshairScale = 0
+	local gunCrosshairSize = 35
 
 	local function isHidden()
 		return !ix.config.Get("thirdperson")
@@ -165,12 +167,27 @@ local function IsInteractable(ent)
 	if (IsButtonModel(ent)) then
 		return true
 	end
-	if (class:find("ix_")) then return true end
+		if (class:find("ix_")) then return true end
 
-	return false
-end
+		return false
+	end
+
+	local GUN_CROSSHAIR_MAT = Material("transcend/derma/Crosshair.png", "smooth")
+	local GUN_CROSSHAIR_TINT = Color(140, 169, 255) -- multiplicative tint: desaturates the source texture's yellow hue to gray
+	local GUN_CROSSHAIR_MIN_SIZE = 24
+	local GUN_CROSSHAIR_MAX_SIZE = 52
+	local GUN_CROSSHAIR_NEAR_DIST = 100
+	local GUN_CROSSHAIR_FAR_DIST = 2000
+
+	local function IsGun(weapon)
+		if (!IsValid(weapon) or !weapon:IsWeapon()) then return false end
+		if (weapon:GetClass() == "ix_hands") then return false end
+
+		return weapon:GetPrimaryAmmoType() != -1
+	end
 
 	local function DrawFilledCircle(x, y, radius, color)
+		draw.NoTexture()
 		local seg = 32
 		local step = math.rad(360 / seg)
 		surface.SetDrawColor(color)
@@ -186,6 +203,7 @@ end
 	end
 
 	local function DrawRing(x, y, innerRadius, outerRadius, color)
+		draw.NoTexture()
 		local seg = 32
 		surface.SetDrawColor(color)
 		for i = 0, seg - 1 do
@@ -297,6 +315,22 @@ end
 			end
 		end
 
+		-- Determine if the player is holding a firearm
+		local weapon = owner:GetActiveWeapon()
+		local bGun = IsGun(weapon)
+
+		-- Gun crosshair size: scales smoothly with distance to the aimed point
+		if (bGun) then
+			local aimDist = trace.Hit and trace.HitPos:Distance(camPos) or GUN_CROSSHAIR_FAR_DIST
+			local frac = math.Clamp((aimDist - GUN_CROSSHAIR_NEAR_DIST) /
+				(GUN_CROSSHAIR_FAR_DIST - GUN_CROSSHAIR_NEAR_DIST), 0, 1)
+			local targetGunSize = GUN_CROSSHAIR_MIN_SIZE +
+				(GUN_CROSSHAIR_MAX_SIZE - GUN_CROSSHAIR_MIN_SIZE) * frac
+			gunCrosshairSize = Lerp(FrameTime() * 8, gunCrosshairSize, targetGunSize)
+		end
+
+		local bShowSecond = bInteractable
+
 		-- Initialize lerp on first frame
 		if (crosshairLerpX == 0 and crosshairLerpY == 0) then
 			crosshairLerpX = mainX
@@ -304,8 +338,9 @@ end
 		end
 
 		-- Lerp main crosshair position toward target
+		-- (guns always aim at the trace point; they never gravitate toward interactables)
 		local lerpSpeed = FrameTime() * 12
-		if (bInteractable) then
+		if (bInteractable and !bGun) then
 			crosshairLerpX = Lerp(lerpSpeed, crosshairLerpX, targetX)
 			crosshairLerpY = Lerp(lerpSpeed, crosshairLerpY, targetY)
 		else
@@ -313,46 +348,58 @@ end
 			crosshairLerpY = Lerp(lerpSpeed, crosshairLerpY, mainY)
 		end
 
-		-- Main crosshair alpha: always semi-transparent, fade out when 2nd crosshair appears
-		local targetAlpha = bInteractable and 0 or 40
+		-- Main crosshair alpha
+		local targetAlpha
+		if (bGun) then
+			-- Gun crosshair stays visible; the interact ring indicates interactables separately
+			targetAlpha = 180
+		else
+			targetAlpha = bInteractable and 0 or 40
+		end
 		crosshairAlpha = Lerp(FrameTime() * 10, crosshairAlpha, targetAlpha)
 
 		-- Draw main crosshair
-		local radius = 3
-		surface.SetDrawColor(255, 255, 255, crosshairAlpha)
+		if (bGun) then
+			surface.SetDrawColor(GUN_CROSSHAIR_TINT.r, GUN_CROSSHAIR_TINT.g, GUN_CROSSHAIR_TINT.b, crosshairAlpha)
+			surface.SetMaterial(GUN_CROSSHAIR_MAT)
+			local size = gunCrosshairSize
+			surface.DrawTexturedRect(crosshairLerpX - size * 0.5, crosshairLerpY - size * 0.5, size, size)
+		else
+			local radius = 3
+			surface.SetDrawColor(255, 255, 255, crosshairAlpha)
 
-		local seg = 32
-		local step = math.rad(360 / seg)
-		for i = 0, seg - 1 do
-			local a = math.rad(i * (360 / seg))
-			local a2 = a + step
-			surface.DrawPoly({
-				{ x = crosshairLerpX, y = crosshairLerpY },
-				{ x = crosshairLerpX + math.cos(a) * radius, y = crosshairLerpY + math.sin(a) * radius },
-				{ x = crosshairLerpX + math.cos(a2) * radius, y = crosshairLerpY + math.sin(a2) * radius }
-			})
+			local seg = 32
+			local step = math.rad(360 / seg)
+			for i = 0, seg - 1 do
+				local a = math.rad(i * (360 / seg))
+				local a2 = a + step
+				surface.DrawPoly({
+					{ x = crosshairLerpX, y = crosshairLerpY },
+					{ x = crosshairLerpX + math.cos(a) * radius, y = crosshairLerpY + math.sin(a) * radius },
+					{ x = crosshairLerpX + math.cos(a2) * radius, y = crosshairLerpY + math.sin(a2) * radius }
+				})
+			end
 		end
 
-		-- Update 2nd crosshair alpha
-		local targetSecondAlpha = bInteractable and 200 or 0
+		-- 2nd crosshair alpha + scale (smooth fade appearance)
+		local targetSecondAlpha = bShowSecond and 200 or 0
+		local targetSecondScale = bShowSecond and 1 or 0
 		secondCrosshairAlpha = Lerp(FrameTime() * 10, secondCrosshairAlpha, targetSecondAlpha)
+		secondCrosshairScale = Lerp(FrameTime() * 10, secondCrosshairScale, targetSecondScale)
 
 		-- Draw 2nd crosshair if visible
-		if (secondCrosshairAlpha > 1 and targetEnt and IsValid(targetEnt)) then
+		if (secondCrosshairAlpha > 1 and secondCrosshairScale > 0.01 and targetEnt and IsValid(targetEnt)) then
 			local entPos = targetEnt:WorldSpaceCenter() or targetEnt:GetPos()
 			local entScreen = entPos:ToScreen()
 
 			if (entScreen.visible) then
 				local cx, cy = entScreen.x, entScreen.y
 				local pulse = (math.sin(CurTime() * 7) + 1) * 0.5
-				local innerRadius = 2 + pulse * 5 -- 2 to 7
-				local outerRadius = 12
-				local alpha = 150
+				local scale = secondCrosshairScale
+				local innerRadius = (2 + pulse * 5) * scale
+				local alpha = secondCrosshairAlpha * 0.75
 
-				-- Draw outer ring (NOT pulsing, 2px thick)
-				DrawRing(cx, cy, 10, 12, Color(255, 255, 255, alpha))
-
-				-- Draw pulsing inner filled circle
+				DrawRing(cx, cy, 10 * scale, 12 * scale, Color(255, 255, 255, alpha))
 				DrawFilledCircle(cx, cy, innerRadius, Color(255, 255, 255, alpha))
 			end
 		end
