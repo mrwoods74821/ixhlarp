@@ -1,4 +1,4 @@
-local ITEM = ITEM
+﻿local ITEM = ITEM
 
 ITEM.name = "Antiparasitic Pills"
 ITEM.description = "A bottle of antiparasitic tablets. Effective against intestinal parasites, but the treatment takes time to fully purge the infection."
@@ -8,6 +8,7 @@ ITEM.height = 1
 ITEM.category = "Medical"
 ITEM.noBusiness = true
 ITEM.isMedical = true
+ITEM.weight = 0.4
 
 function ITEM:GetDescription()
 	local desc = self.description

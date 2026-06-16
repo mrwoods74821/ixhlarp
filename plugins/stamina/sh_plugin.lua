@@ -111,6 +111,8 @@ local function CanSprintBoost(client)
 		if (TWO_HANDED_HOLDTYPES[holdType]) then return false end
 	end
 
+	if (hook.Run("CanSprintBoost", client) == false) then return false end
+
 	return client:GetLocalVar("stm", 0) >= ix.config.Get("sprintBoostThreshold", 80)
 end
 

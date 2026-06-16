@@ -1,8 +1,9 @@
-ITEM.name = "Propane Canister"
+﻿ITEM.name = "Propane Canister"
 ITEM.description = "A pressurized canister of propane gas, used to fuel portable stoves."
 ITEM.model = "models/props_junk/propanecanister001a.mdl"
 ITEM.width = 1
 ITEM.height = 1
+ITEM.weight = 1.0
 ITEM.category = "Resources"
 
 ITEM.data = {

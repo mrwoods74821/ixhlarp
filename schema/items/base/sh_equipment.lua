@@ -3,6 +3,7 @@ ITEM.description = "An equipment item."
 ITEM.category = "Equipment"
 ITEM.width = 1
 ITEM.height = 1
+ITEM.weight = 0.5
 ITEM.slot = "key" -- Default equipment slot ("key", "armor", "melee", "secondary", "primary")
 
 ITEM.functions.Equip = {

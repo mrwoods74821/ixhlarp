@@ -5,3 +5,4 @@ ITEM.class = "tfa_osips"
 ITEM.weaponCategory = "primary"
 ITEM.width = 1
 ITEM.height = 1
+ITEM.weight = 1.5

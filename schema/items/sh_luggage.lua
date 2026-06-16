@@ -4,6 +4,7 @@ ITEM.model = Model("models/props_c17/SuitCase_Passenger_Physics.mdl")
 ITEM.category = "Storage"
 ITEM.width = 1
 ITEM.height = 1
+ITEM.weight = 2.0
 
 if (SERVER) then
 	ITEM.hooks["drop"] = function(item, data)

@@ -1,4 +1,4 @@
-local ITEM = ITEM
+﻿local ITEM = ITEM
 
 ITEM.name = "Antifungal Pills"
 ITEM.description = "A bottle of antifungal medication. Used to treat and neutralize spore-related infections. The treatment takes time to fully take effect."
@@ -8,6 +8,7 @@ ITEM.height = 1
 ITEM.category = "Medical"
 ITEM.noBusiness = true
 ITEM.isMedical = true
+ITEM.weight = 0.4
 
 function ITEM:GetDescription()
 	local desc = self.description

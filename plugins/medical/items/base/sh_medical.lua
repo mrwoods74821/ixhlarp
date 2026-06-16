@@ -6,6 +6,7 @@ ITEM.category = "Medical"
 ITEM.model = "models/props_junk/garbage_bag001a.mdl"
 ITEM.width = 1
 ITEM.height = 1
+ITEM.weight = 0.3
 ITEM.noBusiness = true
 ITEM.isMedical = true
 
