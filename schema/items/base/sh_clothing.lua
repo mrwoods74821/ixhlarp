@@ -4,7 +4,6 @@ ITEM.description = "A piece of clothing."
 ITEM.category = "Clothing"
 ITEM.width = 1
 ITEM.height = 1
-ITEM.weight = 0.5
 ITEM.slot = "torso" -- Default slot
 
 -- List of standard Willard Networks bodygroup mappings based on slot

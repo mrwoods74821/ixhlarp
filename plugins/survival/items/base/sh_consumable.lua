@@ -3,7 +3,6 @@ ITEM.description = "A consumable item."
 ITEM.category = "Consumables"
 ITEM.width = 1
 ITEM.height = 1
-ITEM.weight = 0.4
 ITEM.hungerRestore = 0
 ITEM.thirstRestore = 0
 ITEM.sleepRestore = 0

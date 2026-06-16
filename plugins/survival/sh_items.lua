@@ -770,93 +770,6 @@ local meatItems = {
 	["headcrab_gland"] = {defaultRaw = true},
 }
 
-local itemWeights = {
-	-- Drinks — cans
-	["coga_soda"] = 0.3,
-	["lemon_lime_soda"] = 0.3,
-	["orange_soda"] = 0.3,
-	["breens_water"] = 0.3,
-	["breens_strawberry_water"] = 0.3,
-	["breens_sparkling_water"] = 0.3,
-	-- Drinks — bottles
-	["beer"] = 0.4,
-	["dirty_water"] = 0.5,
-	["lemonade"] = 0.5,
-	["milk"] = 0.5,
-	["purified_water"] = 0.5,
-	["red_wine"] = 0.7,
-	["white_wine"] = 0.7,
-	["whiskey"] = 0.6,
-	["bourbon"] = 0.6,
-	["vodka"] = 0.6,
-	-- Ration bars (small)
-	["water_ration_bar"] = 0.2,
-	["milk_ration_bar"] = 0.2,
-	["citrus_ration_bar"] = 0.2,
-	["wine_ration_bar"] = 0.2,
-	["vanilla_ration_bar"] = 0.2,
-	-- Canned/boxed food
-	["canned_tuna"] = 0.4,
-	["crackers"] = 0.4,
-	["egg_ration_box"] = 0.4,
-	["tuna_ration_box"] = 0.4,
-	["poultry_ration_box"] = 0.4,
-	["beef_ration_box"] = 0.4,
-	["salmon_ration_box"] = 0.4,
-	["cheap_spam"] = 0.5,
-	["well_off_spam"] = 0.5,
-	["organic_spam"] = 0.5,
-	["biscuits"] = 0.4,
-	-- Cooked/prepared food
-	["souffle"] = 0.4,
-	["omelet"] = 0.4,
-	["noodles"] = 0.4,
-	["sandwich"] = 0.4,
-	["salad"] = 0.4,
-	["savory_pie"] = 0.5,
-	["sweet_pie"] = 0.5,
-	["sweet_roll"] = 0.2,
-	["headcrab_soup"] = 0.6,
-	["headcrab_stew"] = 0.7,
-	["cat_soup"] = 0.6,
-	["vegetable_soup"] = 0.6,
-	-- Meat
-	["human_jerky"] = 0.2,
-	["human_bacon"] = 0.3,
-	["human_meat"] = 0.4,
-	["headcrab_skewer"] = 0.3,
-	["headcrab_steak"] = 0.5,
-	["headcrab_crispy_bits"] = 0.2,
-	["headcrab_gland"] = 0.3,
-	["cat_meat"] = 0.3,
-	["cat_skewer"] = 0.3,
-	["alien_meat"] = 0.5,
-	["leach"] = 0.1,
-	["hot_dog"] = 0.3,
-	-- Produce — small
-	["mutfruit"] = 0.1,
-	["tarberry"] = 0.1,
-	["jalapeno"] = 0.1,
-	["tomato"] = 0.2,
-	["carrot"] = 0.2,
-	["potato"] = 0.2,
-	["apple"] = 0.2,
-	["pear"] = 0.2,
-	["orange"] = 0.2,
-	["zucchini"] = 0.3,
-	-- Produce — large
-	["gourd"] = 0.6,
-	["cabbage"] = 0.6,
-	["pineapple"] = 0.8,
-	["watermelon"] = 1.5,
-	-- Bread
-	["baguette"] = 0.5,
-	["oval_bread"] = 0.5,
-	["bread_loaf"] = 0.6,
-	-- Other
-	["rotten_food"] = 0.2,
-}
-
 for uniqueID, data in pairs(consumables) do
 	local itemTable = ix.item.Register(uniqueID, "base_consumable", false, nil, true)
 	if (itemTable) then
@@ -909,7 +822,6 @@ for uniqueID, data in pairs(consumables) do
 		itemTable.model = data.model
 		itemTable.width = 1
 		itemTable.height = 1
-		itemTable.weight = itemWeights[uniqueID] or 0.4
 		itemTable.skin = data.skin or 0
 		itemTable.category = data.isDrink and "Drinks" or "Food"
 		itemTable.hungerRestore = data.hungerRestore or 0

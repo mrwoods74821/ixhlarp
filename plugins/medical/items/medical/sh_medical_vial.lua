@@ -1,4 +1,4 @@
-﻿local ITEM = ITEM
+local ITEM = ITEM
 
 ITEM.name = "Medical Vial"
 ITEM.description = "A small vial of potent healing solution. Provides a moderate boost to health."
@@ -10,4 +10,3 @@ ITEM.height = 1
 ITEM.category = "Medical"
 ITEM.noBusiness = true
 ITEM.isMedical = true
-ITEM.weight = 0.3
