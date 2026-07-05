@@ -266,12 +266,12 @@ if (SERVER) then
         for _, v in ipairs(character:GetInventory(true)) do
             if (istable(v)) then
                 v.vars = v.vars or {}
-                if (v.vars.isBag == "clothing" or (v.w == 6 and v.h == 1)) then
+                if (v.vars.isBag == "clothing" or (!v.vars.isBag and v.w == 6 and v.h == 1)) then
                     v.vars.isBag = "clothing"
                     character.vars.clothing = v
                     v:AddReceiver(client)
                     clothingFound = true
-                elseif (v.vars.isBag == "equipment" or (v.w == 5 and v.h == 1)) then
+                elseif (v.vars.isBag == "equipment" or (!v.vars.isBag and v.w == 5 and v.h == 1)) then
                     v.vars.isBag = "equipment"
                     character.vars.equipment = v
                     v:AddReceiver(client)
