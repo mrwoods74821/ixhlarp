@@ -485,15 +485,6 @@ if (SERVER) then
         local isSlot = ix.slots.IsClothingInventory(newInv) or ix.slots.IsEquipmentInventory(newInv)
         local wasSlot = oldInv and (ix.slots.IsClothingInventory(oldInv) or ix.slots.IsEquipmentInventory(oldInv))
 
-        if (item.isWeapon or isfunction(item.AddOutfit)) then
-            print("[ixSlots] ItemMoved: " .. item.uniqueID ..
-                " | wasSlot=" .. tostring(wasSlot) ..
-                " | isSlot=" .. tostring(isSlot) ..
-                " | equip=" .. tostring(item:GetData("equip")) ..
-                " | oldInvID=" .. (oldInv and oldInv:GetID() or "NIL") ..
-                " | newInvID=" .. (newInv and newInv:GetID() or "NIL"))
-        end
-
         -- Auto-unequip: item moved FROM a slot inventory TO a non-slot inventory
         if (wasSlot and !isSlot and item:GetData("equip")) then
             local client = GetInventoryPlayer(newInv) or (oldInv and GetInventoryPlayer(oldInv))

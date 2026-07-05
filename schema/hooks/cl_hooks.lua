@@ -161,6 +161,19 @@ function Schema:PopulateHelpMenu(tabs)
 	end
 end
 
+local itemMoveSounds = {
+	"foley/inventory/inv_move1.wav",
+	"foley/inventory/inv_move2.wav",
+	"foley/inventory/inv_move3.wav",
+	"foley/inventory/inv_move4.mp3",
+	"foley/inventory/inv_move5.mp3",
+	"foley/inventory/inv_move6.mp3"
+}
+
+function Schema:GetItemMoveSound()
+	return itemMoveSounds[math.random(1, #itemMoveSounds)]
+end
+
 netstream.Hook("PlaySound", function(sound)
 	surface.PlaySound(sound)
 end)

@@ -244,6 +244,8 @@ function PLUGIN:PlayerStartSleeping(ply, bed)
 
 	ply.ixIsSleeping = true
 	ply.ixSleepBed = bed
+
+	ply:EmitSound("foley/bed/bed_enter.wav")
 	
 	-- Set NetVars so the client knows
 	ply:SetNetVar("isSleeping", true)
@@ -300,6 +302,8 @@ end
 
 function PLUGIN:PlayerStopSleeping(ply)
 	if (!ply.ixIsSleeping) then return end
+
+	ply:EmitSound("foley/bed/bed_exit.wav")
 
 	ply.ixIsSleeping = false
 	ply.ixSleepBed = nil
